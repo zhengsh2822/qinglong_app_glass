@@ -16,6 +16,7 @@ import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/blur_effect.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/main.dart';
@@ -807,12 +808,15 @@ class _AgentPageState extends ConsumerState<AgentPage>
     Color accent,
   ) {
     final align = entry.fromUser ? Alignment.centerRight : Alignment.centerLeft;
-    final background =
+    // 纯色气泡：先取主题卡片实色作底，再叠加语义色；避免半透明导致页面背景透出
+    final Color solidCard = ref.watch(themeProvider).themeColor.bg2Color();
+    final Color tint =
         entry.isError
             ? AppColors.danger.withValues(alpha: 0.12)
             : entry.fromUser
             ? accent.withValues(alpha: 0.18)
             : descColor.withValues(alpha: 0.10);
+    final background = Color.alphaBlend(tint, solidCard);
     final foreground = entry.isError ? AppColors.danger : titleColor;
 
     return Align(
@@ -823,10 +827,13 @@ class _AgentPageState extends ConsumerState<AgentPage>
           maxWidth: MediaQuery.of(context).size.width * 0.82,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
+          // 连续曲率（G2）圆角，和项目卡片规范一致
+          shape: appCornerBorder(
+            radius: 14,
+            side: BorderSide(color: descColor.withValues(alpha: 0.18)),
+          ),
           color: background,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: descColor.withValues(alpha: 0.18)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -866,42 +873,53 @@ class _AgentPageState extends ConsumerState<AgentPage>
 
   Widget _buildConfirmCard(Color titleColor, Color descColor, Color accent) {
     final action = _pendingAction!;
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: accent.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text('需要确认', style: TextStyle(fontSize: 14, color: titleColor)),
-          const SizedBox(height: 6),
-          Text(
-            action.summary,
-            style: TextStyle(fontSize: 13, color: descColor),
+    // 纯色确认卡片：不透明底 + 主题色描边，避免和对话内容叠色
+    final Color solidCard = ref.watch(themeProvider).themeColor.bg2Color();
+    // 宽度和对话气泡保持一致（屏宽 82%）并左对齐，不再比消息卡片更宽
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.82,
+        ),
+        margin: const EdgeInsets.only(top: 4),
+        padding: const EdgeInsets.all(14),
+        decoration: ShapeDecoration(
+          // 连续曲率（G2）圆角，和对话气泡保持一致
+          shape: appCornerBorder(
+            radius: 14,
+            side: BorderSide(color: accent.withValues(alpha: 0.35)),
           ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: <Widget>[
-              TextButton(
-                onPressed: () => _confirm(false),
-                child: const Text('取消'),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: accent),
-                onPressed: () => _confirm(true),
-                child: const Text('确认执行'),
-              ),
-            ],
-          ),
-        ],
+          color: Color.alphaBlend(accent.withValues(alpha: 0.10), solidCard),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text('需要确认', style: TextStyle(fontSize: 14, color: titleColor)),
+            const SizedBox(height: 6),
+            Text(
+              action.summary,
+              style: TextStyle(fontSize: 13, color: descColor),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: <Widget>[
+                TextButton(
+                  onPressed: () => _confirm(false),
+                  child: const Text('取消'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: accent),
+                  onPressed: () => _confirm(true),
+                  child: const Text('确认执行'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
