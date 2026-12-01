@@ -9,6 +9,7 @@ import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
 import 'package:qinglong_app/base/ui/hsl_color_picker.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
+import 'package:qinglong_app/base/ui/spring_scroll_view.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/utils/extension.dart';
@@ -191,18 +192,8 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
             ),
           ],
         ),
-        body: SingleChildScrollView(
-          primary: true,
-          // 与「存储清理」页一致：内容不足一屏也允许拖动；
-          // 底部额外留白让内容真实超出一屏，避免每次拖动都只触发
-          // 过滚动拉伸（表现为内容被裁切/剪切）
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.only(
-            left: 15,
-            right: 15,
-            top: 15,
-            bottom: MediaQuery.of(context).viewPadding.bottom + 60,
-          ),
+        body: SpringScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

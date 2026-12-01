@@ -9,6 +9,7 @@ import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/elastic_reorder_list.dart';
+import 'package:qinglong_app/base/ui/spring_scroll_view.dart';
 import 'package:qinglong_app/base/userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 
@@ -64,8 +65,8 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 30, top: 10),
+      body: SpringScrollView(
+        padding: const EdgeInsets.only(top: 10),
         child: ElasticReorderList<TokenBean>(
           items: list,
           // 拖拽组件要求每一项 key 唯一：多个账号登录同一 host 或存在未登录

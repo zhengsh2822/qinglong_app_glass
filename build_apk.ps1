@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$DebugMode,
     [switch]$NoCopy,
     [switch]$NoInstall

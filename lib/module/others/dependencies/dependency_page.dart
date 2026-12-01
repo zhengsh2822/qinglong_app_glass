@@ -374,6 +374,11 @@ class DependcyPageState extends ConsumerState<DependencyPage>
       pinned: false,
       floating: false,
       elevation: 0,
+      // 不画 AppBar 背景层：搜索胶囊直接悬浮在页面背景上
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       automaticallyImplyLeading: false,
       snap: false,
       primary: false,

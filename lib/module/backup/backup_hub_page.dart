@@ -8,6 +8,7 @@ import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/settings_widgets.dart';
+import 'package:qinglong_app/base/ui/spring_scroll_view.dart';
 import 'package:qinglong_app/base/ui/container_page_route.dart';
 import 'package:qinglong_app/module/backup/backup_restore_page.dart';
 
@@ -30,8 +31,7 @@ class _BackupHubPageState extends ConsumerState<BackupHubPage>
     final Widget scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: QlAppBar(title: "文件备份"),
-      body: SingleChildScrollView(
-        primary: true,
+      body: SpringScrollView(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 15),
           child: Column(

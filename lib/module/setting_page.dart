@@ -20,6 +20,7 @@ import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/settings_widgets.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
+import 'package:qinglong_app/base/ui/spring_scroll_view.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/module/home/home_page.dart';
 import 'package:qinglong_app/module/home/system_bean.dart';
@@ -399,8 +400,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
               ? Colors.transparent
               : ref.watch(themeProvider).themeColor.bg2Color(),
       appBar: QlAppBar(title: "系统设置"),
-      body: SingleChildScrollView(
-        primary: true,
+      body: SpringScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
