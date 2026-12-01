@@ -11,6 +11,13 @@ $projectRoot = $PSScriptRoot
 if (-not $projectRoot) { $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
 Set-Location $projectRoot
 
+# 本项目已升级 Flutter 3.47.9（与壁纸版一致）
+$flutterExe = "D:\flutter_3.47.9\bin\flutter.bat"
+if (-not (Test-Path $flutterExe)) { $flutterExe = "flutter" }
+# 国内镜像（未显式设置时启用）
+if (-not $env:FLUTTER_STORAGE_BASE_URL) { $env:FLUTTER_STORAGE_BASE_URL = "https://storage.flutter-io.cn" }
+if (-not $env:PUB_HOSTED_URL) { $env:PUB_HOSTED_URL = "https://pub.flutter-io.cn" }
+
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "  qinglong APK build script" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
@@ -60,8 +67,8 @@ if ($DebugMode) {
 }
 
 Write-Host ""
-Write-Host "[1/4] build start (mode=$mode)..." -ForegroundColor Green
-Write-Host "command: flutter $($buildArgs -join ' ')" -ForegroundColor DarkGray
+Write-Host "[1/4] clean + build start (mode=$mode)..." -ForegroundColor Green
+Write-Host "command: $flutterExe $($buildArgs -join ' ')" -ForegroundColor DarkGray
 
 $beforeTime = Get-Date
 # PowerShell 5 会把原生命令的 stderr 当成 NativeCommandError，在
@@ -69,7 +76,16 @@ $beforeTime = Get-Date
 # 这里临时放宽，仅以 flutter 退出码判定构建成败。
 $prevEA = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
-& flutter @buildArgs
+# 先 clean：增量构建可能复用旧 libapp.so，导致 --dart-define（构建号/时间）不生效
+Write-Host "cleaning previous build output..." -ForegroundColor DarkGray
+& $flutterExe clean
+$cleanExit = $LASTEXITCODE
+if ($cleanExit -ne 0) {
+    $ErrorActionPreference = $prevEA
+    Write-Host "[ERROR] flutter clean failed (exit code $cleanExit), abort." -ForegroundColor Red
+    exit 1
+}
+& $flutterExe @buildArgs
 $buildExit = $LASTEXITCODE
 $ErrorActionPreference = $prevEA
 # 严禁忽略构建失败：一旦 flutter 编译出错（Gradle 被占用/代码报错），
