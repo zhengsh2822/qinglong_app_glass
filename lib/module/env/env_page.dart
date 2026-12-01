@@ -1216,19 +1216,15 @@ class _EnvRecordListViewState extends ConsumerState<EnvRecordListView>
       }
     }
     _applyEnvSort(filtered, widget.nameSort, widget.timeSort);
-    // ElasticReorderList 内部使用独立 ScrollController，无法参与
-    // NestedScrollView 的滚动协调（搜索框因此不随列表滚出）。
-    // 外层用 SingleChildScrollView 继承 PrimaryScrollController 负责滚动，
-    // 内层拖拽列表只做布局与拖拽（不自行滚动）。
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: ElasticReorderList<EnvBean>(
-        items: filtered,
-        itemKey: (EnvBean value) => ValueKey(value.sId),
-        enabled: widget.draggable,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(
+    // 拖拽列表接入 NestedScrollView 的 PrimaryScrollController：
+    // 内层滚动即可驱动外层 header（搜索框随列表滚出），同时保持懒加载。
+    return ElasticReorderList<EnvBean>(
+      items: filtered,
+      itemKey: (EnvBean value) => ValueKey(value.sId),
+      enabled: widget.draggable,
+      controller: PrimaryScrollController.maybeOf(context),
+      autoScroll: false,
+      padding: const EdgeInsets.only(
           bottom: kBottomNavigationBarHeight + 50,
           top: kToolbarHeight,
         ),
@@ -1276,7 +1272,6 @@ class _EnvRecordListViewState extends ConsumerState<EnvRecordListView>
                 });
               }
               : (_, __) {},
-      ),
     );
   }
 }

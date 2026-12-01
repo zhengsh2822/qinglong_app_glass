@@ -25,6 +25,7 @@ class ElasticReorderList<T> extends StatefulWidget {
     this.padding = EdgeInsets.zero,
     this.shrinkWrap = false,
     this.physics,
+    this.controller,
     this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
     this.autoScroll = true,
   });
@@ -47,6 +48,10 @@ class ElasticReorderList<T> extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final bool shrinkWrap;
   final ScrollPhysics? physics;
+
+  /// 外部滚动控制器（例如 NestedScrollView 的 PrimaryScrollController）。
+  /// 传入时列表参与外层滚动协调，且由外部负责 dispose。
+  final ScrollController? controller;
   final ScrollViewKeyboardDismissBehavior keyboardDismissBehavior;
 
   /// 拖拽到列表上下边缘时是否自动滚动（内嵌在外部滚动视图时建议关闭）
@@ -117,7 +122,8 @@ class _DragSession {
 class _ElasticReorderListState<T> extends State<ElasticReorderList<T>>
     with TickerProviderStateMixin {
   final GlobalKey _stackKey = GlobalKey();
-  final ScrollController _scroll = ScrollController();
+  late final ScrollController _scroll;
+  late final bool _ownsScroll;
   final Map<Key, GlobalKey> _itemKeys = <Key, GlobalKey>{};
   final Map<Key, ValueNotifier<double>> _slotOffsets =
       <Key, ValueNotifier<double>>{};
@@ -136,9 +142,16 @@ class _ElasticReorderListState<T> extends State<ElasticReorderList<T>>
   _ScalarSpring? _dropSpring;
 
   @override
+  void initState() {
+    super.initState();
+    _scroll = widget.controller ?? ScrollController();
+    _ownsScroll = widget.controller == null;
+  }
+
+  @override
   void dispose() {
     _ticker?.dispose();
-    _scroll.dispose();
+    if (_ownsScroll) _scroll.dispose();
     _proxyTop.dispose();
     _proxyLift.dispose();
     for (final ValueNotifier<double> n in _slotOffsets.values) {
