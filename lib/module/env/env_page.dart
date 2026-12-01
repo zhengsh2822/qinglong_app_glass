@@ -184,6 +184,7 @@ class EnvPageState extends ConsumerState<EnvPage>
       floating: false,
       elevation: 0,
       // 不画 AppBar 背景层：搜索胶囊直接悬浮在页面背景上
+      forceMaterialTransparency: true,
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.transparent,

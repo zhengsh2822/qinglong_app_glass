@@ -194,6 +194,8 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
         ),
         body: SpringScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+          // 字体页内容接近一屏，保留一小段真实滚动范围（已实机确认效果）
+          extraExtent: 40,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
