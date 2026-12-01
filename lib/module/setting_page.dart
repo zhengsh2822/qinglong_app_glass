@@ -421,7 +421,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
                       children: [
                         SettingsSwitchRow(
                           icon: CupertinoIcons.smiley,
-                          title: "使用Face ID解锁",
+                          title: "指纹 / 面容解锁",
                           value: SpUtil.getBool(spOpenAuth, defValue: false),
                           onChanged: (open) async {
                             await SpUtil.putBool(spOpenAuth, open);
