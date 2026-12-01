@@ -235,16 +235,15 @@ class _AboutPageState extends ConsumerState<AboutPage>
                 ),
                 child: Text(
                   "基于 ayoulx/qinglong-app 二次开发：\n"
-                  "· 三种主题模式（赛博 / Apple / 白色），切换含全局颜色过渡动画\n"
-                  "· 底部液态玻璃导航栏 + 顶部大胶囊 Tab\n"
-                  "· 胶囊高光卡片设计，统一 18px 圆角与毛玻璃视觉（可开关纯色模式）\n"
-                  "· 多账号 HTTP 缓存隔离，防止跨账号数据泄漏\n"
-                  "· 仪表盘对齐 Web 端（7 日趋势 / Top5 统计 / 实时运行态 / 系统资源）\n"
-                  "· 全局字号 + 字重调节（400~700 四档）\n"
-                  "· 日志/详情页长按复制启用 iOS 风格文本选择放大镜\n"
-                  "· 京东助手独立模块（独立登录 + Cookie 校验）\n"
-                  "· 安卓小白条 + 状态栏沉浸适配（兼容澎湃 OS）\n"
-                  "· Flutter 3.44.4 全面升级\n",
+                  "· 三主题 + 液态玻璃 / 胶囊 Tab / G2 圆角\n"
+                  "· 多账号与 AI 会话隔离\n"
+                  "· 仪表盘对齐 Web 端\n"
+                  "· AI 助手（内置 / 远程 + MCP）\n"
+                  "· 脚本历史版本、多定时规则\n"
+                  "· 日志增强 + 统一选择菜单\n"
+                  "· 本地 / WebDAV / iCloud 备份\n"
+                  "· 沉浸式适配 + 金标联盟机制\n"
+                  "· Flutter 3.47.9 升级\n",
                   style: TextStyle(
                     color: ref.watch(themeProvider).themeColor.titleColor(),
                     fontSize: 13,
