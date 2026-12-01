@@ -222,18 +222,14 @@ class OtherPageState extends ConsumerState<OtherPage>
       child: SizedBox(
         width: MediaQuery.of(context).size.width,
 
-        height: MediaQuery.of(context).size.height,
-
         child: SingleChildScrollView(
           controller: _scrollController,
 
           padding: EdgeInsets.only(
             top: MediaQuery.of(context).padding.top,
 
-            bottom:
-                MediaQuery.of(context).viewPadding.bottom +
-                kBottomNavigationBarHeight +
-                50,
+            // 与其他三个底部 Tab 页一致：仅预留导航栏高度 + 标准留白
+            bottom: kBottomNavigationBarHeight + 50,
           ),
 
           child: Column(
@@ -745,12 +741,6 @@ class OtherPageState extends ConsumerState<OtherPage>
                     const SizedBox(height: 10),
                   ],
                 ),
-              ),
-
-              SizedBox(
-                height:
-                    kBottomNavigationBarHeight +
-                    MediaQuery.of(context).viewPadding.bottom,
               ),
             ],
           ),

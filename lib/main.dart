@@ -340,7 +340,11 @@ class ScrollPhysicsConfig extends ScrollBehavior {
       case TargetPlatform.iOS:
       case TargetPlatform.macOS:
       case TargetPlatform.android:
-        return const BouncingScrollPhysics();
+        // 组合 AlwaysScrollable：内容不足一屏时也允许拖动并回弹，
+        // 否则短内容页（如字体设置）完全无法弹簧滑动
+        return const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        );
       case TargetPlatform.fuchsia:
       case TargetPlatform.linux:
       case TargetPlatform.windows:

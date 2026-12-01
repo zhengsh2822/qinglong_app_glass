@@ -233,21 +233,24 @@ class _AboutPageState extends ConsumerState<AboutPage>
                   vertical: 12,
                   horizontal: 15,
                 ),
-                child: Text(
-                  "基于 ayoulx/qinglong-app 二次开发：\n"
-                  "· 三主题 + 液态玻璃 / 胶囊 Tab / G2 圆角\n"
-                  "· 多账号与 AI 会话隔离\n"
-                  "· 仪表盘对齐 Web 端\n"
-                  "· AI 助手（内置 / 远程 + MCP）\n"
-                  "· 脚本历史版本、多定时规则\n"
-                  "· 日志增强 + 统一选择菜单\n"
-                  "· 本地 / WebDAV / iCloud 备份\n"
-                  "· 沉浸式适配 + 金标联盟机制\n"
-                  "· Flutter 3.47.9 升级\n",
-                  style: TextStyle(
-                    color: ref.watch(themeProvider).themeColor.titleColor(),
-                    fontSize: 13,
-                    height: 1.6,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    "基于 ayoulx/qinglong-app 二次开发：\n"
+                    "· 三主题 + 液态玻璃 / 胶囊 Tab / G2 圆角\n"
+                    "· 多账号与 AI 会话隔离\n"
+                    "· 仪表盘对齐 Web 端\n"
+                    "· AI 助手（内置 / 远程 + MCP）\n"
+                    "· 脚本历史版本、多定时规则\n"
+                    "· 日志增强 + 统一选择菜单\n"
+                    "· 本地 / WebDAV / iCloud 备份\n"
+                    "· 沉浸式适配 + 金标联盟机制\n"
+                    "· Flutter 3.47.9 升级\n",
+                    style: TextStyle(
+                      color: ref.watch(themeProvider).themeColor.titleColor(),
+                      fontSize: 13,
+                      height: 1.6,
+                    ),
                   ),
                 ),
               ),
