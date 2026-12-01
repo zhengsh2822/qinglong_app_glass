@@ -19,6 +19,8 @@ analyzer:
     - docs/**
     - android/**
     - ios/**
+    # 第三方 vendored 组件库：仅参与编译，不把其内部风格类 lint 计入主工程
+    - packages/liquid_glass_easy/lib/**
 
 linter:
   # The lint rules applied to this project can be customized in the

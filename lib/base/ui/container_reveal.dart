@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 共享容器转场的「展开容器」：从 [originRect] 连续展开至全屏的裁剪窗口。
 ///
@@ -241,7 +241,16 @@ class ContainerReveal extends StatelessWidget {
                   width: originRect.width,
                   height: originRect.height,
                   child: IgnorePointer(
-                    child: Opacity(opacity: sourceOpacity, child: sourceChild!),
+                    child: Opacity(
+                      opacity: sourceOpacity,
+                      // 源内容绘制在路由 Overlay 中，脱离了卡片自身的 Material
+                      // 祖先；不补 Material 时 Text 会继承根 fallback，出现
+                      // 黄色双层下划线（release 同样可见）。
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: sourceChild!,
+                      ),
+                    ),
                   ),
                 ),
             ],

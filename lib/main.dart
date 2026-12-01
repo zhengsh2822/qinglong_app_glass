@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
@@ -23,7 +23,6 @@ import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/ql_debug_log.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:local_auth_android/local_auth_android.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
@@ -279,49 +278,51 @@ class QlAppState extends ConsumerState<QlApp> with WidgetsBindingObserver {
         KeyboardDismissNavigatorObserver(),
         ContainerCollapseTracker(),
       ],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      builder: EasyLoading.init(
-        builder: (BuildContext context, Widget? child) {
-          EasyLoading.instance.indicatorWidget = const LoadingWidget(
-            color: Colors.white,
-          );
-          final mediaQuery = MediaQuery.of(context);
-          // 键盘动画期间 viewInsets 逐帧变化会重新执行本 builder。强制把
-          // viewInsets 归零后 MediaQueryData 与上一帧恒等，MediaQuery 的
-          // updateShouldNotify 返回 false → 子树不随键盘动画 rebuild
-          // （不能再用 RepaintBoundary 包整树：会缓存整屏 surface、且可能
-          //   切断液态玻璃 BackdropFilter 的采样链，IMP-2026 教训）
-          // PageTapScope：根部记录每次点击命中的视觉卡片矩形，
-          // ContainerPageRoute 据此做「从卡片展开」的容器转场
-          return PageTapScope(
-            child: MediaQuery(
-              data: mediaQuery.copyWith(
-                textScaler: TextScaler.linear(textScaleFactor),
-                viewInsets:
-                    mediaQuery.viewInsets == EdgeInsets.zero
-                        ? mediaQuery.viewInsets
-                        : EdgeInsets.zero,
-              ),
-              child: ScrollConfiguration(
-                behavior: const ScrollPhysicsConfig(),
-                child: AnimatedTheme(
-                  data: theme,
-                  duration:
-                      themeRevealActive
-                          ? Duration.zero
-                          : const Duration(milliseconds: 600),
-                  curve: Curves.easeInOutCubic,
-                  child: child ?? Container(),
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (BuildContext context, Widget? child) {
+        // 第三方 UI 包仍使用框架 Material，桥接现代 Theme/本地化给它们
+        // ignore: deprecated_member_use
+        return MaterialUiCompatibilityBridge(
+          child: EasyLoading.init(
+            builder: (BuildContext context, Widget? child) {
+              EasyLoading.instance.indicatorWidget = const LoadingWidget(
+                color: Colors.white,
+              );
+              final mediaQuery = MediaQuery.of(context);
+              // 键盘动画期间 viewInsets 逐帧变化会重新执行本 builder。强制把
+              // viewInsets 归零后 MediaQueryData 与上一帧恒等，MediaQuery 的
+              // updateShouldNotify 返回 false → 子树不随键盘动画 rebuild
+              // （不能再用 RepaintBoundary 包整树：会缓存整屏 surface、且可能
+              //   切断液态玻璃 BackdropFilter 的采样链，IMP-2026 教训）
+              // PageTapScope：根部记录每次点击命中的视觉卡片矩形，
+              // ContainerPageRoute 据此做「从卡片展开」的容器转场
+              return PageTapScope(
+                child: MediaQuery(
+                  data: mediaQuery.copyWith(
+                    textScaler: TextScaler.linear(textScaleFactor),
+                    viewInsets:
+                        mediaQuery.viewInsets == EdgeInsets.zero
+                            ? mediaQuery.viewInsets
+                            : EdgeInsets.zero,
+                  ),
+                  child: ScrollConfiguration(
+                    behavior: const ScrollPhysicsConfig(),
+                    child: AnimatedTheme(
+                      data: theme,
+                      duration:
+                          themeRevealActive
+                              ? Duration.zero
+                              : const Duration(milliseconds: 600),
+                      curve: Curves.easeInOutCubic,
+                      child: child ?? Container(),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          );
-        },
-      ),
+              );
+            },
+          )(context, child),
+        );
+      },
       supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
       theme: theme,
       home: const MultiAccountPage(),
