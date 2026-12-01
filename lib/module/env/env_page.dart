@@ -1216,32 +1216,40 @@ class _EnvRecordListViewState extends ConsumerState<EnvRecordListView>
       }
     }
     _applyEnvSort(filtered, widget.nameSort, widget.timeSort);
-    return ElasticReorderList<EnvBean>(
-      items: filtered,
-      itemKey: (EnvBean value) => ValueKey(value.sId),
-      enabled: widget.draggable,
-      padding: const EdgeInsets.only(
-        bottom: kBottomNavigationBarHeight + 50,
-        top: kToolbarHeight,
-      ),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      // 长按 320ms 抓取（抓取放大 1.03 + 邻卡弹性让位 + 落位回弹，见共享拖拽组件）
-      itemBuilder: (BuildContext context, EnvBean value, int displayIndex) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: EnvItemCell(
-            value,
-            displayIndex,
-            ref,
-            editMode: widget.editMode,
-            editMode2: widget.editMode,
-            checkedCallback: (id) {
-              widget.changed(id);
-            },
-            checked: widget.checked.contains(value.sId),
-          ),
-        );
-      },
+    // ElasticReorderList 内部使用独立 ScrollController，无法参与
+    // NestedScrollView 的滚动协调（搜索框因此不随列表滚出）。
+    // 外层用 SingleChildScrollView 继承 PrimaryScrollController 负责滚动，
+    // 内层拖拽列表只做布局与拖拽（不自行滚动）。
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: ElasticReorderList<EnvBean>(
+        items: filtered,
+        itemKey: (EnvBean value) => ValueKey(value.sId),
+        enabled: widget.draggable,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(
+          bottom: kBottomNavigationBarHeight + 50,
+          top: kToolbarHeight,
+        ),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        // 长按 320ms 抓取（抓取放大 1.03 + 邻卡弹性让位 + 落位回弹，见共享拖拽组件）
+        itemBuilder: (BuildContext context, EnvBean value, int displayIndex) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: EnvItemCell(
+              value,
+              displayIndex,
+              ref,
+              editMode: widget.editMode,
+              editMode2: widget.editMode,
+              checkedCallback: (id) {
+                widget.changed(id);
+              },
+              checked: widget.checked.contains(value.sId),
+            ),
+          );
+        },
       onReorder:
           widget.draggable
               ? (int oldIndex, int newIndex) {
@@ -1268,6 +1276,7 @@ class _EnvRecordListViewState extends ConsumerState<EnvRecordListView>
                 });
               }
               : (_, __) {},
+      ),
     );
   }
 }
