@@ -1,84 +1,33 @@
 # qinglong_app_glass
 
-基于 Flutter 框架编写的青龙面板第三方客户端
-
-基于 [qinglong](https://github.com/whyour/qinglong) 开源项目，二改自 [ayoulx/qinglong-app](https://github.com/ayoulx/qinglong-app)
-
-> 本项目在原项目基础上进行了主题系统重构、多账号安全增强、仪表盘功能扩展、脚本搜索能力补全、京东助手独立模块化等改进，并移除了部分不兼容的依赖与功能。
+基于 Flutter 的青龙面板第三方客户端，二改自 [ayoulx/qinglong-app](https://github.com/ayoulx/qinglong-app)。
 
 ## 相关项目
 
-- [qinglong_app_glass_Wallpaper](https://github.com/zhengsh2822/qinglong_app_glass_Wallpaper) — 支持更换壁纸版本
+- [qinglong_app_glass_Wallpaper](https://github.com/zhengsh2822/qinglong_app_glass_Wallpaper) — 支持更换壁纸的版本
 
+## 功能
 
-## App 功能介绍
+- 仪表盘对齐 Web 端：任务概览、7 日趋势、耗时/次数 Top5、实时运行态、系统资源
+- 任务、环境变量、配置、脚本、订阅、依赖、日志、通知完整管理
+- AI 助手：内置模型 / 远程服务双接入，支持 MCP Server；会话按账号 + 面板隔离
+- 脚本历史版本（青龙 2.23+）、一任务多定时规则（青龙 2.24+）
+- 备份：本地三件套、面板 .tgz、WebDAV 加密备份、iCloud（iOS）
+- 指纹 / 面容解锁；京东助手独立模块
+- 赛博 / Apple / 白色三主题，液态玻璃导航栏、胶囊 Tab、G2 连续曲率卡片
+- 安卓小白条 / 状态栏沉浸适配，金标联盟公平运行内存机制
+- 代码视图惰性分块，超长脚本 / 大配置文件流畅打开与滚动
 
-### 仪表盘（对齐 Web 端）
+## 技术栈
 
-并行调用 7 个 dashboard 接口，老版本服务端会自动隐藏不支持的卡片：
+- Flutter 3.47.9 / Dart 3.13.7（material_ui / cupertino_ui）
+- Gradle 8.14.3 / AGP 8.11.1 / compileSdk 36
+- iOS 15+
 
-- **青龙版本信息**：服务端版本号展示
-- **任务概览**：总任务/已启用/已禁用/今日执行/今日成功/今日失败/成功率/平均耗时
-- **近 7 日趋势**：自绘折线图，含网格线、Y 轴刻度、X 轴日期、总趋势线（渐变区域填充）、成功/失败虚线、数据圆点
-- **今日耗时 Top 5**：排名/任务/平均耗时/最长单次
-- **今日执行次数 Top 5**：排名/任务/次数/平均耗时/成功率
-- **标签统计**：标签/任务数/今日执行/成功率/平均耗时
-- **实时运行态**：运行中/排队中数量、正在运行任务（含 PID）、24 小时未运行任务
-- **系统资源**：平台/CPU 核心/系统负载/运行时长/内存与堆内存进度条
-
-### 定时任务
-
-- 任务列表卡片化展示，支持左/右滑动操作（启用/禁用、收藏、运行、编辑、删除等）
-- 任务详情、即时日志、历史日志查看
-- 日志支持长按选择复制，并启用 iOS 风格文本选择放大镜
-
-### 环境变量
-
-- 列表/分组管理，滑动操作与任务页一致
-- Tab 切换自动收起滑动卡片
-- 详情页支持长按复制与 iOS 风格放大镜
-
-### 订阅管理
-
-- 订阅列表滑动操作（运行、编辑、删除等）
-- Tab 切换自动收起滑动卡片
-- 详情页支持长按复制
-
-### 脚本管理
-
-- 树形目录展示，顶部常驻胶囊形搜索栏，过滤文件名/目录名
-- 脚本查看/编辑页：点击右上角搜索图标弹出搜索卡片，支持正则语法
-- 搜索卡片含上一个/下一个/关闭按钮
-- 代码区启用 iOS 风格放大镜
-
-### 京东助手（独立模块）
-
-- 独立青龙面板登录，自动从应用设置获取 clientId/clientSecret
-- Cookie 上传前校验 pt_key/pt_pin
-- 账号与青龙配置备份/恢复
-
-### 其他功能
-
-- 配置文件管理、依赖管理（缺失依赖扫描）、登录日志、任务日志
-- 应用内购买、推送设置、字体大小、修改密码、账号排序
-- 检查更新、关于页面、依赖设置、备份恢复
-
-### 依赖升级
-
-- Dart SDK：`>=2.18.0` → `3.12.2`（随 Flutter 3.44.4）
-- `dio`：`4.0.6` → `5.10.0`
-- `flutter_slidable`：`2.0.0` → `3.1.2`
-- `flutter_riverpod`：`2.1.1` → `2.6.1`
-- `local_auth`：`2.1.2` → `2.3.0`
-- `share_plus`：`6.3.0` → `10.1.4`
-- `logger`：`1.1.0` → `2.7.0`
-- `cupertino_icons`：`1.0.5` → `1.0.8`
-- `flutter_displaymode`：`0.4.1` → `0.7.0`
-- 新增 `liquid_glass_easy`
-## 构建打包
+## 构建
 
 ```powershell
-# Release 打包
+# Release 打包（arm64-v8a）
 .\build_apk.ps1
 
 # Debug 打包
@@ -89,8 +38,8 @@
 
 - [whyour/qinglong](https://github.com/whyour/qinglong) — 青龙面板服务端
 - [ayoulx/qinglong-app](https://github.com/ayoulx/qinglong-app) — 原客户端项目
-- [yclown/ql_jd_cookie](https://github.com/yclown/ql_jd_cookie)@XanderYe - 原版京东助手作者
-- [yclown/jdck-android](https://github.com/yclown/jdck-android)@yclown - 原版修改者
+- [yclown/ql_jd_cookie](https://github.com/yclown/ql_jd_cookie)@XanderYe — 原版京东助手作者
+- [yclown/jdck-android](https://github.com/yclown/jdck-android)@yclown — 原版修改者
 
 ## License
 

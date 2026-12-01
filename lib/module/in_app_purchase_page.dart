@@ -34,6 +34,7 @@ class _InAppPurchasePageState extends ConsumerState<InAppPurchasePage> {
                 "多账号同时登录，数据按账号隔离",
                 "仪表盘对齐 Web 端（趋势 / Top5 / 运行态）",
                 "任务、环境变量、配置、脚本、订阅、日志全功能覆盖",
+                "脚本历史版本、单任务多定时规则",
               ], isAdvance: true),
               const SizedBox(height: 15),
               _buildSection("体验优化", [
@@ -45,11 +46,10 @@ class _InAppPurchasePageState extends ConsumerState<InAppPurchasePage> {
               ], isAdvance: true),
               const SizedBox(height: 15),
               _buildSection("高级功能", [
-                "AI 助手（内置模型 / 远程服务 + MCP）",
+                "AI 助手（内置服务 / 远程服务 + MCP）",
                 "AI 会话按账号、面板隔离",
-                "脚本历史版本、一任务多定时规则",
                 "本地 / tgz / WebDAV / iCloud 备份",
-                "指纹解锁、京东助手",
+                "指纹 / 面容解锁、京东助手",
                 "拖拽排序、批量操作、超大脚本文件分享",
               ], isAdvance: true),
               const SizedBox(height: 15),
