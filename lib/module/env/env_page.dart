@@ -180,7 +180,8 @@ class EnvPageState extends ConsumerState<EnvPage>
 
   SliverAppBar _buildAppBar(WidgetRef ref, EnvViewModel model) {
     return SliverAppBar(
-      pinned: false,
+      // 固定悬浮：滚动列表时搜索框保持不动
+      pinned: true,
       floating: false,
       elevation: 0,
       // 不画 AppBar 背景层：搜索胶囊直接悬浮在页面背景上
