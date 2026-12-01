@@ -193,6 +193,8 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
         ),
         body: SingleChildScrollView(
           primary: true,
+          // 与「存储清理」页一致：内容不足一屏也允许拖动
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
