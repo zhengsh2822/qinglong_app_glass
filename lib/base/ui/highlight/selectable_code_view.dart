@@ -97,8 +97,9 @@ class _SelectableCodeViewState extends ConsumerState<SelectableCodeView> {
     }
   }
 
-  /// 首块同步解析的字符上限；超过则先显示纯文本、异步高亮
-  static const int _syncParseLimit = 8000;
+  /// 首块同步解析的字符上限；超过则先显示纯文本、异步高亮。
+  /// shell 语法解析开销较大，阈值保持很小，保证打开文件首帧不被解析阻塞。
+  static const int _syncParseLimit = 2000;
 
   /// 单块最大字符数：防止压缩 JSON / 超长单行导致一块过大
   static const int _maxChunkChars = 20000;
@@ -252,8 +253,9 @@ class _SelectableCodeViewState extends ConsumerState<SelectableCodeView> {
           addAutomaticKeepAlives: false,
           addRepaintBoundaries: false, // 已在 itemBuilder 中手动加 RepaintBoundary
           itemBuilder: (context, index) {
-            // 预解析前后块，实现「滚动时不闪烁」
-            for (final i in [index - 1, index + 1, index + 2]) {
+            // 预解析当前块与前后块，实现「滚动时不闪烁」；
+            // 当前块必须包含在内，否则首帧不解析时当前块永远不会高亮
+            for (final i in [index, index - 1, index + 1, index + 2]) {
               if (i >= 0 &&
                   i < _chunkStarts.length &&
                   !_spanCache.containsKey(i)) {
