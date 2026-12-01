@@ -193,9 +193,16 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
         ),
         body: SingleChildScrollView(
           primary: true,
-          // 与「存储清理」页一致：内容不足一屏也允许拖动
+          // 与「存储清理」页一致：内容不足一屏也允许拖动；
+          // 底部额外留白让内容真实超出一屏，避免每次拖动都只触发
+          // 过滚动拉伸（表现为内容被裁切/剪切）
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+          padding: EdgeInsets.only(
+            left: 15,
+            right: 15,
+            top: 15,
+            bottom: MediaQuery.of(context).viewPadding.bottom + 60,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
