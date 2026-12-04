@@ -102,7 +102,8 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
                               ? focusNode
                               : null,
                       controller: _nameController,
-                      maxLines: 3,
+                      // 固定单行：输入框不随字符数撑高
+                      maxLines: 1,
                       minLines: 1,
                       decoration: const InputDecoration(hintText: "请输入名称"),
                       autofocus: false,
@@ -126,7 +127,8 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
                               ? null
                               : focusNode,
                       controller: _valueController,
-                      maxLines: 8,
+                      // 随内容增长，最多 4 行；超过后在框内滚动，不再继续撑高
+                      maxLines: 4,
                       minLines: 1,
                       decoration: const InputDecoration(hintText: "请输入值"),
                       autofocus: false,
@@ -145,7 +147,8 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
                     const SizedBox(height: 10),
                     TextField(
                       contextMenuBuilder: copyableEditableTextMenu,
-                      maxLines: 3,
+                      // 固定单行：超出内容左右滑动查看
+                      maxLines: 1,
                       minLines: 1,
                       controller: _remarkController,
                       decoration: const InputDecoration(hintText: "请输入备注"),

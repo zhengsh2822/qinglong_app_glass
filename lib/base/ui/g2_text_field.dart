@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
+/// 带后缀图标时为文字预留的右侧空间（图标自身宽度 + 间距）。
+const double _kSuffixReservedWidth = 36;
+
 /// G2 连续曲率输入框（纯色填充，非毛玻璃）
 ///
 /// Flutter 的 [InputDecoration.border] 只接受 [InputBorder]（圆弧），
@@ -112,6 +115,7 @@ class _G2TextFieldState extends State<G2TextField> {
   @override
   Widget build(BuildContext context) {
     final bool focused = _focusNode.hasFocus;
+    final bool hasSuffix = widget.suffixIcon != null;
     final ShapeBorder shape = appCornerBorder(
       radius: widget.radius,
       style: AppCornerStyle.continuous,
@@ -134,8 +138,10 @@ class _G2TextFieldState extends State<G2TextField> {
         keyboardType: widget.keyboardType,
         textAlign: widget.textAlign,
         textAlignVertical: widget.textAlignVertical,
-        maxLines: widget.maxLines,
-        minLines: widget.minLines,
+        // 密码框必须单行：框架断言「obscureText 时 maxLines 必须为 1」，
+        // 不显式传 1 会在 debug/test 下直接抛断言。
+        maxLines: widget.obscureText ? 1 : widget.maxLines,
+        minLines: widget.obscureText ? null : widget.minLines,
         inputFormatters: widget.inputFormatters,
         onChanged: widget.onChanged,
         onSubmitted: widget.onSubmitted,
@@ -147,21 +153,43 @@ class _G2TextFieldState extends State<G2TextField> {
           focusedBorder: InputBorder.none,
           hintText: widget.hintText,
           hintStyle: widget.hintStyle,
-          suffixIcon: widget.suffixIcon,
-          contentPadding: EdgeInsets.zero,
+          // 后缀图标改为浮层渲染（见下方 Stack），这里只预留右侧文字空间，
+          // 避免长文本被图标遮挡。
+          contentPadding:
+              hasSuffix
+                  ? const EdgeInsets.only(right: _kSuffixReservedWidth)
+                  : EdgeInsets.zero,
           isDense: true,
         ),
       ),
     );
 
-    if (widget.labelText == null) return field;
+    // 后缀图标（眼睛等）以浮层叠在框内右侧：放进 InputDecoration.suffixIcon
+    // 会被算进输入框行高，带图标的字段就比同组其它字段高出一截（密码框比
+    // 手机号框高一圈就是这个原因），这里彻底与字段高度解耦。
+    final Widget fieldWithSuffix =
+        !hasSuffix
+            ? field
+            : Stack(
+              children: [
+                field,
+                Positioned(
+                  right: widget.padding.right,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(child: widget.suffixIcon!),
+                ),
+              ],
+            );
+
+    if (widget.labelText == null) return fieldWithSuffix;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(widget.labelText!, style: widget.labelStyle),
         const SizedBox(height: 6),
-        field,
+        fieldWithSuffix,
       ],
     );
   }
