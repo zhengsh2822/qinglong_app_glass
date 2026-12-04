@@ -37,7 +37,7 @@ class PageTapOrigin {
 /// 根部监听点击，并用命中测试推断「被点的视觉卡片」矩形。
 ///
 /// 识别优先级（命中路径叶子在前，`??=` 保留最深的一个）：
-/// 1. [RenderClipRRect]：GlassCard/OptimizedFrostedGlass 的毛玻璃裁切边，
+/// 1. [RenderClipRRect]：卡片/毛玻璃容器的裁切边，
 ///    即卡片真实外框（含 padding、不含 margin）；
 /// 2. 带圆角的 [RenderDecoratedBox]：卡片内衬/圆角行，与卡片外框同界；
 /// 3. 兜底：尺寸像卡片/行的最小面积矩形；

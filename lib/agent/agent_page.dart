@@ -18,7 +18,6 @@ import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/main.dart';
@@ -654,9 +653,8 @@ class _AgentPageState extends ConsumerState<AgentPage>
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => Utils.hideKeyBoard(context),
-        child: GlassPageBackground(
-          child: Column(
-            children: <Widget>[
+        child: Column(
+          children: <Widget>[
               _buildBackendBanner(descColor),
               Expanded(
                 child: Stack(
@@ -745,8 +743,7 @@ class _AgentPageState extends ConsumerState<AgentPage>
                   ],
                 ),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -950,7 +947,7 @@ class _AgentPageState extends ConsumerState<AgentPage>
     // 的 focusedBorder 会在聚焦时再画一个内层胶囊（"套着两层 UI"的来源）。
     //
     // 不再走 GlassContainer（跟随无 UI 的 spBlurEffect 开关，残留 false 时
-    // 会退化成透明纯色底）。对话页背景本身已是模糊壁纸（GlassPageBackground），
+    // 会退化成透明纯色底）。对话页直接用主题版页面背景，
     // 输入框再叠一层 BackdropFilter 属于重复模糊、还多一次离屏渲染；这里按
     // 用户要求只铺半透明底色 + 描边，零模糊开销，背后文字被压暗到不可辨认。
     final bool isDark = Theme.of(context).brightness == Brightness.dark;

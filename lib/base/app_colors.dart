@@ -44,9 +44,6 @@ class CyberColors {
   /// 边框微光
   static const Color borderGlow = Color(0x3300F0FF);
 
-  /// 卡片描边（统一所有卡片边缘，浅色/深色通用）：50% 透明度青色
-  static const Color cardStroke = Color(0x8000F0FF);
-
   /// 标题白色
   static const Color titleWhite = Color(0xFFE0E0FF);
 

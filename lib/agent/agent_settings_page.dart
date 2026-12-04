@@ -12,8 +12,8 @@ import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/ui/agent_toast.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/g2_text_field.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
+import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/selector_card.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/scope_picker.dart';
@@ -225,7 +225,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
       appBar: QlAppBar(title: 'AI 设置'),
       // 键盘避让统一走 KeyboardAvoidingView（main.dart 全局把
       // MediaQuery.viewInsets 归零了，读 MediaQuery 拿不到键盘高度）
-      body: KeyboardAvoidingView(child: GlassPageBackground(child:
+      body: KeyboardAvoidingView(child:
             _loading
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(
@@ -235,7 +235,8 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                   padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + navBottom),
                   children: <Widget>[
                     _sectionTitle('后端档位', titleColor),
-                    GlassCard(
+                    OtherPageCard.continuous(
+                      margin: EdgeInsets.zero,
                       padding: EdgeInsets.zero,
                       child: SelectorCard(
                         title: _backend.label,
@@ -259,7 +260,8 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     const SizedBox(height: 20),
                     _sectionTitle('模型（内置档）', titleColor),
                     _sectionTitle('API 协议', titleColor),
-                    GlassCard(
+                    OtherPageCard.continuous(
+                      margin: EdgeInsets.zero,
                       padding: EdgeInsets.zero,
                       child: SelectorCard(
                         title:
@@ -435,7 +437,8 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                       ),
                       const SizedBox(height: 12),
                       _sectionTitle('MCP 配置', titleColor),
-                      GlassCard(
+                      OtherPageCard.continuous(
+                      margin: EdgeInsets.zero,
                         padding: EdgeInsets.zero,
                         child: SelectorCard(
                           title: _mcpStyleLabel,
@@ -465,7 +468,8 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                       ),
                       if (_mcpStyle == 'manual') ...<Widget>[
                         const SizedBox(height: 8),
-                        GlassCard(
+                        OtherPageCard.continuous(
+                      margin: EdgeInsets.zero,
                           padding: EdgeInsets.zero,
                           child: SelectorCard(
                             title: mcpClientFormatOf(_mcpClient).name,
@@ -555,7 +559,8 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ),
                     const SizedBox(height: 24),
                     _sectionTitle('对话记录保留', titleColor),
-                    GlassCard(
+                    OtherPageCard.continuous(
+                      margin: EdgeInsets.zero,
                       padding: EdgeInsets.zero,
                       child: SelectorCard(
                         title: '$_keepDays 天',
@@ -589,7 +594,6 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ),
                   ],
                 ),
-      ),
       ),
     );
   }
