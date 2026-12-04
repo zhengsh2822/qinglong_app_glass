@@ -17,12 +17,13 @@ import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
-import 'package:qinglong_app/base/ui/blur_effect.dart';
+import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/utils.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
 class _ChatEntry {
   final bool fromUser;
@@ -64,7 +65,8 @@ class _ChatEntry {
 /// 取色/字重走项目 themeProvider；键盘用 didChangeMetrics + View.of 取原始
 /// insets（main.dart 全局把 MediaQuery.viewInsets 归零了）。
 class AgentPage extends ConsumerStatefulWidget {
-  /// 打开本页的账号槽位（由入口页面显式传入，避免依赖路由内祖先查找）。
+  /// 入口可显式指定账号槽位（如「我的」页按当前账号进入）；
+  /// 为空时由页面上下文解析，避免跨账号读到同一份会话。
   final int? accountIndex;
 
   const AgentPage({super.key, this.accountIndex});
@@ -85,16 +87,16 @@ class _AgentPageState extends ConsumerState<AgentPage>
   String _sessionKey = 'ai_session_default';
   int _accountIndex = 0;
 
-  /// 当前账号的面板主机（会话 key 的一部分，防止同一槽位换号后串数据）
+  /// 当前账号的面板主机，参与会话 key（同槽位换面板不串记录）
   String _accountHost = '';
 
-  /// 账号槽位只在首次依赖变化时解析（页面在本账号 Navigator 内）
+  /// 账号槽位只解析一次（didChangeDependencies 可能被多次调用）
   bool _slotResolved = false;
   bool _busy = false;
   bool _ready = false;
   double _lastKeyboard = 0;
 
-  // ── 会话首屏性能（A 首帧直达底部 + C 按块读盘，同步自壁纸版）──
+  // ── 会话首屏性能（A 首帧直达底部 + C 按块读盘）──
   /// 恢复会话中：此期间不渲染空态，避免「空态闪一下再出内容」
   bool _restoring = true;
 
@@ -138,9 +140,8 @@ class _AgentPageState extends ConsumerState<AgentPage>
   double _velocity = 0; // IME 速度（px/s，正=升高）
   DateTime _lastInsetAt = DateTime.now();
 
-  /// 会话 key 用「后端 label + 页面所在账号槽位 + 面板主机」。
-  /// 槽位在页面首次挂载时由上下文固定，不再调 resolveAccountIndex()
-  /// （那会永远指向第一个已登录账号，导致多账号串会话/串面板执行）。
+  /// 会话 key 用「后端 label + 固定账号索引」，不实时调 resolveAccountIndex()，
+  /// 避免账号 token 状态变化导致写入/读取 key 不一致（记录就丢了）。
   String get _effectiveSessionKey {
     final backend = _backend;
     if (backend == null) return _sessionKey;
@@ -195,9 +196,10 @@ class _AgentPageState extends ConsumerState<AgentPage>
 
   @override
   void didChangeMetrics() {
-    // 必须用逻辑像素：View.viewInsets 是物理像素，直接使用会把接管起点
-    // 放大 devicePixelRatio 倍（输入框先飞出屏幕再砸下来）。
-    final bottom = MediaQueryData.fromView(View.of(context)).viewInsets.bottom;
+    // 统一走 keyboardInsetOf：main.dart 全局把 MediaQuery.viewInsets 归零了，
+    // 且必须用逻辑像素（View.viewInsets 是物理像素，直接用会把接管起点放大
+    // devicePixelRatio 倍，输入框先飞出屏幕再砸下来）。
+    final bottom = keyboardInsetOf(context);
     if ((bottom - _lastKeyboard).abs() < 0.5) return;
     // IME 速度采样（px/s），供接管弹簧末速度接力
     final now = DateTime.now();
@@ -208,13 +210,23 @@ class _AgentPageState extends ConsumerState<AgentPage>
     _lastInsetAt = now;
 
     final bool rising = bottom > _lastKeyboard;
-    if (rising) {
+    // 真正弹起才复位接管状态：收起尾段输入法常有小幅上抖（几十像素），
+    // 若当作弹起，随后的回落会再触发一次收起弹簧 →「回弹完又弹一次」。
+    final bool reopening = rising && bottom > 120;
+    if (reopening) {
       // 弹起：退出接管态，1:1 跟随（下次收起重新接管）
       _takeover = false;
       _takeCtrl.stop();
       _collapseSpringUsed = false;
-    } else if (!_takeover && !_collapseSpringUsed && _lastKeyboard > 0.5) {
-      // 收起中：一次性接管（目标 = 静止位，静态无滞后）
+    } else if (!rising && _takeover && bottom <= 0.5 && !_takeCtrl.isAnimating) {
+      // 键盘已收干净：释放接管态（弹簧已落底，位置不变）
+      _takeover = false;
+    } else if (!rising &&
+        !_takeover &&
+        !_collapseSpringUsed &&
+        _lastKeyboard > 0.5) {
+      // 收起中：一次性接管（目标 = 静止位，静态无滞后）。
+      // 第一次下降就接管（与 IME 末速接力，避免接管过晚导致的慢放感）。
       _collapseSpringUsed = true;
       _startCollapseTakeover(from: _lastKeyboard + 8, velocity: _velocity);
     }
@@ -242,6 +254,9 @@ class _AgentPageState extends ConsumerState<AgentPage>
         )
         .whenComplete(() {
           if (!mounted) return;
+          // IME 尚未收干净时保持接管：否则 build 会按残余 inset 把输入框
+          // 重新顶回键盘上沿，表现为「回弹完成后过一会又弹一次」。
+          if (keyboardInsetOf(context) > 0.5) return;
           setState(() => _takeover = false);
         });
   }
@@ -595,10 +610,7 @@ class _AgentPageState extends ConsumerState<AgentPage>
     final descColor = model.themeColor.descColor();
     final accent = model.primaryColor;
     final navBottom = MediaQuery.of(context).viewPadding.bottom;
-    // MediaQueryData.fromView 会做 devicePixelRatio 转换；直接读 View.viewInsets
-    // 拿到的是物理像素，会把输入框顶到最上面。
-    final keyboard =
-        MediaQueryData.fromView(View.of(context)).viewInsets.bottom;
+    final keyboard = keyboardInsetOf(context);
 
     // 悬浮输入框 bottom：接管期 = 弹簧值（超车落底 + 落点回弹）；
     // 键盘上 = 键盘上沿 + 8；收起静止 = 安全区 + 2（与底部导航同源）
@@ -616,6 +628,7 @@ class _AgentPageState extends ConsumerState<AgentPage>
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
+      backgroundColor: Colors.transparent,
       appBar: QlAppBar(
         title: 'AI 助手',
         actions: <Widget>[
@@ -641,94 +654,99 @@ class _AgentPageState extends ConsumerState<AgentPage>
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => Utils.hideKeyBoard(context),
-        child: Column(
-          children: <Widget>[
-            _buildBackendBanner(descColor),
-            Expanded(
-              child: Stack(
-                children: <Widget>[
-                  // 消息列表：底部让位 = 输入框悬浮位 + 框高（最新消息不被盖住；
-                  // 滚动时内容从半透明输入框底下穿过）。
-                  // 空态例外：固定让位（不随键盘）——空态是居中定位，若让位随
-                  // 键盘变化，居中内容会整体下坠与输入框重叠（用户实测难看）
-                  Positioned.fill(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        bottom: _entries.isEmpty ? navBottom + 58 : listPadding,
-                      ),
-                      child:
-                          _entries.isEmpty
-                              ? (_restoring
-                                  // 恢复中：留白而非空态，避免「空态闪一下」
-                                  ? const SizedBox.shrink()
-                                  : _buildEmpty(titleColor, descColor, accent))
-                              : Builder(
-                                builder: (context) {
-                                  // 内存中只有一段窗口，直接整段渲染即可
-                                  final int visible = _entries.length;
-                                  final int extra = _busy ? 1 : 0;
-                                  return ListView.builder(
-                                    controller: _scroll,
-                                    // 反向列表：index 0 就是底部最新一条，
-                                    // 首帧 offset 0 = 天然停在最新记录，
-                                    // 无需「渲染后滚到底」的动画。
-                                    reverse: true,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 12,
-                                    ),
-                                    itemCount: visible + extra,
-                                    itemBuilder: (context, index) {
-                                      // 忙碌指示器固定在底部（最新一侧）
-                                      if (extra == 1 && index == 0) {
-                                        return Padding(
-                                          padding: const EdgeInsets.all(14),
-                                          child: Center(
-                                            child: SizedBox(
-                                              width: 20,
-                                              height: 20,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: accent,
+        child: GlassPageBackground(
+          child: Column(
+            children: <Widget>[
+              _buildBackendBanner(descColor),
+              Expanded(
+                child: Stack(
+                  children: <Widget>[
+                    // 消息列表：底部让位 = 输入框悬浮位 + 框高（最新消息不被盖住；
+                    // 滚动时内容从半透明输入框底下穿过）。
+                    // 空态也必须随键盘让位：否则首次对话键盘弹起后，居中的提示
+                    // 文案正好落在输入框后面，半透明底会透出文字（看着乱）。
+                    Positioned.fill(
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: listPadding),
+                        child:
+                            _entries.isEmpty
+                                ? (_restoring
+                                    // 恢复中：留白而非空态，避免「空态闪一下」
+                                    ? const SizedBox.shrink()
+                                    : _buildEmpty(
+                                      titleColor,
+                                      descColor,
+                                      accent,
+                                    ))
+                                : Builder(
+                                  builder: (context) {
+                                    // 内存中只有一段窗口，直接整段渲染即可
+                                    final int visible = _entries.length;
+                                    final int extra = _busy ? 1 : 0;
+                                    return ListView.builder(
+                                      controller: _scroll,
+                                      // 反向列表：index 0 就是底部最新一条，
+                                      // 首帧 offset 0 = 天然停在最新记录，
+                                      // 无需「渲染后滚到底」的动画。
+                                      reverse: true,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 12,
+                                      ),
+                                      itemCount: visible + extra,
+                                      itemBuilder: (context, index) {
+                                        // 忙碌指示器固定在底部（最新一侧）
+                                        if (extra == 1 && index == 0) {
+                                          return Padding(
+                                            padding: const EdgeInsets.all(14),
+                                            child: Center(
+                                              child: SizedBox(
+                                                width: 20,
+                                                height: 20,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      color: accent,
+                                                    ),
                                               ),
                                             ),
-                                          ),
+                                          );
+                                        }
+                                        final int i = index - extra;
+                                        // _entries 为时间正序：反向列表下从末尾往前取
+                                        return _buildEntry(
+                                          _entries[_entries.length - 1 - i],
+                                          titleColor,
+                                          descColor,
+                                          accent,
                                         );
-                                      }
-                                      final int i = index - extra;
-                                      // _entries 为时间正序：反向列表下从末尾往前取
-                                      return _buildEntry(
-                                        _entries[_entries.length - 1 - i],
-                                        titleColor,
-                                        descColor,
-                                        accent,
-                                      );
-                                    },
-                                  );
-                                },
-                              ),
+                                      },
+                                    );
+                                  },
+                                ),
+                      ),
                     ),
-                  ),
-                  // 悬浮输入框：Positioned 定位在键盘上沿 / 安全区+2
-                  // （与底部导航 margin bottom:2 同源，小白条不遮挡）
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    bottom: composerBottom,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        if (_pendingAction != null)
-                          _buildConfirmCard(titleColor, descColor, accent),
-                        const SizedBox(height: 8),
-                        _buildComposer(titleColor, descColor, accent),
-                      ],
+                    // 悬浮输入框：Positioned 定位在键盘上沿 / 安全区+2
+                    // （与底部导航 margin bottom:2 同源，小白条不遮挡）
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: composerBottom,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          if (_pendingAction != null)
+                            _buildConfirmCard(titleColor, descColor, accent),
+                          const SizedBox(height: 8),
+                          _buildComposer(titleColor, descColor, accent),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -808,15 +826,13 @@ class _AgentPageState extends ConsumerState<AgentPage>
     Color accent,
   ) {
     final align = entry.fromUser ? Alignment.centerRight : Alignment.centerLeft;
-    // 纯色气泡：先取主题卡片实色作底，再叠加语义色；避免半透明导致页面背景透出
-    final Color solidCard = ref.watch(themeProvider).themeColor.bg2Color();
-    final Color tint =
+    // 壁纸版对话气泡保持半透明（透过壁纸），只有执行确认弹窗需要纯色底
+    final background =
         entry.isError
             ? AppColors.danger.withValues(alpha: 0.12)
             : entry.fromUser
             ? accent.withValues(alpha: 0.18)
             : descColor.withValues(alpha: 0.10);
-    final background = Color.alphaBlend(tint, solidCard);
     final foreground = entry.isError ? AppColors.danger : titleColor;
 
     return Align(
@@ -827,19 +843,20 @@ class _AgentPageState extends ConsumerState<AgentPage>
           maxWidth: MediaQuery.of(context).size.width * 0.82,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        // 会话卡片：连续曲率圆角（与项目卡片一致），不用普通圆弧
         decoration: ShapeDecoration(
-          // 连续曲率（G2）圆角，和项目卡片规范一致
+          color: background,
           shape: appCornerBorder(
             radius: 14,
             side: BorderSide(color: descColor.withValues(alpha: 0.18)),
           ),
-          color: background,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            // 对话文本走项目统一的可复制文本（长按选择 + 复制/全选菜单）
+            // 文本走系统原生选择/复制菜单：复用项目统一的
+            // SelectableText + Cupertino 选择控件（与脚本页、日志页一致）
             if (entry.text.isNotEmpty)
               CopyableSelectableText(
                 _plainText(entry.text),
@@ -873,8 +890,11 @@ class _AgentPageState extends ConsumerState<AgentPage>
 
   Widget _buildConfirmCard(Color titleColor, Color descColor, Color accent) {
     final action = _pendingAction!;
-    // 纯色确认卡片：不透明底 + 主题色描边，避免和对话内容叠色
-    final Color solidCard = ref.watch(themeProvider).themeColor.bg2Color();
+    // 纯色确认卡片：壁纸版页面背景透明，用卡片实色作底再叠主题色，
+    // 避免和对话内容/壁纸叠色透底
+    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final Color solidCard =
+        isCyber ? CyberColors.cardBg : AppleColors.bgSecondary;
     // 宽度和对话气泡保持一致（屏宽 82%）并左对齐，不再比消息卡片更宽
     return Align(
       alignment: Alignment.centerLeft,
@@ -884,13 +904,13 @@ class _AgentPageState extends ConsumerState<AgentPage>
         ),
         margin: const EdgeInsets.only(top: 4),
         padding: const EdgeInsets.all(14),
+        // 写操作确认卡片：连续曲率圆角
         decoration: ShapeDecoration(
-          // 连续曲率（G2）圆角，和对话气泡保持一致
+          color: Color.alphaBlend(accent.withValues(alpha: 0.10), solidCard),
           shape: appCornerBorder(
             radius: 14,
             side: BorderSide(color: accent.withValues(alpha: 0.35)),
           ),
-          color: Color.alphaBlend(accent.withValues(alpha: 0.10), solidCard),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -929,18 +949,39 @@ class _AgentPageState extends ConsumerState<AgentPage>
     // 必须显式关闭 enabled/focused 等各状态 border —— 全局 InputDecorationTheme
     // 的 focusedBorder 会在聚焦时再画一个内层胶囊（"套着两层 UI"的来源）。
     //
-    // 模糊跟随「毛玻璃效果」开关（GlassContainer）：开启 = 透明底 + BackdropFilter；
-    // 关闭 = 纯色底、零模糊开销。此处是普通毛玻璃，不涉及液态玻璃组件。
-    final Color solidBg = _composerSolidBackground();
-    return GlassContainer(
-      borderRadius: 24,
-      backgroundColor: descColor.withValues(alpha: 0.08),
-      solidBackgroundColor: solidBg,
-      maxBlurSigma: 10,
-      border: Border.all(color: accent.withValues(alpha: 0.20)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: Row(
+    // 不再走 GlassContainer（跟随无 UI 的 spBlurEffect 开关，残留 false 时
+    // 会退化成透明纯色底）。对话页背景本身已是模糊壁纸（GlassPageBackground），
+    // 输入框再叠一层 BackdropFilter 属于重复模糊、还多一次离屏渲染；这里按
+    // 用户要求只铺半透明底色 + 描边，零模糊开销，背后文字被压暗到不可辨认。
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color panelColor =
+        isDark
+            ? Colors.black.withValues(alpha: 0.72)
+            : Colors.white.withValues(alpha: 0.78);
+    final BorderRadius radius = BorderRadius.circular(24);
+    return Container(
+      decoration: ShapeDecoration(
+        color: panelColor,
+        shape: appCornerBorder(
+          borderRadius: radius,
+          side: BorderSide(color: accent.withValues(alpha: 0.20)),
+        ),
+      ),
+      // 顶部高光（纯绘制、无模糊）：玻璃边缘的轻微反光
+      foregroundDecoration: ShapeDecoration(
+        shape: appCornerBorder(borderRadius: radius),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            Colors.white.withValues(alpha: isDark ? 0.05 : 0.15),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+          stops: const <double>[0.0, 0.18],
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Row(
           children: <Widget>[
             Expanded(
               child: TextField(
@@ -955,6 +996,9 @@ class _AgentPageState extends ConsumerState<AgentPage>
                 style: TextStyle(color: titleColor, fontSize: 14),
                 decoration: InputDecoration(
                   hintText: '说点什么，如：今天运行哪些任务？',
+                  // 提示文案最多 1 行（默认跟随 maxLines:4，长文案会把输入框
+                  // 撑高并压住会话卡片）；超出用省略号，输入框高度恒定
+                  hintMaxLines: 1,
                   hintStyle: TextStyle(fontSize: 13, color: descColor),
                   filled: false,
                   isDense: true,
@@ -980,15 +1024,6 @@ class _AgentPageState extends ConsumerState<AgentPage>
             ),
           ],
         ),
-      ),
     );
-  }
-
-  /// 毛玻璃关闭时的输入框纯色底：优先取页面背景；
-  /// 页面背景透明（赛博模式）时回退到主题次背景色，避免"关模糊后完全透明"。
-  Color _composerSolidBackground() {
-    final Color scaffold = Theme.of(context).scaffoldBackgroundColor;
-    if (scaffold.a >= 0.99) return scaffold;
-    return ref.read(themeProvider).themeColor.bg2Color();
   }
 }

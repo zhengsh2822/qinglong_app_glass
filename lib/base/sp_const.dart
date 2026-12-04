@@ -50,6 +50,13 @@ const String spGithubLastRemindNo = "spGithubLastRemindNo";
 /// 用户可在「系统设置 → 通用功能 → 毛玻璃效果」中开关。
 const String spBlurEffect = "spBlurEffect";
 
+// 卡片模糊值（GlassCard 等），默认 4
+const String spCardBlurSigma = "spCardBlurSigma";
+// 卡片纯色不透明度（卡片模糊=0 时生效），默认 0.45
+const String spCardSolidOpacity = "spCardSolidOpacity";
+// 卡片纯色自定义颜色（-1=随主题自动白/黑）
+const String spCardSolidColor = "spCardSolidColor";
+
 // ==== WebDAV 云备份（青龙 2.x 客户端，方案见 docs/云备份方案.md）====
 const String spWebDavUrl =
     "spWebDavUrl"; // 服务器地址，如 https://dav.jianguoyun.com/dav/

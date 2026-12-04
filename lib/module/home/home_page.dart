@@ -9,6 +9,7 @@ import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:qinglong_app/base/ui/liquid_glass_shapes.dart';
 import 'package:qinglong_app/base/ui/spring_depth_page_track.dart';
@@ -194,97 +195,34 @@ class HomePageState extends ConsumerState<HomePage> {
       }
 
       "获取版本号失败，请手动配置".toast();
-      TextEditingController controller = TextEditingController(text: "");
-      showCupertinoDialog(
-        useRootNavigator: false,
-        context: context,
-        builder:
-            (context1) => CupertinoAlertDialog(
-              title: const Text("请输入版本号:"),
-              content: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: TextField(
-                      contextMenuBuilder: copyableEditableTextMenu,
-                      textAlign: TextAlign.center,
-                      controller: controller,
-                      autofocus: false,
-                      decoration: InputDecoration(
-                        border: OutlineInputBorder(
-                          borderSide: BorderSide(
-                            color:
-                                ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .title2Color(),
-                            width: 1,
-                          ),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderSide: BorderSide(
-                            color:
-                                ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .title2Color(),
-                            width: 1,
-                          ),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                CupertinoDialogAction(
-                  child: const Text(
-                    "取消",
-                    style: TextStyle(color: Color(0xff999999)),
-                  ),
-                  onPressed: () {
-                    Navigator.of(context1).pop();
-                    "已默认为2.10.13版本".toast();
-                    updateVersionHistory(
-                      VersionHistoryBean(host: host, version: "2.10.13"),
-                    );
-                    SingleAccountPageState.of(context)?.registerSystemBean(
-                      bean.bean?.version ?? "2.10.13",
-                      false,
-                    );
-                    updateSystemBean();
-                  },
-                ),
-                CupertinoDialogAction(
-                  child: Text(
-                    "确定",
-                    style: TextStyle(
-                      color: ref.watch(themeProvider).primaryColor,
-                    ),
-                  ),
-                  onPressed: () async {
-                    Navigator.of(context1).pop();
-                    updateVersionHistory(
-                      VersionHistoryBean(
-                        host: host,
-                        version: controller.text.trim(),
-                      ),
-                    );
-                    SingleAccountPageState.of(
-                      context,
-                    )?.registerSystemBean(controller.text.trim(), false);
-                    updateSystemBean();
-                  },
-                ),
-              ],
-            ),
-      ).whenComplete(() {
-        controller.dispose();
-      });
+      // 取消 = 使用默认版本 2.10.13（与原弹窗行为一致）
+      final String? input = await showInputDialog(
+        context,
+        title: "请输入版本号:",
+        hintText: "请输入版本号",
+        autofocus: false,
+      );
+      if (!context.mounted) return;
+      if (input == null) {
+        "已默认为2.10.13版本".toast();
+        updateVersionHistory(
+          VersionHistoryBean(host: host, version: "2.10.13"),
+        );
+        SingleAccountPageState.of(context)?.registerSystemBean(
+          bean.bean?.version ?? "2.10.13",
+          false,
+        );
+        updateSystemBean();
+        return;
+      }
+      updateVersionHistory(
+        VersionHistoryBean(host: host, version: input.trim()),
+      );
+      SingleAccountPageState.of(context)?.registerSystemBean(
+        input.trim(),
+        false,
+      );
+      updateSystemBean();
     } else {
       SingleAccountPageState.of(
         context,

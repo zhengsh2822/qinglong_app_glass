@@ -13,12 +13,13 @@ import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/blur_effect.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/g2_text_field.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
 /// 京东助手页面
 /// 集成自 jdck_flutter 项目，适配青龙客户端主题系统
@@ -632,32 +633,17 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     }
   }
 
-  // ==================== Apple UI 模糊弹窗 ====================
+  // ==================== 统一高光弹窗 ====================
 
-  /// 显示Apple UI风格模糊弹窗（非赛博模式）
+  /// 显示项目统一的高光内发光弹窗（与 showConfirmDialog 同款卡片与动效）
+  ///
+  /// 与通用弹窗的唯一差异：全屏遮罩用 BackdropFilter 实现，
+  /// 因为京东助手页面内有 WebView，Flutter barrier 对原生视图无效。
   Future<T?> _showBlurDialog<T>({
     required Widget Function(BuildContext) builder,
     bool barrierDismissible = true,
   }) {
     final isCyber = ref.read(themeProvider).themeMode == modeCyber;
-    final isDark = ref.read(themeProvider).themeMode == modeDark;
-
-    // 弹窗边框/阴影（背景去掉毛玻璃模糊后由 effectiveCardBg 提供不透明色）
-    // - 赛博模式：青色边框 + 青色阴影
-    // - 暗黑主题：浅色边框
-    // - 白色主题：黑色边框
-    final Color borderColor;
-    final Color shadowColor;
-    if (isCyber) {
-      borderColor = CyberColors.cyan.withValues(alpha: 0.3);
-      shadowColor = CyberColors.cyan.withValues(alpha: 0.08);
-    } else if (isDark) {
-      borderColor = const Color(0x33FFFFFF);
-      shadowColor = const Color(0x1F000000);
-    } else {
-      borderColor = const Color(0x1A000000);
-      shadowColor = const Color(0x1F000000);
-    }
 
     return showGeneralDialog<T>(
       context: context,
@@ -667,7 +653,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
       // barrierColor 设为透明，遮罩改由 pageBuilder 内的 Stack 全屏 BackdropFilter 实现
       // 这样可以同时覆盖 WebView 等原生视图（Flutter barrier 对原生层无效）
       barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 250),
+      transitionDuration: const Duration(milliseconds: 400),
       // 过渡动画在 pageBuilder 内用 AnimatedBuilder 实现，让 BackdropFilter 的 sigma
       // 跟随动画同步展开（BackdropFilter 不受 Opacity 影响，必须手动绑定 sigma）
       transitionBuilder:
@@ -678,16 +664,6 @@ class _JdckPageState extends ConsumerState<JdckPage> {
           curve: Curves.easeOutCubic,
           reverseCurve: Curves.easeInCubic,
         );
-        // 弹窗卡片背景：去掉毛玻璃模糊后统一用完全不透明主题卡片色
-        // （配合全屏压暗蒙版，卡片清晰可读）
-        final Color effectiveCardBg;
-        if (isCyber) {
-          effectiveCardBg = CyberColors.cardBg; // 0xFF12121A 深蓝黑
-        } else if (isDark) {
-          effectiveCardBg = const Color(0xFF1C1C1E);
-        } else {
-          effectiveCardBg = Colors.white;
-        }
         // 内容只创建一次，避免 AnimatedBuilder 重建导致输入框失焦
         final content = builder(context);
         return AnimatedBuilder(
@@ -709,20 +685,26 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                     ),
                   ),
                   // 弹窗卡片 — scale + fade
-                  Center(
-                    child: Opacity(
-                      opacity: t,
-                      child: Transform.scale(
-                        scale: 0.92 + 0.08 * t,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 420),
-                            child: _jdckDialogCard(
-                              effectiveCardBg,
-                              borderColor,
-                              shadowColor,
-                              content,
+                  KeyboardAvoidingView(
+                    child: Center(
+                      child: Opacity(
+                        opacity: t,
+                        child: Transform.scale(
+                          scale: 0.94 + 0.06 * t,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 32),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 380),
+                              child: CapsuleGlowCard.continuous(
+                                isCyber: isCyber,
+                                padding: const EdgeInsets.fromLTRB(
+                                  28,
+                                  28,
+                                  28,
+                                  24,
+                                ),
+                                child: SingleChildScrollView(child: content),
+                              ),
                             ),
                           ),
                         ),
@@ -735,33 +717,6 @@ class _JdckPageState extends ConsumerState<JdckPage> {
           },
         );
       },
-    );
-  }
-
-  /// 京东CK弹窗卡片背景容器（提取复用，避免 blurEnabled 分支重复代码）
-  Widget _jdckDialogCard(
-    Color cardBg,
-    Color borderColor,
-    Color shadowColor,
-    Widget content,
-  ) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
-      decoration: ShapeDecoration(
-        shape: appCornerBorder(
-          radius: 18,
-          side: BorderSide(color: borderColor),
-        ),
-        color: cardBg,
-        shadows: [
-          BoxShadow(
-            color: shadowColor,
-            blurRadius: 24,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: SingleChildScrollView(child: content),
     );
   }
 
@@ -972,38 +927,23 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     // 输入框标签/提示跟随次字体颜色（未自定义时回退主题默认）
     final Color labelColor = ref.read(themeProvider).customSecondaryTextColor;
     final Color hintColor = labelColor.withValues(alpha: 0.72);
-    return TextField(
-      contextMenuBuilder: copyableEditableTextMenu,
+    return G2TextField(
       controller: controller,
       obscureText: obscureText,
       style: TextStyle(color: textColor, fontSize: 16),
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        labelStyle: TextStyle(
-          color: labelColor,
-          fontSize: 14,
-          fontWeight: _globalFw,
-        ),
-        hintStyle: TextStyle(color: hintColor, fontSize: 15),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: labelColor.withValues(alpha: 0.25),
-            width: 1,
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: _dialogPrimaryColor(), width: 1.5),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 18,
-        ),
-        suffixIcon: suffixIcon,
+      labelText: label,
+      labelStyle: TextStyle(
+        color: labelColor,
+        fontSize: 14,
+        fontWeight: _globalFw,
       ),
+      hintText: hint,
+      hintStyle: TextStyle(color: hintColor, fontSize: 15),
+      suffixIcon: suffixIcon,
+      fillColor: Colors.transparent,
+      borderColor: labelColor.withValues(alpha: 0.25),
+      focusColor: _dialogPrimaryColor(),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
     );
   }
 
@@ -1471,31 +1411,22 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                 style: TextStyle(color: subTextColor, fontSize: 14),
               ),
               const SizedBox(height: 12),
-              TextField(
-                contextMenuBuilder: copyableEditableTextMenu,
+              G2TextField(
                 controller: _restoreController,
                 maxLines: 6,
+                textAlignVertical: TextAlignVertical.top,
                 style: TextStyle(color: textColor, fontSize: 14),
-                decoration: InputDecoration(
-                  hintText: '粘贴JSON数据...',
-                  hintStyle: TextStyle(
-                    color: subTextColor.withValues(alpha: 0.85),
-                    fontSize: 14,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: subTextColor.withValues(alpha: 0.25),
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: primaryColor, width: 1.5),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
+                hintText: '粘贴JSON数据...',
+                hintStyle: TextStyle(
+                  color: subTextColor.withValues(alpha: 0.85),
+                  fontSize: 14,
+                ),
+                fillColor: Colors.transparent,
+                borderColor: subTextColor.withValues(alpha: 0.25),
+                focusColor: primaryColor,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
                 ),
               ),
               const SizedBox(height: 16),

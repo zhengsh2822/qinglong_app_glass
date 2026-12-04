@@ -5,6 +5,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
@@ -56,7 +57,8 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
         ],
       ),
       body:
-          loading
+          KeyboardAvoidingView(
+        child: loading
               ? const Center(child: LoadingWidget())
               : SingleChildScrollView(
                 child: Padding(
@@ -178,7 +180,7 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
                     ),
                   ),
                 ),
-              ),
+              )),
     );
     return isCyber ? CyberBackground(child: scaffold) : scaffold;
   }

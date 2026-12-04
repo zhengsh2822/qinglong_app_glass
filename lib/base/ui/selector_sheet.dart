@@ -9,8 +9,10 @@ import 'package:qinglong_app/base/ui/spring_sheet.dart';
 
 /// 通用弹窗选择器（参考 push_setting_page 的"选择通知方式"）
 ///
-/// 用于替代原生 DropdownButtonFormField 等"下来下拉"控件，
-/// 弹出一个高光内发光风格的圆角弹窗（赛博模式为青色发光边框，非赛博模式为纯色高光卡片）。
+/// 用于替代原生 DropdownButtonFormField 等"顶部下拉"控件，
+/// 从底部弹出（[showSpringSheet] 弹簧弹层），风格对齐：
+/// - 选择通知方式弹窗（push_setting_page）
+/// - 脚本目录选择弹窗（upload_script_widget）
 ///
 /// 设计规范（对齐项目高光内发光设计语言）：
 /// - 顶部 40x4 圆角拖拽条

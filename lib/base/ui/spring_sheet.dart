@@ -238,14 +238,22 @@ class _SpringSheetRoute<T> extends PopupRoute<T> {
     }
 
     // 弹层内列表统一用 Clamping 物理：列表滚到边界后继续拖动时不要内部回弹，
-    // 越界量交给弹层做橡皮筋（上拉弹层上移 / 下拉跟手关闭），与 demo 手感一致
-    final Widget content = ScrollConfiguration(
-      behavior: const _SheetScrollBehavior(),
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _handleScrollNotification,
-        child: _SpringSheetScope(
-          trailingDelta: _trailingDelta,
-          child: builder(context),
+    // 越界量交给弹层做橡皮筋（上拉弹层上移 / 下拉跟手关闭），与 demo 手感一致。
+    //
+    // Material(transparency) 必需：弹层挂在 Overlay 里、脱离页面 Material 祖先，
+    // 未包裹时 Text 会继承 WidgetsApp 的 fallback DefaultTextStyle
+    // （红字 + 黄色双下划线），release 包同样出现。统一在此包一层，
+    // 所有 showSpringSheet 弹层无需各自处理。
+    final Widget content = Material(
+      type: MaterialType.transparency,
+      child: ScrollConfiguration(
+        behavior: const _SheetScrollBehavior(),
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _handleScrollNotification,
+          child: _SpringSheetScope(
+            trailingDelta: _trailingDelta,
+            child: builder(context),
+          ),
         ),
       ),
     );
@@ -656,4 +664,16 @@ class _SheetScrollBehavior extends ScrollBehavior {
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) =>
       const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+
+  /// 关闭越界指示器（Android 12+ 的灰色拉伸 / 经典边缘发光）。
+  ///
+  /// 弹层已经把越界量交给 `_handleScrollNotification` 做整体橡皮筋位移，
+  /// 若再叠加系统拉伸，会在卡片底部出现一块灰色拉伸/发光带（用户反馈为
+  /// "原生拉伸效果"）。这里直接返回 child，滚动越界不再画任何指示器。
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
 }

@@ -6,6 +6,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
@@ -232,7 +233,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
               ? CyberColors.bg
               : ref.watch(themeProvider).themeColor.bg2Color(),
       appBar: QlAppBar(title: 'IP 与代理', canBack: true),
-      body: body,
+      body: KeyboardAvoidingView(child: body),
     );
   }
 

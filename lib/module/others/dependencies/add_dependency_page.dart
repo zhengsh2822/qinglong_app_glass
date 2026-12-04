@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/ui/selector_sheet.dart';
 import 'package:qinglong_app/module/others/dependencies/dependency_viewmodel.dart';
@@ -50,7 +51,8 @@ class _AddDependencyPageState extends ConsumerState<AddDependencyPage> {
           ),
         ],
       ),
-      body: Column(
+      body: KeyboardAvoidingView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.start,
@@ -116,7 +118,7 @@ class _AddDependencyPageState extends ConsumerState<AddDependencyPage> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

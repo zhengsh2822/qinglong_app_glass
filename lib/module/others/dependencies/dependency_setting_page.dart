@@ -8,7 +8,9 @@ import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/glass_text_field.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
@@ -231,28 +233,23 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
       debugPrint('[DependencySetting] 保存失败:\n$detail');
       await Clipboard.setData(ClipboardData(text: detail));
       if (!mounted) return;
-      final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
-      await showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: isCyber ? CyberColors.bg : AppleColors.bgSecondary,
-          title: Text('保存失败', style: TextStyle(color: ref.read(themeProvider).themeColor.titleColor())),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: SingleChildScrollView(
-              child: CopyableSelectableText(
-                detail,
-                style: TextStyle(color: ref.read(themeProvider).themeColor.descColor(), fontSize: 12),
+      await showConfirmDialog(
+        context,
+        title: '保存失败',
+        contentWidget: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 260),
+          child: SingleChildScrollView(
+            child: CopyableSelectableText(
+              detail,
+              style: TextStyle(
+                color: ref.read(themeProvider).themeColor.descColor(),
+                fontSize: 12,
               ),
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text('关闭', style: TextStyle(color: ref.read(themeProvider).primaryColor)),
-            ),
-          ],
         ),
+        cancelLabel: null,
+        confirmLabel: '关闭',
       );
     }
   }
@@ -304,10 +301,10 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
         ),
       );
     } else {
+      // 左右留白交给 OtherPageCard 自带的 margin(16)，避免与滚动 padding
+      // 叠加成 32 导致卡片比其它页面窄一圈
       body = SingleChildScrollView(
         padding: EdgeInsets.only(
-          left: AppleColors.spaceMd,
-          right: AppleColors.spaceMd,
           top: AppleColors.spaceMd,
           bottom: MediaQuery.of(context).viewPadding.bottom + 30,
         ),
@@ -367,7 +364,7 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
             title: '依赖设置',
             canBack: true,
           ),
-          body: body,
+          body: KeyboardAvoidingView(child: body),
         ),
         if (_saving)
           Positioned.fill(

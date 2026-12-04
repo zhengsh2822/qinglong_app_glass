@@ -5,6 +5,7 @@ import 'package:qinglong_app/base/commit_button.dart';
 import 'package:path/path.dart' as p;
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
@@ -75,7 +76,8 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
         title:
             (taskBean.sId == null || taskBean.sId!.isEmpty) ? "新增任务" : "编辑任务",
       ),
-      body: SingleChildScrollView(
+      body: KeyboardAvoidingView(
+        child: SingleChildScrollView(
         primary: true,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -243,7 +245,7 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

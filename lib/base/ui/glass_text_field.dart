@@ -3,13 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/blur_effect.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
-/// 胶囊形输入框
+/// 毛玻璃输入框（G2 连续曲率圆角矩形）
 ///
-/// 统一封装：Container(borderRadius 24) + 描边
-/// 符合项目规范：所有输入框必须是胶囊形（border radius 24）
+/// 统一封装：Container + 描边
+/// 输入框嵌在卡片/弹层（本身是圆角矩形）里，用 14 的圆角矩形比胶囊更协调；
+/// 胶囊圆角仅保留给独立的顶部搜索框（SearchCell）。
 /// 不使用 BackdropFilter，避免高刷新率屏幕 GPU 过载
 class GlassTextField extends ConsumerWidget {
   final TextEditingController? controller;
@@ -56,18 +58,24 @@ class GlassTextField extends ConsumerWidget {
     // 与卡片同色系描边，但宽度更细（0.5 vs 卡片 1.0）
     final borderColor =
         isDark ? CyberColors.borderGlow : AppleColors.cardBorder;
-    const radius = 24.0;
+    // 输入框圆角：14 的 G2 连续曲率圆角矩形（卡片 18 / 按钮 12 之间）
+    const radius = 14.0;
+    final BorderRadius br = BorderRadius.circular(radius);
+    final ShapeBorder shape = appCornerBorder(
+      borderRadius: br,
+      style: AppCornerStyle.continuous,
+      side: BorderSide(color: borderColor, width: 0.5),
+    );
 
     return Container(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
+        shape: shape,
         color:
             isDark
                 ? (blurEnabled
                     ? CyberColors.cardBg.withValues(alpha: 0.5)
                     : CyberColors.cardBg)
                 : AppleColors.bgSecondary,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor, width: 0.5),
       ),
       padding: padding,
       child: TextField(

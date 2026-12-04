@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/selection_follow_text_field.dart';
@@ -76,7 +77,8 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
                 ? "新增环境变量"
                 : "编辑环境变量",
       ),
-      body: SingleChildScrollView(
+      body: KeyboardAvoidingView(
+        child: SingleChildScrollView(
         child: SizedBox(
           height: MediaQuery.of(context).size.height - kToolbarHeight,
           child: Column(
@@ -155,7 +157,7 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 

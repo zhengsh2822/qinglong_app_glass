@@ -5,9 +5,16 @@ import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
+import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/button.dart';
+import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
+import 'package:qinglong_app/base/ui/other_page_card.dart';
+import 'package:qinglong_app/module/login/user_bean.dart';
+import 'package:qinglong_app/module/others/two_factor_sheet.dart';
 import 'package:qinglong_app/module/subscribe/add_subscribe_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
@@ -28,6 +35,20 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
 
   FocusNode focusNode = FocusNode();
 
+  /// 两步验证状态：null = 无法读取（老面板 / 应用密钥登录）
+  bool? _twoFactorActivated;
+  bool _loadingTwoFactor = true;
+
+  @override
+  void initState() {
+    super.initState();
+    // 首帧就开始读状态，不等入场转场结束：通常转场结束时按钮已就绪，
+    // 不会出现「进入页面后按钮才补出来」的割裂感（focus 仍延迟到转场后）。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadTwoFactorStatus();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
@@ -45,15 +66,17 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         ],
         title: "修改用户名密码",
       ),
-      body: SingleChildScrollView(
-        primary: true,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
+      // 统一卡片样式：表单与两步验证各一张 OtherPageCard（与依赖设置等页面一致）
+      body: KeyboardAvoidingView(
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.only(
+            top: AppleColors.spaceMd,
+            bottom: MediaQuery.of(context).viewPadding.bottom + 30,
+          ),
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
+            OtherPageCard.continuous(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,15 +91,6 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
                     decoration: const InputDecoration(hintText: "请输入用户名"),
                     autofocus: false,
                   ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
                   const SizedBox(height: 15),
                   const TitleWidget("新密码", required: true),
                   const SizedBox(height: 10),
@@ -88,15 +102,6 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
                     decoration: const InputDecoration(hintText: "请输入新密码"),
                     autofocus: false,
                   ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
                   const SizedBox(height: 15),
                   const TitleWidget("再次输入新密码", required: true),
                   const SizedBox(height: 10),
@@ -108,14 +113,141 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
                     decoration: const InputDecoration(hintText: "再次输入新密码"),
                     autofocus: false,
                   ),
+                  const SizedBox(height: 15),
                 ],
               ),
             ),
+            const SizedBox(height: AppleColors.spaceMd),
+            _buildTwoFactorCard(),
           ],
         ),
       ),
     );
     return isCyber ? CyberBackground(child: scaffold) : scaffold;
+  }
+
+  /// 读取面板两步验证状态（GET /api/user）
+  Future<void> _loadTwoFactorStatus() async {
+    if (SingleAccountPageState.ofUserInfo(context).useSecretLogined) {
+      // 应用密钥登录没有 /api/user 权限，无法操作两步验证
+      if (!mounted) return;
+      setState(() {
+        _loadingTwoFactor = false;
+        _twoFactorActivated = null;
+      });
+      return;
+    }
+
+    HttpResponse<UserBean> response = await SingleAccountPageState.ofApi(
+      context,
+    ).user();
+    if (!mounted) return;
+    setState(() {
+      _loadingTwoFactor = false;
+      _twoFactorActivated = response.success
+          ? (response.bean?.twoFactorActivated ?? false)
+          : null;
+    });
+  }
+
+  Future<void> _enableTwoFactor() async {
+    if (SingleAccountPageState.ofUserInfo(context).useSecretLogined) {
+      "应用密钥登录的账号不支持两步验证".toast();
+      return;
+    }
+
+    final bool? ok = await showTwoFactorSheet(context);
+    if (!mounted) return;
+    if (ok == true) {
+      "两步验证已启用，请重新登录".toast();
+      _exitToLogin();
+    }
+  }
+
+  Future<void> _disableTwoFactor() async {
+    final bool? confirmed = await showConfirmDialog(
+      context,
+      title: '确认关闭两步验证吗?',
+      content: '关闭后当前登录会失效，需要重新登录。',
+      danger: true,
+      confirmLabel: '关闭',
+    );
+    if (!mounted) return;
+    if (confirmed != true) return;
+
+    HttpResponse<String> response = await SingleAccountPageState.ofApi(context)
+        .twoFactorDeactivate();
+    if (!mounted) return;
+    if (response.success && response.bean?.trim() == "true") {
+      "两步验证已关闭，请重新登录".toast();
+      _exitToLogin();
+    } else {
+      (response.message ?? "关闭失败").toast();
+    }
+  }
+
+  /// 面板启用/关闭两步验证都会清空所有 token，需清本地登录态并退回登录页
+  void _exitToLogin() {
+    SingleAccountPageState.ofUserInfo(context).updateToken(
+      SingleAccountPageState.of(context)?.index ?? 0,
+      SingleAccountPageState.ofUserInfo(context).host,
+      "",
+      false,
+      SingleAccountPageState.ofUserInfo(context).rawAlias,
+    );
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(Routes.routeLogin, (route) => false);
+  }
+
+  Widget _buildTwoFactorCard() {
+    final theme = ref.watch(themeProvider);
+    final Color descColor = theme.themeColor.descColor();
+    final bool? activated = _twoFactorActivated;
+    final String statusText =
+        _loadingTwoFactor
+            ? "读取中…"
+            : activated == null
+            ? "无法读取状态"
+            : (activated ? "已启用" : "未启用");
+
+    return OtherPageCard.continuous(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(child: TitleWidget("两步验证")),
+              Text(
+                statusText,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: activated == true ? theme.primaryColor : descColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            "启用后，登录面板时需要输入验证器 App 生成的 6 位验证码。",
+            style: TextStyle(fontSize: 12, color: descColor, height: 1.5),
+          ),
+          const SizedBox(height: 12),
+          // 按钮常驻（加载中显示“读取中…”置灰），保证卡片高度稳定，
+          // 不会出现状态读完后按钮才出现、卡片突然变高的跳变。
+          ButtonWidget(
+            title:
+                _loadingTwoFactor
+                    ? "读取中…"
+                    : (activated == true ? "关闭两步验证" : "启用两步验证"),
+            isDestructive: activated == true,
+            enabled: !_loadingTwoFactor && activated != null,
+            onTap: activated == true ? _disableTwoFactor : _enableTwoFactor,
+          ),
+        ],
+      ),
+    );
   }
 
   void submit() async {

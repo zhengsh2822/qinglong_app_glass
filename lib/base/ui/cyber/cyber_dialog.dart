@@ -1,11 +1,9 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/app_corner.dart';
-import 'package:qinglong_app/base/ui/blur_effect.dart';
+import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
@@ -37,12 +35,6 @@ class CyberDialog {
           curve: Curves.easeOutCubic,
           reverseCurve: Curves.easeInCubic,
         );
-        // 读取毛玻璃开关（动画期间不变化）
-        final bool blurEnabled = ProviderScope.containerOf(
-          context,
-        ).read(blurEffectProvider);
-        // 毛玻璃关闭时背景置为完全不透明（纯色），符合"关闭=纯色"契约
-        final double cardAlpha = blurEnabled ? CyberDialog.dimOpacity : 1.0;
         return AnimatedBuilder(
           animation: curved,
           builder: (context, _) {
@@ -60,30 +52,20 @@ class CyberDialog {
                       ),
                     ),
                   ),
-                  Center(
-                    child: Opacity(
-                      opacity: t,
-                      child: Transform.scale(
-                        scale: 0.92 + 0.08 * t,
-                        child: Padding(
-                          padding: padding,
-                          child: ClipPath(
-                            clipper: ShapeBorderClipper(
-                              shape: appCornerBorder(
-                                radius: CyberDialog.borderRadius,
-                              ),
+                  KeyboardAvoidingView(
+                    child: Center(
+                      child: Opacity(
+                        opacity: t,
+                        child: Transform.scale(
+                          scale: 0.94 + 0.06 * t,
+                          child: Padding(
+                            padding: padding,
+                            // 与项目统一弹窗同款高光内发光卡（赛博配色）
+                            child: CapsuleGlowCard.continuous(
+                              isCyber: true,
+                              padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
+                              child: child,
                             ),
-                            child:
-                                blurEnabled
-                                    ? BackdropFilter(
-                                      // sigma 固定，不随动画 t 变化
-                                      filter: ImageFilter.blur(
-                                        sigmaX: 25,
-                                        sigmaY: 25,
-                                      ),
-                                      child: _cyberDialogCard(cardAlpha, child),
-                                    )
-                                    : _cyberDialogCard(cardAlpha, child),
                           ),
                         ),
                       ),
@@ -99,34 +81,16 @@ class CyberDialog {
   }
 }
 
-/// 赛博弹窗卡片背景容器（提取复用，避免 blurEnabled 分支重复代码）
-Widget _cyberDialogCard(double cardAlpha, Widget child) {
-  return Container(
-    padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
-    decoration: ShapeDecoration(
-      shape: appCornerBorder(
-        radius: CyberDialog.borderRadius,
-        side: BorderSide(
-          color: CyberColors.cyan.withValues(alpha: 0.2),
-          width: 0.5,
-        ),
-      ),
-      color: CyberColors.bg.withValues(alpha: cardAlpha),
-    ),
-    child: child,
-  );
-}
-
 class CyberInputDecoration {
   static InputDecoration get standard => InputDecoration(
     filled: true,
     fillColor: Colors.white.withValues(alpha: 0.05),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide.none,
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(
         color: CyberColors.cyan.withValues(alpha: 0.5),
         width: 1,

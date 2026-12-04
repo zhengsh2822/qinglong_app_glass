@@ -13,8 +13,10 @@ import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/account_page_transition.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_dialog.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
+import 'package:qinglong_app/base/ui/g2_text_field.dart';
+import 'package:qinglong_app/base/ui/glow_sheet.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/base/userinfo_viewmodel.dart';
@@ -28,7 +30,6 @@ import 'package:flip_card/flip_card.dart';
 
 import '../others/change_account_page.dart';
 import '../../base/ui/container_page_route.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   final bool fromAddNewAccount;
@@ -124,7 +125,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: isCyber ? Colors.transparent : null,
-      body: AnnotatedRegion<SystemUiOverlayStyle>(
+      body: KeyboardAvoidingView(
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
         value:
             isCyber
                 ? SystemUiOverlayStyle.light
@@ -180,7 +182,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ),
           ),
         ),
-      ),
+      )),
     );
     final hasLoggedInAccount = getIt<MultiAccountUserInfoViewModel>().tokenBeans
         .any((bean) => bean.token != null && bean.token!.isNotEmpty);
@@ -374,54 +376,40 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               fontSize: 14,
               color: ref.watch(themeProvider).themeColor.descColor(),
             );
-    final field = TextField(
-      contextMenuBuilder: copyableEditableTextMenu,
-      onChanged: (_) => setState(() {}),
+    final Widget field = G2TextField(
       controller: controller,
       obscureText: obscureText,
       inputFormatters: inputFormatters,
+      autofocus: false,
+      onChanged: (_) => setState(() {}),
       style: TextStyle(
         fontSize: 16,
         color: ref.watch(themeProvider).themeColor.titleColor(),
       ),
-      decoration:
+      hintText: hint,
+      hintStyle: TextStyle(
+        fontSize: 15,
+        color: ref.watch(themeProvider).themeColor.hintColor(),
+      ),
+      fillColor:
           isCyber
-              ? CyberInputDecoration.standard.copyWith(hintText: hint)
-              : InputDecoration(
-                filled: true,
-                fillColor:
-                    ref.watch(themeProvider).themeMode == modeWhite
-                        ? Colors.black.withValues(alpha: 0.03)
-                        : Colors.white.withValues(alpha: 0.05),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide(
-                    color: ref
-                        .watch(themeProvider)
-                        .themeColor
-                        .title2Color()
-                        .withValues(alpha: 0.2),
-                    width: 1,
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide(
-                    color: ref.watch(themeProvider).primaryColor,
-                    width: 1.5,
-                  ),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                hintText: hint,
-                hintStyle: TextStyle(
-                  fontSize: 15,
-                  color: ref.watch(themeProvider).themeColor.hintColor(),
-                ),
-              ),
-      autofocus: false,
+              ? Colors.white.withValues(alpha: 0.05)
+              : (ref.watch(themeProvider).themeMode == modeWhite
+                  ? Colors.black.withValues(alpha: 0.03)
+                  : Colors.white.withValues(alpha: 0.05)),
+      borderColor:
+          isCyber
+              ? Colors.transparent
+              : ref
+                  .watch(themeProvider)
+                  .themeColor
+                  .title2Color()
+                  .withValues(alpha: 0.2),
+      focusColor:
+          isCyber
+              ? CyberColors.cyan
+              : ref.watch(themeProvider).primaryColor,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -600,77 +588,61 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       context: context,
       builder: (sheetContext) {
         final accounts = getIt<MultiAccountUserInfoViewModel>().historyAccounts;
-        final sheetBg =
-            isCyber
-                ? CyberColors.bg
-                : (ref.read(themeProvider).themeMode == modeDark
-                    ? const Color(0xFF1C1C1E)
-                    : AppleColors.bgPrimary);
-        return Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.7,
-          ),
-          decoration: ShapeDecoration(
-            shape: appCornerBorder(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(18),
-              ),
-            ),
-            color: sheetBg,
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // 拖拽条
-                Container(
-                  margin: const EdgeInsets.only(top: 12, bottom: 8),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color:
-                        isCyber
-                            ? CyberColors.cyan.withValues(alpha: 0.3)
-                            : Colors.grey[400],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: GlowSheetContainer(
+              isCyber: isCyber,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.7,
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 12,
-                    horizontal: 20,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      "历史账号",
-                      style: TextStyle(
-                        fontSize: 16,
-                        // 弹窗卡片标题跟随全局字体粗细
-                        fontWeight: FontWeight(ref.read(textWeightProvider)),
-                        color:
-                            isCyber
-                                ? CyberColors.cyan
-                                : ref
-                                    .read(themeProvider)
-                                    .themeColor
-                                    .titleColor(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DragHandle(isCyber: isCyber),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                        horizontal: 20,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          "历史账号",
+                          style: TextStyle(
+                            fontSize: 16,
+                            // 弹窗卡片标题跟随全局字体粗细
+                            fontWeight: FontWeight(
+                              ref.read(textWeightProvider),
+                            ),
+                            color:
+                                isCyber
+                                    ? CyberColors.cyan
+                                    : ref
+                                        .read(themeProvider)
+                                        .themeColor
+                                        .titleColor(),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    Flexible(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.only(bottom: 20),
+                        itemCount: accounts.length,
+                        itemBuilder:
+                            (context, index) => _buildHistoryAccountCard(
+                              accounts[index],
+                              isCyber,
+                            ),
+                      ),
+                    ),
+                  ],
                 ),
-                Flexible(
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.only(bottom: 20),
-                    itemCount: accounts.length,
-                    itemBuilder:
-                        (context, index) =>
-                            _buildHistoryAccountCard(accounts[index], isCyber),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         );

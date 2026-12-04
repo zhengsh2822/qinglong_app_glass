@@ -10,6 +10,7 @@ import 'package:qinglong_app/utils/extension.dart';
 
 import '../../base/commit_button.dart';
 import '../../base/ql_app_bar.dart';
+import '../../base/ui/keyboard_inset.dart';
 import '../../base/single_account_page.dart';
 import '../../base/ui/selectable_chip.dart';
 import '../subscribe/add_subscribe_page.dart';
@@ -112,7 +113,8 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
         ],
         title: "新增应用",
       ),
-      body: SingleChildScrollView(
+      body: KeyboardAvoidingView(
+        child: SingleChildScrollView(
         primary: true,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -264,7 +266,7 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

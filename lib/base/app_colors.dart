@@ -44,6 +44,9 @@ class CyberColors {
   /// 边框微光
   static const Color borderGlow = Color(0x3300F0FF);
 
+  /// 卡片描边（统一所有卡片边缘，浅色/深色通用）：50% 透明度青色
+  static const Color cardStroke = Color(0x8000F0FF);
+
   /// 标题白色
   static const Color titleWhite = Color(0xFFE0E0FF);
 
@@ -65,8 +68,8 @@ class AppleColors {
   // ===== 圆角 =====
   static const double radiusSmall = 8.0;
 
-  /// 胶囊形输入框圆角
-  static const double radiusInput = 24.0;
+  /// 输入框圆角（G2 连续曲率圆角矩形，非胶囊）
+  static const double radiusInput = 14.0;
   static const double radiusButton = 12.0;
   static const double radiusCard = 18.0;
 

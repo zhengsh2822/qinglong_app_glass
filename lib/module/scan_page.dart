@@ -124,14 +124,13 @@ class ScanPageState extends ConsumerState<ScanPage> {
       scaning = false;
       WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
         if (jsInstalled.isNotEmpty || pyInstalled.isNotEmpty) {
-          String content =
-              'NodeJS:\n ${jsInstalled.join("\n").toString()} \n Python3:\n ${pyInstalled.join("\n").toString()}';
           showConfirmDialog(
             context,
             title: '本次已安装如下依赖',
-            content: content,
-            confirmLabel: '知道了',
+            content:
+                'NodeJS:\n ${jsInstalled.join("\n").toString()} \n Python3:\n ${pyInstalled.join("\n").toString()}',
             cancelLabel: null,
+            confirmLabel: '知道了',
           );
         } else {
           "暂未发现缺失的依赖".toast();

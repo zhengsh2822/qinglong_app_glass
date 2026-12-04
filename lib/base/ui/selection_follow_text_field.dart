@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 
 /// 选区滚动跟随多行文本框 —— 嵌套滚动 + 边缘自动滚动（A 方案，同步主题版）
 ///
@@ -955,8 +956,9 @@ class _SelectionFollowTextFieldState extends State<SelectionFollowTextField> {
   ({double top, double bottom}) _dragEdges(RenderEditable re) {
     final Rect vp = _viewportOf(re);
     final MediaQueryData mq = MediaQuery.of(context);
-    // 键盘顶边（键盘打开时它盖住的部分同样不算可见）
-    final double imeTop = mq.size.height - mq.viewInsets.bottom;
+    // 键盘顶边（键盘打开时它盖住的部分同样不算可见）。
+    // MediaQuery.viewInsets 被 main.dart 全局归零，必须走 keyboardInsetOf 取真实值。
+    final double imeTop = mq.size.height - keyboardInsetOf(context);
     return (top: math.max(vp.top, 0), bottom: math.min(vp.bottom, imeTop));
   }
 

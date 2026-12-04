@@ -56,6 +56,9 @@ class DependcyPageState extends ConsumerState<DependencyPage>
   Timer? _searchDebounce;
   int _slidableResetKey = 0;
 
+  /// 页面持有的依赖视图模型（dispose 时解除页面级 context 并停止轮询）
+  DependencyViewModel? _depModel;
+
   @override
   void initState() {
     super.initState();
@@ -251,6 +254,10 @@ class DependcyPageState extends ConsumerState<DependencyPage>
         ),
         body: BaseStateWidget<DependencyViewModel>(
           onReady: (model) {
+            // 注入页面级 context：安装状态轮询不依赖卡片 context，
+            // 避免单卡片重装后跳日志页导致卡片 context 失效、轮询永久停止
+            _depModel = model;
+            model.attachPageContext(context);
             model.loadData(context, types[0].name.toLowerCase());
             model.loadData(context, types[1].name.toLowerCase());
             model.loadData(context, types[2].name.toLowerCase());
@@ -574,6 +581,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
   @override
   void dispose() {
     _searchDebounce?.cancel();
+    _depModel?.detachPageContext();
     _tabController?.removeListener(_onInnerTabChanged);
     SlidableCloseNotifier.listenable.removeListener(_onSlidableClose);
     searchText.dispose();
@@ -799,7 +807,16 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
                                     title: "安装失败",
                                     color: Color(0xffFB5858),
                                   )
-                                  : const RunningWidget(text: "安装中"))),
+                                  : (bean.status == 6
+                                      ? StatusWidget(
+                                        title: "排队中",
+                                        color:
+                                            ref
+                                                .watch(themeProvider)
+                                                .themeColor
+                                                .descColor(),
+                                      )
+                                      : const RunningWidget(text: "安装中")))),
                       Expanded(
                         child: Align(
                           alignment: Alignment.centerRight,

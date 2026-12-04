@@ -9,6 +9,7 @@ import 'package:qinglong_app/base/commit_button.dart';
 import 'package:qinglong_app/base/cupertino_sheet.dart';
 
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/upload_pill_button.dart';
@@ -63,7 +64,8 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
         ],
         title: "新增配置文件",
       ),
-      body: SingleChildScrollView(
+      body: KeyboardAvoidingView(
+        child: SingleChildScrollView(
         primary: true,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -111,7 +113,7 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

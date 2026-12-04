@@ -12,6 +12,7 @@ import 'package:qinglong_app/utils/webdav_backup_utils.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/highlight/selectable_code_view.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/module/config/config_detail_page.dart';
@@ -23,7 +24,6 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 import '../../base/sp_const.dart';
 import '../code_editor/codemirror/io.dart';
 import '../code_editor/editor.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
 class ConfigEditPage extends ConsumerStatefulWidget {
   final String content;
@@ -52,32 +52,12 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
       return;
     }
     SpUtil.putBool(spAndroidKeyboardError, true);
-    showCupertinoDialog(
-      context: context,
-      useRootNavigator: false,
-      builder:
-          (childContext) => AlertDialog(
-            contentPadding: const EdgeInsets.symmetric(
-              vertical: 10,
-              horizontal: 15,
-            ),
-            elevation: 0,
-            title: const Text("温馨提示"),
-            content: const Text("由于Android适配问题,如果你的键盘无法正常使用,请长按文：即可弹出键盘"),
-            actions: [
-              TextButton(
-                child: Text(
-                  "知道：",
-                  style: TextStyle(
-                    color: ref.watch(themeProvider).primaryColor,
-                  ),
-                ),
-                onPressed: () {
-                  Navigator.of(childContext).pop();
-                },
-              ),
-            ],
-          ),
+    showConfirmDialog(
+      context,
+      title: "温馨提示",
+      content: "由于Android适配问题,如果你的键盘无法正常使用,请长按文：即可弹出键盘",
+      cancelLabel: null,
+      confirmLabel: "知道：",
     );
   }
 
@@ -355,60 +335,18 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
       }
     } catch (_) {}
 
-    TextEditingController controller = TextEditingController(
-      text: defaultValue.replaceAll("\"", "").replaceAll("'", ""),
-    );
     if (!mounted) return;
-    showCupertinoDialog(
-      useRootNavigator: false,
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            contentPadding: const EdgeInsets.symmetric(
-              vertical: 10,
-              horizontal: 15,
-            ),
-            elevation: 0,
-            title: Text(
-              "编辑$key:",
-              style: const TextStyle(fontWeight: FontWeight.w400),
-            ),
-            content: TextField(
-              contextMenuBuilder: copyableEditableTextMenu,
-              controller: controller,
-              decoration: const InputDecoration(
-                isDense: true,
-                hintText: "请输入：",
-              ),
-              autofocus: false,
-            ),
-            actions: [
-              TextButton(
-                child: const Text(
-                  "取消",
-                  style: TextStyle(color: Color(0xff999999)),
-                ),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-              ),
-              TextButton(
-                child: Text(
-                  "确定",
-                  style: TextStyle(
-                    color: ref.watch(themeProvider).primaryColor,
-                  ),
-                ),
-                onPressed: () async {
-                  Navigator.of(context).pop();
-                  updateValueByKey(key, controller.text);
-                },
-              ),
-            ],
-          ),
-    ).whenComplete(() {
-      controller.dispose();
-    });
+    final String? value = await showInputDialog(
+      context,
+      title: "编辑$key:",
+      hintText: "请输入：",
+      initialValue: defaultValue.replaceAll("\"", "").replaceAll("'", ""),
+      // 代码编辑器是 WebView，避免自动弹键盘抢占（与原弹窗行为一致）
+      autofocus: false,
+    );
+    if (value != null) {
+      updateValueByKey(key, value);
+    }
   }
 
   void updateValueByKey(String key, String text) {

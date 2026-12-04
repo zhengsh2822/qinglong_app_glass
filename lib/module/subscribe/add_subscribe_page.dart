@@ -4,6 +4,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/module/subscribe/subscribe_detail_page.dart';
@@ -106,7 +107,8 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
         ],
         title: widget.taskBean.isEmpty ? "新增订阅" : "编辑订阅",
       ),
-      body: SingleChildScrollView(
+      body: KeyboardAvoidingView(
+        child: SingleChildScrollView(
         primary: true,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 15),
@@ -463,7 +465,7 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 

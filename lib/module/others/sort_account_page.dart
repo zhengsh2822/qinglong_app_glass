@@ -56,10 +56,10 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
               getIt<MultiAccountUserInfoViewModel>().resetTokenBeans(list);
               showConfirmDialog(
                 context,
-                title: "保存成功",
-                content: "重启APP后,新的顺序开始生效",
-                confirmLabel: "知道了",
+                title: '保存成功',
+                content: '重启APP后,新的顺序开始生效',
                 cancelLabel: null,
+                confirmLabel: '知道了',
               );
             },
           ),

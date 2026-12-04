@@ -10,7 +10,10 @@ import 'package:qinglong_app/agent/mcp_client_formats.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/ui/agent_toast.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
+import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/ui/g2_text_field.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/selector_card.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/scope_picker.dart';
@@ -22,7 +25,7 @@ import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 /// 二者只要实现同一份 /v1/agent 事件协议即可。
 /// 取色、字重、沉浸与键盘处理全部按项目统一方案，不另起一套。
 class AgentSettingsPage extends ConsumerStatefulWidget {
-  /// 打开本页的账号槽位（由 AI 助手页显式传入）。
+  /// 与 AgentPage 一致的账号槽位：MCP 绑定、会话清理都按它执行。
   final int? accountIndex;
 
   const AgentSettingsPage({super.key, this.accountIndex});
@@ -31,8 +34,7 @@ class AgentSettingsPage extends ConsumerStatefulWidget {
   ConsumerState<AgentSettingsPage> createState() => _AgentSettingsPageState();
 }
 
-class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage>
-    with WidgetsBindingObserver {
+class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
   final TextEditingController _baseUrl = TextEditingController();
   final TextEditingController _apiKey = TextEditingController();
   final TextEditingController _model = TextEditingController();
@@ -54,21 +56,13 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage>
   bool _loading = true;
   bool _saving = false;
 
-  /// 当前账号槽位（MCP 工具执行必须绑定本页所在账号，不能用全局第一个账号）
-  int _accountIndex = 0;
-  bool _slotResolved = false;
-
   final TextEditingController _mcpPortCtrl = TextEditingController(
     text: '9127',
   );
 
-  double _lastKeyboard = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
+  /// 当前账号槽位，保留给「清空会话」「MCP 绑定」等账号级操作
+  int _accountIndex = 0;
+  bool _slotResolved = false;
 
   @override
   void didChangeDependencies() {
@@ -83,16 +77,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage>
   }
 
   @override
-  void didChangeMetrics() {
-    final bottom = View.maybeOf(context)?.viewInsets.bottom ?? 0;
-    if (bottom == _lastKeyboard) return;
-    _lastKeyboard = bottom;
-    if (mounted) setState(() {});
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _baseUrl.dispose();
     _apiKey.dispose();
     _model.dispose();
@@ -233,17 +218,14 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage>
     // 真实监听状态：开关只是意图，进程重启后未恢复时会不一样
     final bool mcpRunning = AgentMCPServer.instance.running;
     final navBottom = MediaQuery.of(context).viewPadding.bottom;
-    // MediaQueryData.fromView 会做 devicePixelRatio 转换；直接读 View.viewInsets
-    // 拿到的是物理像素，会让底部留白变成三倍。
-    final keyboard =
-        MediaQueryData.fromView(View.of(context)).viewInsets.bottom;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
+      backgroundColor: Colors.transparent,
       appBar: QlAppBar(title: 'AI 设置'),
-      body: Padding(
-        padding: EdgeInsets.only(bottom: keyboard),
-        child:
+      // 键盘避让统一走 KeyboardAvoidingView（main.dart 全局把
+      // MediaQuery.viewInsets 归零了，读 MediaQuery 拿不到键盘高度）
+      body: KeyboardAvoidingView(child: GlassPageBackground(child:
             _loading
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(
@@ -253,8 +235,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage>
                   padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + navBottom),
                   children: <Widget>[
                     _sectionTitle('后端档位', titleColor),
-                    OtherPageCard(
-                      margin: EdgeInsets.zero,
+                    GlassCard(
                       padding: EdgeInsets.zero,
                       child: SelectorCard(
                         title: _backend.label,
@@ -278,8 +259,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage>
                     const SizedBox(height: 20),
                     _sectionTitle('模型（内置档）', titleColor),
                     _sectionTitle('API 协议', titleColor),
-                    OtherPageCard(
-                      margin: EdgeInsets.zero,
+                    GlassCard(
                       padding: EdgeInsets.zero,
                       child: SelectorCard(
                         title:
@@ -455,8 +435,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage>
                       ),
                       const SizedBox(height: 12),
                       _sectionTitle('MCP 配置', titleColor),
-                      OtherPageCard(
-                        margin: EdgeInsets.zero,
+                      GlassCard(
                         padding: EdgeInsets.zero,
                         child: SelectorCard(
                           title: _mcpStyleLabel,
@@ -486,8 +465,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage>
                       ),
                       if (_mcpStyle == 'manual') ...<Widget>[
                         const SizedBox(height: 8),
-                        OtherPageCard(
-                          margin: EdgeInsets.zero,
+                        GlassCard(
                           padding: EdgeInsets.zero,
                           child: SelectorCard(
                             title: mcpClientFormatOf(_mcpClient).name,
@@ -570,15 +548,14 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage>
                         style: TextStyle(color: titleColor, fontSize: 14),
                       ),
                       subtitle: Text(
-                        '服务端注入 openapi.md 路由表，AI 按表选 path，不靠猜、省 token。'
-                        '关闭后退回纯工具描述模式。',
+                        '内置档检索离线路由表（146 条）后再调 open_api，不靠猜、少报错；'
+                        '远程档由 Core 注入 openapi.md。关闭后退回纯工具描述模式。',
                         style: TextStyle(color: descColor, fontSize: 11),
                       ),
                     ),
                     const SizedBox(height: 24),
                     _sectionTitle('对话记录保留', titleColor),
-                    OtherPageCard(
-                      margin: EdgeInsets.zero,
+                    GlassCard(
                       padding: EdgeInsets.zero,
                       child: SelectorCard(
                         title: '$_keepDays 天',
@@ -613,6 +590,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage>
                   ],
                 ),
       ),
+      ),
     );
   }
 
@@ -638,29 +616,29 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage>
     bool number = false,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
-      contextMenuBuilder: copyableEditableTextMenu,
+    child: G2TextField(
       controller: controller,
       obscureText: obscure,
       keyboardType: number ? TextInputType.number : null,
       style: TextStyle(color: titleColor),
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        labelStyle: TextStyle(fontSize: 12, color: descColor),
-        hintStyle: TextStyle(fontSize: 12, color: descColor),
-        border: const OutlineInputBorder(),
-        isDense: true,
-      ),
+      labelText: label,
+      labelStyle: TextStyle(fontSize: 12, color: descColor),
+      hintText: hint,
+      hintStyle: TextStyle(fontSize: 12, color: descColor),
+      fillColor: Colors.transparent,
+      borderColor: descColor.withValues(alpha: 0.3),
+      focusColor: titleColor,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     ),
   );
 
   Widget _hintCard(String text, Color color) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
+    // 提示卡片：连续曲率圆角（与全局卡片一致）
+    decoration: ShapeDecoration(
       color: color.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(12),
+      shape: appCornerBorder(radius: 12),
     ),
     child: Text(text, style: TextStyle(fontSize: 12, color: color)),
   );

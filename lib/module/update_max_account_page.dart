@@ -6,6 +6,7 @@ import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/module/subscribe/add_subscribe_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
@@ -57,7 +58,7 @@ class _UpdateMaxAccountPageState extends ConsumerState<UpdateMaxAccountPage> {
           ],
           title: "修改多账号登录最大个数",
         ),
-        body: Container(
+        body: KeyboardAvoidingView(child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,7 +85,7 @@ class _UpdateMaxAccountPageState extends ConsumerState<UpdateMaxAccountPage> {
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
     return isCyber ? CyberBackground(child: page) : page;
@@ -125,12 +126,10 @@ class _UpdateMaxAccountPageState extends ConsumerState<UpdateMaxAccountPage> {
       context,
       title: '提示',
       content: '重启APP后，相关功能将会启用',
-      confirmLabel: '知道了',
       cancelLabel: null,
+      confirmLabel: '知道了',
     ).then((_) {
-      if (mounted) {
-        setState(() {});
-      }
+      if (mounted) setState(() {});
     });
   }
 }
