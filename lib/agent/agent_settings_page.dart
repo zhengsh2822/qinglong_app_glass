@@ -241,9 +241,17 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
     final String current = _baseUrl.text.trim();
     LlmBaseUrlPreset? selected;
     for (final LlmBaseUrlPreset p in llmBaseUrlPresets) {
-      if (p.url == current) {
+      if (p.url == current && p.protocol == _llmProtocol) {
         selected = p;
         break;
+      }
+    }
+    if (selected == null) {
+      for (final LlmBaseUrlPreset p in llmBaseUrlPresets) {
+        if (p.url == current) {
+          selected = p;
+          break;
+        }
       }
     }
     await showSelectorSheet<LlmBaseUrlPreset>(
@@ -269,6 +277,43 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
           protocolChanged ? '已填入 ${p.name}，协议已切换' : '已填入 ${p.name}',
         );
       },
+    );
+  }
+
+  /// 当前协议展示名；协议默认跟着服务商走，只有自定义地址才需要手动改。
+  String get _llmProtocolLabel =>
+      const <String, String>{
+        'openai_chat': 'OpenAI Chat',
+        'openai_responses': 'OpenAI Responses',
+        'anthropic': 'Anthropic Messages',
+      }[_llmProtocol] ??
+      'OpenAI Chat';
+
+  /// 高级选项：手动指定协议（自定义中转地址才需要）。
+  Future<void> _pickLlmProtocol() async {
+    FocusScope.of(context).unfocus();
+    await showSelectorSheet<String>(
+      context: context,
+      title: '手动指定 API 协议',
+      selectedValue: _llmProtocol,
+      options: const <SelectorOption<String>>[
+        SelectorOption<String>(
+          value: 'openai_chat',
+          label: 'OpenAI Chat Completions',
+          subtitle: '绝大多数 OpenAI 兼容服务',
+        ),
+        SelectorOption<String>(
+          value: 'openai_responses',
+          label: 'OpenAI Responses',
+          subtitle: 'OpenAI 及兼容 Responses 的服务',
+        ),
+        SelectorOption<String>(
+          value: 'anthropic',
+          label: 'Anthropic Messages',
+          subtitle: 'Claude、MiMo Anthropic 等',
+        ),
+      ],
+      onSelected: (String value) => setState(() => _llmProtocol = value),
     );
   }
 
@@ -371,35 +416,6 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ),
                     const SizedBox(height: 20),
                     _sectionTitle('模型（内置档）', titleColor),
-                    _sectionTitle('API 协议', titleColor),
-                    OtherPageCard.continuous(
-                      margin: EdgeInsets.zero,
-                      padding: EdgeInsets.zero,
-                      child: SelectorCard(
-                        title:
-                            const <String, String>{
-                              'openai_chat': 'OpenAI Chat Completions',
-                              'anthropic': 'Anthropic Messages',
-                              'openai_responses': 'OpenAI Responses',
-                            }[_llmProtocol] ??
-                            'OpenAI Chat Completions',
-                        subtitle: '模型 API 协议',
-                        items: <SelectorCardItem>[
-                          for (final e
-                              in const <String, String>{
-                                'openai_chat': 'OpenAI Chat Completions',
-                                'anthropic': 'Anthropic Messages',
-                                'openai_responses': 'OpenAI Responses',
-                              }.entries)
-                            SelectorCardItem(
-                              title: e.value,
-                              selected: _llmProtocol == e.key,
-                              onTap: () => setState(() => _llmProtocol = e.key),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
                     _field(
                       _baseUrl,
                       'Base URL',
@@ -411,6 +427,32 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                         loading: false,
                         accent: accent,
                         onTap: _pickBaseUrlPreset,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              '协议：$_llmProtocolLabel（按服务商自动识别）',
+                              style: TextStyle(fontSize: 12, color: descColor),
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: _pickLlmProtocol,
+                            child: Text(
+                              '修改',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight(
+                                  ref.watch(textWeightProvider),
+                                ),
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     _field(

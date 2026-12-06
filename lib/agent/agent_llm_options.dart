@@ -73,8 +73,14 @@ class LlmBaseUrlPreset {
     required this.protocol,
   });
 
-  String get subtitle =>
-      '$group · ${protocol == 'anthropic' ? 'Anthropic' : 'OpenAI 兼容'}';
+  String get subtitle {
+    final String protocolLabel = switch (protocol) {
+      'anthropic' => 'Anthropic',
+      'openai_responses' => 'OpenAI Responses',
+      _ => 'OpenAI 兼容',
+    };
+    return '$group · $protocolLabel';
+  }
 }
 
 /// 常见模型服务商地址（官方 OpenAI / Anthropic 兼容入口）。
@@ -185,6 +191,12 @@ const List<LlmBaseUrlPreset> llmBaseUrlPresets = <LlmBaseUrlPreset>[
     url: 'https://api.openai.com/v1',
     group: '国际',
     protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: 'OpenAI（Responses）',
+    url: 'https://api.openai.com/v1',
+    group: '国际',
+    protocol: 'openai_responses',
   ),
   LlmBaseUrlPreset(
     name: 'Anthropic Claude',
