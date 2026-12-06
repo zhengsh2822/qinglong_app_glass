@@ -235,6 +235,43 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
     );
   }
 
+  /// Base URL 快捷选择：按服务商回填地址，并按名单联动协议。
+  Future<void> _pickBaseUrlPreset() async {
+    FocusScope.of(context).unfocus();
+    final String current = _baseUrl.text.trim();
+    LlmBaseUrlPreset? selected;
+    for (final LlmBaseUrlPreset p in llmBaseUrlPresets) {
+      if (p.url == current) {
+        selected = p;
+        break;
+      }
+    }
+    await showSelectorSheet<LlmBaseUrlPreset>(
+      context: context,
+      title: '选择模型服务商',
+      selectedValue: selected,
+      options: <SelectorOption<LlmBaseUrlPreset>>[
+        for (final LlmBaseUrlPreset p in llmBaseUrlPresets)
+          SelectorOption<LlmBaseUrlPreset>(
+            value: p,
+            label: p.name,
+            subtitle: p.subtitle,
+          ),
+      ],
+      onSelected: (LlmBaseUrlPreset p) {
+        final bool protocolChanged = _llmProtocol != p.protocol;
+        setState(() {
+          _baseUrl.text = p.url;
+          _llmProtocol = p.protocol;
+        });
+        AgentToast.show(
+          context,
+          protocolChanged ? '已填入 ${p.name}，协议已切换' : '已填入 ${p.name}',
+        );
+      },
+    );
+  }
+
   /// 按监听范围拼端点：局域网模式用本机 IP，PC 端客户端才连得上；
   /// 仅本机模式用 127.0.0.1，只对机内客户端有效。
   String get _mcpUrl {
@@ -369,6 +406,12 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                       'https://your-api-host/v1',
                       titleColor,
                       descColor,
+                      action: _actionButton(
+                        text: '选择',
+                        loading: false,
+                        accent: accent,
+                        onTap: _pickBaseUrlPreset,
+                      ),
                     ),
                     _field(
                       _apiKey,

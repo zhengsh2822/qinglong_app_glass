@@ -59,6 +59,190 @@ const List<LlmTemperaturePreset> llmTemperaturePresets = <LlmTemperaturePreset>[
   ),
 ];
 
+/// Base URL 快捷选择项：选中后回填地址，并按 [protocol] 联动协议下拉。
+class LlmBaseUrlPreset {
+  final String name;
+  final String url;
+  final String group;
+  final String protocol;
+
+  const LlmBaseUrlPreset({
+    required this.name,
+    required this.url,
+    required this.group,
+    required this.protocol,
+  });
+
+  String get subtitle =>
+      '$group · ${protocol == 'anthropic' ? 'Anthropic' : 'OpenAI 兼容'}';
+}
+
+/// 常见模型服务商地址（官方 OpenAI / Anthropic 兼容入口）。
+///
+/// 地址里的版本段按各家官方写法保留（/v1、/v4、/v3、/v2 等），
+/// 选中后仍可在输入框里手动修改。
+const List<LlmBaseUrlPreset> llmBaseUrlPresets = <LlmBaseUrlPreset>[
+  // 国内
+  LlmBaseUrlPreset(
+    name: 'DeepSeek',
+    url: 'https://api.deepseek.com/v1',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '通义千问（阿里云百炼）',
+    url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '智谱 GLM',
+    url: 'https://open.bigmodel.cn/api/paas/v4',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: 'Kimi（月之暗面）',
+    url: 'https://api.moonshot.cn/v1',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '豆包（火山方舟）',
+    url: 'https://ark.cn-beijing.volces.com/api/v3',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '硅基流动',
+    url: 'https://api.siliconflow.cn/v1',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '阶跃星辰',
+    url: 'https://api.stepfun.com/v1',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: 'MiniMax',
+    url: 'https://api.minimaxi.com/v1',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '腾讯混元',
+    url: 'https://api.hunyuan.cloud.tencent.com/v1',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '百度千帆',
+    url: 'https://qianfan.baidubce.com/v2',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '讯飞星火',
+    url: 'https://spark-api-open.xf-yun.com/v1',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '零一万物',
+    url: 'https://api.lingyiwanwu.com/v1',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '商汤日日新',
+    url: 'https://api.sensenova.cn/compatible-mode/v1',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '百川智能',
+    url: 'https://api.baichuan-ai.com/v1',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '小米 MiMo',
+    url: 'https://api.xiaomimimo.com/v1',
+    group: '国内',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: '小米 MiMo（Anthropic）',
+    url: 'https://api.xiaomimimo.com/anthropic',
+    group: '国内',
+    protocol: 'anthropic',
+  ),
+  // 国际
+  LlmBaseUrlPreset(
+    name: 'OpenAI',
+    url: 'https://api.openai.com/v1',
+    group: '国际',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: 'Anthropic Claude',
+    url: 'https://api.anthropic.com',
+    group: '国际',
+    protocol: 'anthropic',
+  ),
+  LlmBaseUrlPreset(
+    name: 'Google Gemini',
+    url: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    group: '国际',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: 'xAI Grok',
+    url: 'https://api.x.ai/v1',
+    group: '国际',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: 'OpenRouter',
+    url: 'https://openrouter.ai/api/v1',
+    group: '国际',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: 'Mistral',
+    url: 'https://api.mistral.ai/v1',
+    group: '国际',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: 'Groq',
+    url: 'https://api.groq.com/openai/v1',
+    group: '国际',
+    protocol: 'openai_chat',
+  ),
+  // 本地 / 自建
+  LlmBaseUrlPreset(
+    name: 'Ollama（本机）',
+    url: 'http://127.0.0.1:11434/v1',
+    group: '本地/自建',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: 'LM Studio（本机）',
+    url: 'http://127.0.0.1:1234/v1',
+    group: '本地/自建',
+    protocol: 'openai_chat',
+  ),
+  LlmBaseUrlPreset(
+    name: 'one-api / new-api（改地址）',
+    url: 'http://192.168.1.100:3000/v1',
+    group: '本地/自建',
+    protocol: 'openai_chat',
+  ),
+];
+
 /// 按当前协议拉取服务端模型列表。
 ///
 /// - OpenAI Chat / Responses 兼容端点：GET `{base}/models`
