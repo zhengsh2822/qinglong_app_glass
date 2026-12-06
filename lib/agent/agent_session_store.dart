@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'dart:async';
+
 import 'package:qinglong_app/utils/sp_utils.dart';
 
 /// 会话的一段时间窗口（按块读盘结果）。
@@ -118,6 +120,14 @@ class AgentSessionStore {
     int limit = 40,
   }) async {
     await _purgeLegacyOnce();
+    return loadRecentSync(key, limit: limit);
+  }
+
+  /// 同步读取最近 [limit] 条：供页面首帧预载使用。
+  ///
+  /// SpUtil 本身是同步内存缓存，这里除过期清理外不发异步请求；
+  /// 过期的会话直接返回空并在后台异步清除，避免首帧等待 IO。
+  static AgentSessionWindow loadRecentSync(String key, {int limit = 40}) {
     final Map<String, dynamic>? meta = _readMeta(key);
     if (meta == null) {
       return const AgentSessionWindow(
@@ -131,7 +141,7 @@ class AgentSessionStore {
     if (savedAt != null &&
         DateTime.now().millisecondsSinceEpoch - savedAt >
             maxAge.inMilliseconds) {
-      await clear(key);
+      unawaited(clear(key));
       return const AgentSessionWindow(
         entries: <Map<String, dynamic>>[],
         startIndex: 0,

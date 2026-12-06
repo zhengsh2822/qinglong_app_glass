@@ -11,8 +11,8 @@ $projectRoot = $PSScriptRoot
 if (-not $projectRoot) { $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
 Set-Location $projectRoot
 
-# 本项目已升级 Flutter 3.47.9（与壁纸版一致）
-$flutterExe = "D:\flutter_3.47.9\bin\flutter.bat"
+# 本项目已升级 Flutter 3.47.9（与壁纸版一致）；构建环境已迁移到 F 盘
+$flutterExe = "F:\flutter_3.47.9\bin\flutter.bat"
 if (-not (Test-Path $flutterExe)) { $flutterExe = "flutter" }
 # 国内镜像（未显式设置时启用）
 if (-not $env:FLUTTER_STORAGE_BASE_URL) { $env:FLUTTER_STORAGE_BASE_URL = "https://storage.flutter-io.cn" }
@@ -30,10 +30,13 @@ if ($pubspecContent -match 'version:\s*(\d+\.\d+\.\d+)\+(\d+)') {
 }
 Write-Host "version: $versionName" -ForegroundColor Yellow
 
-# 计算构建序号：扫描 apk_output 已有同版本 release 包，取最大序号+1（无则从 1 开始）
+# 计算构建序号：只有 release 走「同版本最大序号+1」；
+# debug 用构建时间命名，不占用、也不继承 release 的序列号
+# （本地新版检测只认 release 的 LOCAL_BUILD_NO）
 $apkOutputDir = Join-Path $projectRoot "apk_output"
 $buildNo = 1
-if (Test-Path $apkOutputDir) {
+$debugStamp = Get-Date -Format "yyyyMMdd_HHmm"
+if (-not $DebugMode -and (Test-Path $apkOutputDir)) {
     $existing = @(Get-ChildItem -Path $apkOutputDir -Filter "qinglong_app_glass_v${versionName}_release_*.apk" -File -ErrorAction SilentlyContinue)
     foreach ($f in $existing) {
         if ($f.BaseName -match '_(\d+)$') {
@@ -44,12 +47,19 @@ if (Test-Path $apkOutputDir) {
 }
 # 本地构建时间戳（epoch 毫秒，供新版检测"本地包比 GitHub 新时不提示"）
 $buildMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-Write-Host "build no: $buildNo" -ForegroundColor Yellow
+if ($DebugMode) {
+    Write-Host "build name: debug_$debugStamp (debug 独立命名，不占用 release 序号)" -ForegroundColor Yellow
+} else {
+    Write-Host "build no: $buildNo" -ForegroundColor Yellow
+}
 
 # 2. build args
 $buildArgs = @("build", "apk")
 if ($DebugMode) {
     $buildArgs += "--debug"
+    # 与 release 一致只出 64 位，避免 debug 包塞入 x86/armeabi 体积膨胀
+    $buildArgs += "--target-platform"
+    $buildArgs += "android-arm64"
     $mode = "debug"
     $filePattern = "app-debug.apk"
 } else {
@@ -126,9 +136,11 @@ if ($NoCopy) {
     if (-not (Test-Path $apkOutputDir)) {
         New-Item -ItemType Directory -Path $apkOutputDir -Force | Out-Null
     }
-    $suffix = if ($DebugMode) { "debug" } else { "release" }
-    # 文件名规则：项目目录名 + _v + 版本号 + _release + _序号.apk（序号递增便于新版检测）
-    $destName = "qinglong_app_glass_v${versionName}_${suffix}_${buildNo}.apk"
+    $destName = if ($DebugMode) {
+        "qinglong_app_glass_v${versionName}_debug_${debugStamp}.apk"
+    } else {
+        "qinglong_app_glass_v${versionName}_release_${buildNo}.apk"
+    }
     $destPath = Join-Path $apkOutputDir $destName
     Copy-Item $apkFile.FullName -Destination $destPath -Force
     Write-Host ""
