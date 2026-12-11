@@ -29,7 +29,7 @@ class _InAppPurchasePageState extends ConsumerState<InAppPurchasePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildSection("核心特色", [
-                "赛博 / Apple / 白色三主题，切换带羽化过渡",
+                "深色 / 浅色 / 白色三主题，切换带羽化过渡",
                 "液态玻璃导航栏 + 胶囊 Tab",
                 "多账号同时登录，数据按账号隔离",
                 "仪表盘对齐 Web 端（趋势 / Top5 / 运行态）",

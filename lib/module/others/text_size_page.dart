@@ -199,7 +199,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
             children: [
               // 分段切换：主题版 / 赛博
               GlassSegmentedTab(
-                tabs: const ["主题版", "赛博"],
+                tabs: const ["浅色", "深色"],
                 tabController: _tabController,
               ),
               const SizedBox(height: 4),
@@ -383,7 +383,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _isCyberGroup ? "赛博模式字体颜色" : "主题版字体颜色",
+                      _isCyberGroup ? "深色模式字体颜色" : "浅色模式字体颜色",
                       style: TextStyle(
                         fontSize: 17,
                         color: _previewPrimary,

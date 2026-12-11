@@ -334,14 +334,25 @@ Future<bool?> showConfirmDialog(
               if (contentWidget != null)
                 contentWidget
               else
-                Text(
-                  content ?? '',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: theme.contentColor,
-                    fontSize: 14,
-                    height: 1.5,
-                    letterSpacing: 0.2,
+                // 正文限高后可滚动：版本更新日志等长文本不会再撑出屏幕、
+                // 把底部按钮顶到视口外；短文本仍按内容高度显示。
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * 0.45,
+                  ),
+                  child: SingleChildScrollView(
+                    // 关闭系统越界光效，与项目其他弹层滚动行为保持一致
+                    physics: const ClampingScrollPhysics(),
+                    child: Text(
+                      content ?? '',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: theme.contentColor,
+                        fontSize: 14,
+                        height: 1.5,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
                   ),
                 ),
               const SizedBox(height: 24),

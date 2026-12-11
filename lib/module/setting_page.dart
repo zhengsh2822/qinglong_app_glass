@@ -549,7 +549,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
                     onPointerDown: _onThemePointerDown,
                     child: SettingsSwitchRow(
                       icon: CupertinoIcons.moon_circle,
-                      title: "赛博模式",
+                      title: "深色模式",
                       // 显示值跟随扩散分段目标：反向时开关立刻回位（按钮本身也可打断）
                       value: _displayThemeMode == modeCyber,
                       onChanged: (_) {
