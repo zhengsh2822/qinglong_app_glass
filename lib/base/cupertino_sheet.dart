@@ -126,62 +126,58 @@ Widget _buildSheet(
     ProviderScope.containerOf(context).read(textWeightProvider),
   );
 
-  return SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 主列表
-          GlowSheetContainer(
-            isCyber: isCyber,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DragHandle(isCyber: isCyber),
-                Divider(height: 0.5, color: dividerColor),
-                ...items.asMap().entries.map((entry) {
-                  final int index = entry.key;
-                  final CupertinoSheer item = entry.value;
-                  return CupertinoSheer(
-                    title: item.title,
-                    onTap: item.onTap,
-                    danger: item.danger,
-                    showDivider: index != items.length - 1,
-                  );
-                }),
-              ],
-            ),
+  return SpringSheetBody(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // 主列表
+        GlowSheetContainer(
+          isCyber: isCyber,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DragHandle(isCyber: isCyber),
+              Divider(height: 0.5, color: dividerColor),
+              ...items.asMap().entries.map((entry) {
+                final int index = entry.key;
+                final CupertinoSheer item = entry.value;
+                return CupertinoSheer(
+                  title: item.title,
+                  onTap: item.onTap,
+                  danger: item.danger,
+                  showDivider: index != items.length - 1,
+                );
+              }),
+            ],
           ),
-          const SizedBox(height: 10),
-          // 取消按钮（独立胶囊，与列表分离）；SpringSheetTrailing 让它比主卡片略滞后
-          SpringSheetTrailing(
-            child: GlowSheetContainer(
-              isCyber: isCyber,
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: () => Navigator.of(context).pop(),
-                  child: Container(
-                    height: 50,
-                    alignment: Alignment.center,
-                    child: Text(
-                      '取消',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: globalFw,
-                        color: textColor,
-                      ),
+        ),
+        const SizedBox(height: 10),
+        // 取消按钮（独立胶囊，与列表分离）；SpringSheetTrailing 让它比主卡片略滞后
+        SpringSheetTrailing(
+          child: GlowSheetContainer(
+            isCyber: isCyber,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => Navigator.of(context).pop(),
+                child: Container(
+                  height: 50,
+                  alignment: Alignment.center,
+                  child: Text(
+                    '取消',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: globalFw,
+                      color: textColor,
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

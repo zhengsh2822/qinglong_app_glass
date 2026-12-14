@@ -121,23 +121,20 @@ class _TwoFactorSheetState extends ConsumerState<_TwoFactorSheet> {
     // 键盘避让统一走 KeyboardAvoidingView（main.dart 全局把
     // MediaQuery.viewInsets 归零了，读 MediaQuery 拿不到键盘高度）
     return KeyboardAvoidingView(
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: GlowSheetContainer(
-            isCyber: theme.themeMode == modeCyber,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DragHandle(isCyber: theme.themeMode == modeCyber),
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+      child: SpringSheetBody(
+        child: GlowSheetContainer(
+          isCyber: theme.themeMode == modeCyber,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DragHandle(isCyber: theme.themeMode == modeCyber),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
               Text(
                 "启用两步验证",
                 style: TextStyle(
@@ -211,12 +208,11 @@ class _TwoFactorSheetState extends ConsumerState<_TwoFactorSheet> {
                 "启用后当前登录会失效，需要重新登录，登录时需输入验证码。",
                 style: TextStyle(fontSize: 12, color: descColor, height: 1.5),
               ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

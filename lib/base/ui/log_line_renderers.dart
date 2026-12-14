@@ -438,51 +438,47 @@ class _PathActionSheetState extends ConsumerState<_PathActionSheet> {
     final Color descColor = theme.themeColor.descColor();
     final Color dividerColor =
         isCyber ? const Color(0x22FFFFFF) : const Color(0xFFE5E5EA);
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        child: GlowSheetContainer(
-          isCyber: isCyber,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DragHandle(isCyber: isCyber),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '选择操作',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight(ref.watch(textWeightProvider)),
-                        color: theme.themeColor.titleColor(),
-                      ),
+    return SpringSheetBody(
+      child: GlowSheetContainer(
+        isCyber: isCyber,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DragHandle(isCyber: isCyber),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '选择操作',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight(ref.watch(textWeightProvider)),
+                      color: theme.themeColor.titleColor(),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.path,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: descColor),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    widget.path,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: descColor),
+                  ),
+                ],
               ),
-              Divider(height: 0.5, color: dividerColor),
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 18),
-                  child: CupertinoActivityIndicator(),
-                )
-              else
-                _actionRow('尝试拉取图片', _onTapFetch, dividerColor),
-              _actionRow('复制路径', _onTapCopy, dividerColor),
-              const SizedBox(height: 4),
-            ],
-          ),
+            ),
+            Divider(height: 0.5, color: dividerColor),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 18),
+                child: CupertinoActivityIndicator(),
+              )
+            else
+              _actionRow('尝试拉取图片', _onTapFetch, dividerColor),
+            _actionRow('复制路径', _onTapCopy, dividerColor),
+            const SizedBox(height: 4),
+          ],
         ),
       ),
     );

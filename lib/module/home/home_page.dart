@@ -355,30 +355,26 @@ class HomePageState extends ConsumerState<HomePage> {
     showSpringSheet<void>(
       context: context,
       builder:
-          (ctx) => SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: GlowSheetContainer(
-                isCyber: ref.read(themeProvider).themeMode == modeCyber,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DragHandle(
-                      isCyber: ref.read(themeProvider).themeMode == modeCyber,
-                    ),
-                    ...rows.asMap().entries.map((entry) {
-                      final int index = entry.key;
-                      final CupertinoSheer item = entry.value as CupertinoSheer;
-                      return CupertinoSheer(
-                        title: item.title,
-                        onTap: item.onTap,
-                        danger: item.danger,
-                        showDivider: index != rows.length - 1,
-                      );
-                    }),
-                  ],
-                ),
+          (ctx) => SpringSheetBody(
+            child: GlowSheetContainer(
+              isCyber: ref.read(themeProvider).themeMode == modeCyber,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DragHandle(
+                    isCyber: ref.read(themeProvider).themeMode == modeCyber,
+                  ),
+                  ...rows.asMap().entries.map((entry) {
+                    final int index = entry.key;
+                    final CupertinoSheer item = entry.value as CupertinoSheer;
+                    return CupertinoSheer(
+                      title: item.title,
+                      onTap: item.onTap,
+                      danger: item.danger,
+                      showDivider: index != rows.length - 1,
+                    );
+                  }),
+                ],
               ),
             ),
           ),
@@ -453,13 +449,8 @@ class HomePageState extends ConsumerState<HomePage> {
   /// 胶囊本身 60dp 已足够避开系统手势区，系统 inset 再全额叠加会让整块导航
   /// 显高（实测安卓 35.5dp inset → 整块 97.5dp；iOS 34pt + 2 → 整块 96pt，
   /// 而 iOS 原生 TabBar 是 49+34=83pt、澎湃OS3 悬浮 dock 约 83dp）。
-  /// 规则：inset ≤ 26 时原样使用；更大的 inset 统一削减 14，并保留 22 的地板
-  /// —— 三键导航（48dp）削后仍有 34dp，不会压到虚拟按键。
-  static double _navBottomInset(double raw) {
-    if (raw <= 26) return raw;
-    final double reduced = raw - 14;
-    return reduced < 22 ? 22 : reduced;
-  }
+  /// 封顶规则与底部弹层共用 [cappedBottomInset]（见 base/ui/spring_sheet.dart），
+  /// 避免两处各写一套数值。
 
   /// 官方液态玻璃底部导航（withImpeller 双管道：实时采样页面背景，
   /// morph pill 滑动 + 长按拖拽抓取 + 变形，对齐 demo 效果）
@@ -582,7 +573,7 @@ class HomePageState extends ConsumerState<HomePage> {
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(
         padding: mediaPadding.copyWith(
-          bottom: _navBottomInset(mediaPadding.bottom),
+          bottom: cappedBottomInset(mediaPadding.bottom),
         ),
       ),
       child: bar,

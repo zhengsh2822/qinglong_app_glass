@@ -499,7 +499,13 @@ class _ColorPickerSheetState extends ConsumerState<_ColorPickerSheet> {
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
     return OtherPageCard.continuous(
-      margin: const EdgeInsets.all(15),
+      // 底部叠上封顶后的安全区（否则 iOS home indicator 会压住卡片下沿）
+      margin: EdgeInsets.fromLTRB(
+        15,
+        15,
+        15,
+        15 + springSheetBottomInset(context),
+      ),
       padding: const EdgeInsets.fromLTRB(20, 15, 20, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,

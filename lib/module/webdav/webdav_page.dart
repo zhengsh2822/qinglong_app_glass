@@ -524,78 +524,74 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
     return showSpringSheet<WebDavFile>(
       context: context,
       builder: (sheetContext) {
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: GlowSheetContainer(
-              isCyber: isCyber,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(sheetContext).size.height * 0.65,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DragHandle(isCyber: isCyber),
-                    Text(
-                      "选择备份文件",
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: ref.watch(themeProvider).themeColor.titleColor(),
-                      ),
+        return SpringSheetBody(
+          child: GlowSheetContainer(
+            isCyber: isCyber,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(sheetContext).size.height * 0.65,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DragHandle(isCyber: isCyber),
+                  Text(
+                    "选择备份文件",
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: ref.watch(themeProvider).themeColor.titleColor(),
                     ),
-                    const SizedBox(height: 6),
-                    Flexible(
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: target.length,
-                        itemBuilder: (itemContext, i) {
-                          final f = target[i];
-                          return ListTile(
-                            dense: true,
-                            title: Text(
-                              f.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color:
-                                    ref
-                                        .watch(themeProvider)
-                                        .themeColor
-                                        .titleColor(),
-                              ),
+                  ),
+                  const SizedBox(height: 6),
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: target.length,
+                      itemBuilder: (itemContext, i) {
+                        final f = target[i];
+                        return ListTile(
+                          dense: true,
+                          title: Text(
+                            f.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color:
+                                  ref
+                                      .watch(themeProvider)
+                                      .themeColor
+                                      .titleColor(),
                             ),
-                            subtitle: Text(
-                              _fileSubtitle(f),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color:
-                                    ref
-                                        .watch(themeProvider)
-                                        .themeColor
-                                        .descColor(),
-                              ),
+                          ),
+                          subtitle: Text(
+                            _fileSubtitle(f),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color:
+                                  ref
+                                      .watch(themeProvider)
+                                      .themeColor
+                                      .descColor(),
                             ),
-                            trailing: Text(
-                              f.name.endsWith("_data.qlbak") ? "快照" : "全量",
-                              style: TextStyle(
-                                fontSize: 12,
-                                color:
-                                    ref
-                                        .watch(themeProvider)
-                                        .themeColor
-                                        .descColor(),
-                              ),
+                          ),
+                          trailing: Text(
+                            f.name.endsWith("_data.qlbak") ? "快照" : "全量",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color:
+                                  ref
+                                      .watch(themeProvider)
+                                      .themeColor
+                                      .descColor(),
                             ),
-                            onTap: () => Navigator.of(sheetContext).pop(f),
-                          );
-                        },
-                      ),
+                          ),
+                          onTap: () => Navigator.of(sheetContext).pop(f),
+                        );
+                      },
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

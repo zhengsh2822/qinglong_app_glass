@@ -76,85 +76,81 @@ Future<void> showSelectorSheet<T>({
   await showSpringSheet<void>(
     context: context,
     builder: (ctx) {
-      return SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: GlowSheetContainer(
-            isCyber: isCyber,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DragHandle(isCyber: isCyber),
-                // 标题栏
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: globalFw,
-                            color: isCyber
-                                ? CyberColors.cyan
-                                : AppleColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () => Navigator.of(ctx).pop(),
-                        child: Icon(
-                          CupertinoIcons.xmark_circle_fill,
-                          size: 22,
+      return SpringSheetBody(
+        child: GlowSheetContainer(
+          isCyber: isCyber,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DragHandle(isCyber: isCyber),
+              // 标题栏
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: globalFw,
                           color: isCyber
-                              ? CyberColors.titleWhite.withValues(alpha: 0.5)
-                              : Colors.black.withValues(alpha: 0.3),
+                              ? CyberColors.cyan
+                              : AppleColors.textPrimary,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    GestureDetector(
+                      onTap: () => Navigator.of(ctx).pop(),
+                      child: Icon(
+                        CupertinoIcons.xmark_circle_fill,
+                        size: 22,
+                        color: isCyber
+                            ? CyberColors.titleWhite.withValues(alpha: 0.5)
+                            : Colors.black.withValues(alpha: 0.3),
+                      ),
+                    ),
+                  ],
                 ),
-                Divider(height: 0.5, color: dividerColor),
-                // 选项列表（最大高度 50% 屏幕高）
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height * 0.5,
-                  ),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    itemCount: options.length,
-                    itemBuilder: (context, index) {
-                      final option = options[index];
-                      final selected = option.value == selectedValue;
-                      return _SelectorRow(
-                        option: option,
-                        selected: selected,
-                        isCyber: isCyber,
-                        mainTextColor: mainTextColor,
-                        subTextColor: subTextColor,
-                        dividerColor: dividerColor,
-                        accent: accent,
-                        globalFw: globalFw,
-                        showDivider: index != options.length - 1,
-                        onTap: () {
-                          Navigator.of(ctx).pop();
-                          onSelected(option.value);
-                        },
-                      );
-                    },
-                  ),
+              ),
+              Divider(height: 0.5, color: dividerColor),
+              // 选项列表（最大高度 50% 屏幕高）
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.5,
                 ),
-              ],
-            ),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  itemCount: options.length,
+                  itemBuilder: (context, index) {
+                    final option = options[index];
+                    final selected = option.value == selectedValue;
+                    return _SelectorRow(
+                      option: option,
+                      selected: selected,
+                      isCyber: isCyber,
+                      mainTextColor: mainTextColor,
+                      subTextColor: subTextColor,
+                      dividerColor: dividerColor,
+                      accent: accent,
+                      globalFw: globalFw,
+                      showDivider: index != options.length - 1,
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        onSelected(option.value);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       );

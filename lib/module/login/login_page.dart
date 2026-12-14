@@ -630,60 +630,56 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       context: context,
       builder: (sheetContext) {
         final accounts = getIt<MultiAccountUserInfoViewModel>().historyAccounts;
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: GlowSheetContainer(
-              isCyber: isCyber,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(context).size.height * 0.7,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DragHandle(isCyber: isCyber),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 12,
-                        horizontal: 20,
-                      ),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          "历史账号",
-                          style: TextStyle(
-                            fontSize: 16,
-                            // 弹窗卡片标题跟随全局字体粗细
-                            fontWeight: FontWeight(
-                              ref.read(textWeightProvider),
-                            ),
-                            color:
-                                isCyber
-                                    ? CyberColors.cyan
-                                    : ref
-                                        .read(themeProvider)
-                                        .themeColor
-                                        .titleColor(),
+        return SpringSheetBody(
+          child: GlowSheetContainer(
+            isCyber: isCyber,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.7,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DragHandle(isCyber: isCyber),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 20,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        "历史账号",
+                        style: TextStyle(
+                          fontSize: 16,
+                          // 弹窗卡片标题跟随全局字体粗细
+                          fontWeight: FontWeight(
+                            ref.read(textWeightProvider),
                           ),
+                          color:
+                              isCyber
+                                  ? CyberColors.cyan
+                                  : ref
+                                      .read(themeProvider)
+                                      .themeColor
+                                      .titleColor(),
                         ),
                       ),
                     ),
-                    Flexible(
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        padding: const EdgeInsets.only(bottom: 20),
-                        itemCount: accounts.length,
-                        itemBuilder:
-                            (context, index) => _buildHistoryAccountCard(
-                              accounts[index],
-                              isCyber,
-                            ),
-                      ),
+                  ),
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.only(bottom: 20),
+                      itemCount: accounts.length,
+                      itemBuilder:
+                          (context, index) => _buildHistoryAccountCard(
+                            accounts[index],
+                            isCyber,
+                          ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

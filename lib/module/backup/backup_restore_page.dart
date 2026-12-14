@@ -761,6 +761,11 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
               child: SafeArea(
                 top: false,
+                bottom: false,
+                // 底部安全区封顶：直接全额避让会让 iOS 弹层多出 34pt 空白
+                minimum: EdgeInsets.only(
+                  bottom: springSheetBottomInset(context),
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -877,6 +882,11 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
               child: SafeArea(
                 top: false,
+                bottom: false,
+                // 底部安全区封顶：直接全额避让会让 iOS 弹层多出 34pt 空白
+                minimum: EdgeInsets.only(
+                  bottom: springSheetBottomInset(context),
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1075,7 +1085,12 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                   const Divider(height: 1),
                   Expanded(
                     child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      // 底部叠上封顶后的安全区：整卡贴底时最后一项会被
+                      // iOS home indicator 压住
+                      padding: EdgeInsets.only(
+                        top: 8,
+                        bottom: 8 + springSheetBottomInset(context),
+                      ),
                       itemCount: files.length,
                       separatorBuilder:
                           (_, __) => const Divider(height: 1, indent: 16),
