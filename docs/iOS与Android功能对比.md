@@ -7,10 +7,11 @@
 ## 结论速览
 
 - **核心业务功能 100% 一致**（登录、任务、环境变量、脚本、依赖、订阅、日志、仪表盘、扫描、主题/字体设置等）。
-- **完全缺失 4 项**：悬浮时钟、京东助手 Cookie 自动获取、京东助手短信验证码填充、文件选择器。
+- **完全缺失 2 项**：悬浮时钟、京东助手短信验证码填充（均为 iOS 系统级限制，不可实现）。
 - **降级/差异 4 项**：前后台轮询暂停、内存预警清理、删除备份方式、备份存储位置。
 - **代码层 Android-only 但无实际差异 2 项**：高刷新率、系统栏样式控制。
 - 多数缺失源于 **iOS 系统级安全限制**（悬浮窗、读短信、系统悬浮层为 iOS 根本不允许），不属于可修复的缺陷。
+- **2026-12-14 更新**：京东助手 Cookie 自动获取、文件选择器已在 iOS 补齐（详见文末「修复记录」）。
 
 ---
 
@@ -32,15 +33,15 @@
 | # | 功能 | 受影响入口 | iOS 原因 |
 |---|---|---|---|
 | 1 | **悬浮时钟**（系统级悬浮窗） | "我的 → 悬浮时间" | iOS 禁止第三方 App 创建系统悬浮窗（**系统级限制，无法实现**） |
-| 2 | **京东助手-自动获取登录 Cookie** | 京东助手"自动获取" | iOS 无 WebView Cookie 提取通道（MethodChannel `com.qlapp.qinglong_app/cookies` 无 iOS 实现），静默失败，需手动粘贴 Cookie |
-| 3 | **京东助手-短信验证码自动填充** | 京东助手短信登录 | iOS 禁止第三方 App 读短信（**系统级限制，无法实现**），只能手动输入 |
-| 4 | **文件选择器** | 备份恢复（选 .tgz）、脚本上传（选本地文件）、配置导入 | MethodChannel `com.qlapp.qinglong_app/file_picker` 无 iOS 实现，入口点击无效 |
+| 2 | **京东助手-短信验证码自动填充** | 京东助手短信登录 | iOS 禁止第三方 App 读短信（**系统级限制，无法实现**），只能手动输入 |
 
 > 代码位置：
 > - 悬浮时钟：`lib/utils/floating_clock_service.dart` + `MainActivity.kt` `floating_clock` 通道
-> - Cookie：`lib/module/others/jdck/jdck_page.dart:387` `_getCookies`
 > - 短信：`lib/module/others/jdck/jdck_page.dart:36` `_smsChannel`
-> - 文件选择：`lib/utils/file_picker_utils.dart`（被 `upload_script_widget.dart:256`、`backup_page.dart:333` 调用）
+>
+> 已补齐（原属本节）：
+> - 京东 Cookie 提取：`lib/module/others/jdck/jdck_page.dart` `_getCookies`，改用 `WebViewCookieManager.getCookies`，双端通用
+> - 文件选择：`lib/utils/file_picker_utils.dart`（被 `upload_script_widget.dart:256`、`backup_page.dart:333` 调用），iOS 侧由 `ios/Runner/AppDelegate.swift` 的 `UIDocumentPickerViewController` 实现
 
 ## 三、降级/差异（有替代或行为不同）⚠️
 
@@ -68,6 +69,13 @@
 
 ## 附：iOS 端可补齐方向（如需）
 
-1. **文件选择器**：iOS 用 `UIDocumentPickerViewController`（file_picker pub 包或自写平台通道）可补齐备份恢复 / 脚本上传 / 配置导入。
-2. **京东 Cookie 提取**：iOS 用 `WKWebsiteDataStore` 可获取 WKWebView Cookie，补齐"自动获取"。
-3. 短信验证码、系统悬浮窗受 iOS 系统限制，**无法实现**。
+1. 短信验证码、系统悬浮窗受 iOS 系统限制，**无法实现**。
+
+## 六、修复记录
+
+### 2026-12-14 京东助手 Cookie 自动获取（iOS 已补齐）
+
+- 原实现：`jdck_page.dart` 调 MethodChannel `com.qlapp.qinglong_app/cookies` → 仅 `MainActivity.kt` 用 `android.webkit.CookieManager` 实现；iOS 无该通道，`invokeMethod` 抛 `MissingPluginException` 被 catch 吞掉，表现为「能正常登录京东，但点获取提示未获取到 Cookie」。
+- 现实现：改用 `WebViewCookieManager().getCookies(domain:)`（webview_flutter 4.14.1）——Android 落到 `CookieManager.getCookie(url)`，iOS 落到 `WKHTTPCookieStore.getAllCookies`，能读到 HttpOnly 的 `pt_key` / `pt_pin`（`document.cookie` 读不到），无需任何原生 Swift 代码。
+- 影响：双端同一份逻辑，Android 行为不变（返回的 `name=value` 拼接串仍是 `_formatCookies` 能解析的格式）。
+- iOS 仍受系统限制的两项：短信验证码自动填充、悬浮时钟。
