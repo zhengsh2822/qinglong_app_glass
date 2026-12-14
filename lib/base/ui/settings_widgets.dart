@@ -78,7 +78,9 @@ const Widget settingsDivider = Divider(indent: 55, height: 1);
 
 /// 带开关的设置行
 ///
-/// 统一 `[Icon(20)] + Text(16) + Transform.scale(0.9) + CupertinoSwitch` 样式。
+/// 统一样式：`[Icon(20)] + Text(16) + Material 开关`。
+/// 开关与 AI 助手设置页（SwitchListTile）使用同一套 Material 设计，
+/// 主题色由 colorScheme.primary 驱动，不再套 iOS 风格 CupertinoSwitch。
 /// [icon] 为 null 时不显示图标（适用于 icloud_page 等无图标场景）。
 /// 自动使用 `primaryColor` 作为图标和开关颜色。
 class SettingsSwitchRow extends ConsumerWidget {
@@ -127,14 +129,8 @@ class SettingsSwitchRow extends ConsumerWidget {
             trailing!,
           ],
           const Spacer(),
-          Transform.scale(
-            scale: 0.9,
-            child: CupertinoSwitch(
-              activeTrackColor: ref.watch(themeProvider).primaryColor,
-              value: value,
-              onChanged: onChanged,
-            ),
-          ),
+          // 开关样式与 AI 助手设置页（SwitchListTile）一致
+          Switch(value: value, onChanged: onChanged),
         ],
       ),
     );
