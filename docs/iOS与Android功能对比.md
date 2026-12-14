@@ -32,7 +32,7 @@
 
 | # | 功能 | 受影响入口 | iOS 原因 |
 |---|---|---|---|
-| 1 | **悬浮时钟**（系统级悬浮窗） | "我的 → 悬浮时间" | iOS 禁止第三方 App 创建系统悬浮窗（**系统级限制，无法实现**） |
+| 1 | **悬浮时钟**（系统级悬浮窗） | "我的 → 悬浮时间" | iOS 禁止第三方 App 创建系统悬浮窗（**系统级限制，无法实现**）；iOS 侧已隐藏该入口（`other_page.dart` 用 `if (!Platform.isIOS)` 包住） |
 | 2 | **京东助手-短信验证码自动填充** | 京东助手短信登录 | iOS 禁止第三方 App 读短信（**系统级限制，无法实现**），只能手动输入 |
 
 > 代码位置：
@@ -79,3 +79,9 @@
 - 现实现：改用 `WebViewCookieManager().getCookies(domain:)`（webview_flutter 4.14.1）——Android 落到 `CookieManager.getCookie(url)`，iOS 落到 `WKHTTPCookieStore.getAllCookies`，能读到 HttpOnly 的 `pt_key` / `pt_pin`（`document.cookie` 读不到），无需任何原生 Swift 代码。
 - 影响：双端同一份逻辑，Android 行为不变（返回的 `name=value` 拼接串仍是 `_formatCookies` 能解析的格式）。
 - iOS 仍受系统限制的两项：短信验证码自动填充、悬浮时钟。
+
+### 2026-12-14 iOS 隐藏「悬浮时间」入口
+
+- 现象：`lib/module/others/other_page.dart` 的「悬浮时间」按钮在 iOS 上照常显示，但 `FloatingClockService.toggleFloating()` 只捕获 `PlatformException`，iOS 抛的是 `MissingPluginException`，导致点击后无任何反应也无提示。
+- 处理：该按钮改为 `if (!Platform.isIOS)` 条件渲染，iOS 不再出现（Android 不变）。悬浮窗为 iOS 系统级禁止能力，不做 iOS 实现。
+- 说明：京东助手的短信识别按钮（AppBar 的 sms 图标）在 iOS 上同样无效，属同类系统限制，暂未隐藏（如需可一并处理）。
