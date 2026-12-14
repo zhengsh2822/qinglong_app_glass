@@ -448,6 +448,19 @@ class HomePageState extends ConsumerState<HomePage> {
     );
   }
 
+  /// 底部导航安全区 inset 封顶
+  ///
+  /// 胶囊本身 60dp 已足够避开系统手势区，系统 inset 再全额叠加会让整块导航
+  /// 显高（实测安卓 35.5dp inset → 整块 97.5dp；iOS 34pt + 2 → 整块 96pt，
+  /// 而 iOS 原生 TabBar 是 49+34=83pt、澎湃OS3 悬浮 dock 约 83dp）。
+  /// 规则：inset ≤ 26 时原样使用；更大的 inset 统一削减 14，并保留 22 的地板
+  /// —— 三键导航（48dp）削后仍有 34dp，不会压到虚拟按键。
+  static double _navBottomInset(double raw) {
+    if (raw <= 26) return raw;
+    final double reduced = raw - 14;
+    return reduced < 22 ? 22 : reduced;
+  }
+
   /// 官方液态玻璃底部导航（withImpeller 双管道：实时采样页面背景，
   /// morph pill 滑动 + 长按拖拽抓取 + 变形，对齐 demo 效果）
   Widget _buildLiquidGlassNav(BuildContext context, int homeIndex) {
@@ -460,7 +473,12 @@ class HomePageState extends ConsumerState<HomePage> {
     // 色调节）：赛博=纯白、浅色=纯黑；选中态两主题统一主色（青）
     final inactiveColor = isCyber ? Colors.white : Colors.black;
 
-    return LiquidGlassTabBar.withImpeller(
+    // 胶囊底边距：withImpeller 内部把 MediaQuery.padding.bottom 全额加到
+    // bottomMargin 上，这里用封顶后的 inset 包一层 MediaQuery，让悬浮胶囊
+    // 距屏幕底 ≈ 22dp（与系统悬浮 dock 一致），不影响页面其它安全区避让
+    final EdgeInsets mediaPadding = MediaQuery.of(context).padding;
+
+    final LiquidGlassTabBar bar = LiquidGlassTabBar.withImpeller(
       items: _navItems,
       selectedIndex: homeIndex,
       onChanged: (index) async {
@@ -558,6 +576,16 @@ class HomePageState extends ConsumerState<HomePage> {
       // q 弹（按压缩放）：按下导航栏区域整栏放大（胶囊+图标+文案），松开
       // easeOutBack 回弹；1.0256 = 放大量 0.0256（对齐 demo 最终方案）
       pressScale: 1.0256,
+    );
+
+    // 只对导航栏子树封顶底部 inset（页面其它地方仍用系统原值做安全区避让）
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        padding: mediaPadding.copyWith(
+          bottom: _navBottomInset(mediaPadding.bottom),
+        ),
+      ),
+      child: bar,
     );
   }
 
