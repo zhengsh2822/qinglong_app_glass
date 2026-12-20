@@ -726,7 +726,13 @@ class ThemeViewModel extends ChangeNotifier {
   /// 赛博终端主题
   ThemeData getCyberTheme() {
     return ThemeData.dark().copyWith(
-      textTheme: ThemeData.dark().textTheme.apply(fontFamily: 'MiSans'),
+      // 没单独指定颜色的文字（输入框文字、系统组件内文字等）走这套：Material
+      // 默认深色文字是 #E6E0E9，带淡紫，这里改成中性白
+      textTheme: ThemeData.dark().textTheme.apply(
+        fontFamily: 'MiSans',
+        bodyColor: CyberColors.titleWhite,
+        displayColor: CyberColors.titleWhite,
+      ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: CupertinoPageTransitionsBuilder(),
@@ -798,9 +804,17 @@ class ThemeViewModel extends ChangeNotifier {
         labelColor: CyberColors.cyan,
         unselectedLabelColor: CyberColors.hintGray,
       ),
+      // 只传 primary/secondary 时其余面色会被推导成默认值（error 是偏粉的
+      // #CF6679），所以把会用到的几项明确成中性色 + 赛博青
       colorScheme: const ColorScheme.dark(
-        secondary: CyberColors.cyan,
         primary: CyberColors.cyan,
+        onPrimary: Colors.black,
+        secondary: CyberColors.cyan,
+        onSecondary: Colors.black,
+        error: CyberColors.neonRed,
+        onError: Colors.black,
+        surface: CyberColors.cardBg,
+        onSurface: CyberColors.titleWhite,
       ),
       checkboxTheme: CheckboxThemeData(
         checkColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
@@ -1105,7 +1119,7 @@ class CyberThemeColors extends ThemeColors {
   Color settingBgColor() => CyberColors.bg;
 
   @override
-  Color bg2Color() => const Color(0xFF12121A);
+  Color bg2Color() => CyberColors.cardBg;
 
   @override
   Color blackAndWhite() => CyberColors.bg;
@@ -1114,7 +1128,7 @@ class CyberThemeColors extends ThemeColors {
   Color codeBgColor() => const Color(0xFF000000);
 
   @override
-  Color pinedAndWhite() => const Color(0xFF1A1A2E);
+  Color pinedAndWhite() => CyberColors.surfaceRaised;
 
   @override
   Color settingBordorColor() => CyberColors.borderGlow;
@@ -1126,16 +1140,16 @@ class CyberThemeColors extends ThemeColors {
   Color tabBarColor() => CyberColors.bg;
 
   @override
-  Color pinColor() => const Color(0xFF1A1A2E);
+  Color pinColor() => CyberColors.surfaceRaised;
 
   @override
-  Color searchBgColor() => const Color(0xFF12121A);
+  Color searchBgColor() => CyberColors.cardBg;
 
   @override
   Color buttonBgColor() => CyberColors.cyan;
 
   @override
-  Color segmentedUnCheckBg() => const Color(0xFF1A1A2E);
+  Color segmentedUnCheckBg() => CyberColors.surfaceRaised;
 
   @override
   Color otherFuncBg() => Colors.transparent;

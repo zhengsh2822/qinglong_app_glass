@@ -14,6 +14,7 @@ import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/module/task/add_task_page.dart';
 import 'package:qinglong_app/module/task/cron_instances_page.dart';
+import 'package:qinglong_app/module/task/cron_triggers_page.dart';
 import 'package:qinglong_app/module/task/intime_log/intime_log_page.dart';
 import 'package:qinglong_app/module/task/task_bean.dart';
 import 'package:qinglong_app/utils/utils.dart';
@@ -44,6 +45,14 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
   var nextRunTime = "".obs;
 
   void getNextRunTime(String time) {
+    // 青龙 2.25+：服务端按面板时区计算并返回 nextRunTime（含附加规则取最小），
+    // 直接使用；null 表示 @once/@boot/已禁用/未保存 → 显示 - -
+    if (_is25()) {
+      final int? serverNext = widget.taskBean.nextRunTime;
+      nextRunTime.value =
+          serverNext != null ? Utils.formatMessageTime(serverNext) : "- -";
+      return;
+    }
     if (time.isEmpty) return;
     try {
       String cronTime;
@@ -192,6 +201,19 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                           ...?widget.taskBean.extraSchedules,
                         ].where((s) => s.isNotEmpty).join("\n"),
                       ),
+                      // 青龙 2.25+ 调度选项（有设置才显示）
+                      if (_is25() && widget.taskBean.skipIfPending == true)
+                        const TaskDetailCell(title: "跳过重复触发", desc: "已开启"),
+                      if (_is25() && (widget.taskBean.maxQueueWait ?? 0) > 0)
+                        TaskDetailCell(
+                          title: "排队时限",
+                          desc: "${widget.taskBean.maxQueueWait} 秒",
+                        ),
+                      if (_is25() && (widget.taskBean.catchupSeconds ?? 0) > 0)
+                        TaskDetailCell(
+                          title: "重启补跑回看",
+                          desc: "${widget.taskBean.catchupSeconds} 秒",
+                        ),
                       Obx(() {
                         return TaskDetailCell(
                           title: "下次运行时间",
@@ -282,6 +304,30 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                           },
                         ),
                       ),
+                      // 青龙 2.25+：触发记录 / 每日结果
+                      if (_is25())
+                        TaskDetailCell(
+                          title: "触发记录",
+                          suffixIcon: Icon(
+                            CupertinoIcons.right_chevron,
+                            size: 16,
+                            color:
+                                ref.watch(themeProvider).themeColor.descColor(),
+                          ),
+                          desc: "触发记录 / 每日结果",
+                          taped: () {
+                            Navigator.of(context).push(
+                              ContainerPageRoute(
+                                builder:
+                                    (context) => CronTriggersPage(
+                                      cronId: widget.taskBean.sId ?? "",
+                                      cronName: widget.taskBean.name ?? "",
+                                      command: widget.taskBean.command,
+                                    ),
+                              ),
+                            );
+                          },
+                        ),
                       TaskDetailCell(
                         title: "运行状态",
                         desc: widget.taskBean.status == 0 ? "正在运行" : "空闲",
@@ -290,6 +336,8 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                         title: "脚本状态",
                         desc: widget.taskBean.isDisabled == 1 ? "已禁用" : "已启用",
                       ),
+                      if (_is25() && widget.taskBean.saved == false)
+                        const TaskDetailCell(title: "调度状态", desc: "规则待同步"),
                       Padding(
                         padding: const EdgeInsets.only(left: 15, right: 10),
                         child: Row(
@@ -474,6 +522,9 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
       return false;
     }
   }
+
+  /// 是否 2.25+（触发记录 / 每日结果 / 调度选项等）
+  bool _is25() => SingleAccountPageState.isPanel25(context);
 
   void delTask(BuildContext context1, WidgetRef ref) {
     showConfirmDialog(

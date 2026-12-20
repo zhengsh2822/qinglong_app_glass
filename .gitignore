@@ -37,6 +37,21 @@ debug_helper.ps1
 
 # Local session memory (not for version control)
 /SESSION_MEMORY.md
+/SESSION_MEMORY_COMPACT.md
+
+# Local build artifacts / backups / temp tooling (not for version control)
+/ios_ipa/
+/ipa_download/
+/backup/
+/android/build/
+/demos/kb_spring_demo/android/
+/demos/kb_spring_demo/web/
+/.mimosa/
+/.workbuddy/
+/.trae-html-share-packages/
+/demo_*.html
+/spacex_roadster_stunt.html
+/three.module.js
 
 # IntelliJ related
 *.iml

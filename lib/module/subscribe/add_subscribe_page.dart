@@ -8,6 +8,7 @@ import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/module/subscribe/subscribe_detail_page.dart';
+import 'package:qinglong_app/utils/address_text.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
@@ -539,11 +540,13 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
 
   void commitReal() async {
     try {
+      // 链接是手输的：中文输入法打出的全角标点（https：//…）提交前转成半角
+      final String link = normalizeUrlScheme(_linkController.text);
       Map<String, dynamic> params = {
         cName: _nameController.getTextOrDefault(),
         cType: type.name,
         cCronType: cronType.name,
-        cLink: _linkController.getTextOrDefault(),
+        cLink: link,
       };
 
       if (widget.taskBean.containsKey("id")) {
@@ -584,7 +587,7 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
       }
 
       params[cAlias] = getAlias(
-        _linkController.text,
+        link,
         _branchController.getTextOrDefault(),
         type.name,
       );

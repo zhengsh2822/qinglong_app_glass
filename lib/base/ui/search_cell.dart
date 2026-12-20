@@ -48,7 +48,7 @@ class _SearchCellState extends ConsumerState<SearchCell> {
     final theme = ref.watch(themeProvider);
     final bool isCyber = theme.themeMode == modeCyber;
 
-    final Color bgColor = isCyber ? const Color(0xFF12121A) : Colors.white;
+    final Color bgColor = isCyber ? CyberColors.cardBg : Colors.white;
     final Color borderColor =
         isCyber
             ? CyberColors.cyan.withValues(alpha: 0.28)

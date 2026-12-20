@@ -263,7 +263,9 @@ class _ScriptImagePreviewBodyState extends State<ScriptImagePreviewBody> {
             const SizedBox(height: 16),
             CupertinoButton.filled(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              onPressed: _load,
+              onPressed: () {
+                SingleAccountPageState.retry(context, _load);
+              },
               child: const Text('重试'),
             ),
           ],

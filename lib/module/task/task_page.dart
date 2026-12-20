@@ -1319,23 +1319,23 @@ class TaskItemCell extends StatelessWidget {
         ref.watch(themeProvider).customSecondaryTextColor;
     // 主字体色：任务名称 跟随字体设置里的"主字体颜色"（未设置时回退默认主色）
     final Color primaryText = ref.watch(themeProvider).customPrimaryTextColor;
-    // 禁用卡片：整体灰显
+    // 禁用卡片：整体灰显（深色侧用中性灰，不带色相）
     final Color nameColor =
         isDisabled
-            ? (dark ? const Color(0xFF5A5A6E) : const Color(0xFFB0B0B8))
+            ? (dark ? const Color(0xFF5A5A5A) : const Color(0xFFB0B0B8))
             : primaryText;
     final Color timeColor =
         isDisabled
-            ? (dark ? const Color(0xFF4A4A5E) : const Color(0xFF9A9AA0))
+            ? (dark ? CyberColors.idleGray : const Color(0xFF9A9AA0))
             : secondaryText;
     // 定时规则（cron 表达式）：不跟随字体颜色调节，始终保留硬编码青色
     final Color cronColor =
         isDisabled
-            ? (dark ? const Color(0xFF4A4A5E) : const Color(0xFFB0B0B8))
+            ? (dark ? CyberColors.idleGray : const Color(0xFFB0B0B8))
             : CyberColors.cyan.withValues(alpha: 0.9);
     final Color commandColor =
         isDisabled
-            ? (dark ? const Color(0xFF4A4A5E) : const Color(0xFFC4C4CC))
+            ? (dark ? CyberColors.idleGray : const Color(0xFFC4C4CC))
             : secondaryText;
 
     final String timeText =
@@ -1579,7 +1579,7 @@ class TaskItemCell extends StatelessWidget {
     final bool inactive = editMode || (isDisabled && !isRunning);
     final Color c =
         inactive
-            ? (dark ? const Color(0xFF4A4A5E) : const Color(0xFFB0B0B8))
+            ? (dark ? CyberColors.idleGray : const Color(0xFFB0B0B8))
             : (isRunning ? const Color(0xFFFF3D00) : accent);
     final IconData icon = isRunning ? Icons.stop : Icons.play_arrow;
     final String label = isRunning ? '停止' : '运行';

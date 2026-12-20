@@ -30,6 +30,7 @@ class AppConfigBackup {
     spThemePrimaryTextColor,
     spThemeSecondaryTextColor,
     spShowLine,
+    spShowWrap,
     spUseWebCodeEditor,
     spAutoShowLog,
     spLogAutoJump2Bottom,
@@ -47,6 +48,7 @@ class AppConfigBackup {
     spWebDavDir,
     spWebDavEncryptPass,
     spWebDavAuto,
+    spWebDavAllowSelfSigned,
   ];
 
   /// AI 助手配置（AgentConfigStore 的存储键）。

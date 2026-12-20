@@ -239,7 +239,12 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
           children: [
             Text(_error!, style: TextStyle(color: secondaryText)),
             const SizedBox(height: 12),
-            CupertinoButton(onPressed: _load, child: const Text('重试')),
+            CupertinoButton(
+              onPressed: () {
+                SingleAccountPageState.retry(context, _load);
+              },
+              child: const Text('重试'),
+            ),
           ],
         ),
       );
@@ -254,7 +259,7 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
           final ScriptHistoryVersion version = _versions[index];
           return Container(
             decoration: BoxDecoration(
-              color: isCyber ? const Color(0xFF12121A) : AppleColors.bgPrimary,
+              color: isCyber ? CyberColors.cardBg : AppleColors.bgPrimary,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: isCyber

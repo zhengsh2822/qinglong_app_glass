@@ -78,7 +78,7 @@ class _GlassSegmentedTabState extends ConsumerState<GlassSegmentedTab> {
     // ===== 液态玻璃视觉参数（与 demo 顶部 tab 一致） =====
     // 大胶囊背景（苹果模式接近白色；赛博保持深色）
     final Color bgColor = isCyber
-        ? const Color(0xFF1A1A24)
+        ? CyberColors.surfaceRaised
         : const Color(0xFFFFFFFF);
     // 大胶囊边框（赛博：未置顶卡片青色；苹果白：1px 纯白边框）
     final Border bgBorder = isCyber

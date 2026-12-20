@@ -35,6 +35,7 @@ import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 
 import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/feature_grid.dart';
+import 'package:qinglong_app/base/ui/feature_icons.dart';
 import 'package:qinglong_app/base/ui/card_transition_source.dart';
 
 import 'package:qinglong_app/module/in_app_purchase_page.dart';
@@ -824,12 +825,14 @@ class OtherPageState extends ConsumerState<OtherPage>
 
   /// 统一功能按钮组件（支持图片或图标）
 
-  /// 顶部4按钮用图片28x28+fontSize15，其余用图标24x24+fontSize16
+  /// 顶部4按钮用矢量图标 [leading]（FeatureIconView 28x28）+fontSize15，其余用图标24x24+fontSize16
 
   Widget _buildFeatureButton({
     required String title,
 
     required GestureTapCallback onTap,
+
+    Widget? leading,
 
     String? imagePath,
 
@@ -856,7 +859,9 @@ class OtherPageState extends ConsumerState<OtherPage>
             mainAxisSize: MainAxisSize.min,
 
             children: [
-              if (imagePath != null)
+              if (leading != null)
+                leading
+              else if (imagePath != null)
                 Image.asset(
                   imagePath,
                   width: iconSize,
@@ -1160,7 +1165,7 @@ class OtherPageState extends ConsumerState<OtherPage>
             _buildFeatureButton(
               title: "仪表盘",
 
-              imagePath: "assets/images/icon_c.png",
+              leading: const FeatureIconView(AppFeatureIcon.dashboard, size: 28),
 
               iconSize: 28,
 
@@ -1181,7 +1186,7 @@ class OtherPageState extends ConsumerState<OtherPage>
                       ? "订阅管理"
                       : "拉库管理",
 
-              imagePath: "assets/images/icon_subsctibe.png",
+              leading: const FeatureIconView(AppFeatureIcon.subscribe, size: 28),
 
               iconSize: 28,
 
@@ -1208,7 +1213,7 @@ class OtherPageState extends ConsumerState<OtherPage>
             _buildFeatureButton(
               title: "脚本管理",
 
-              imagePath: "assets/images/icon_s.png",
+              leading: const FeatureIconView(AppFeatureIcon.script, size: 28),
 
               iconSize: 28,
 
@@ -1222,7 +1227,7 @@ class OtherPageState extends ConsumerState<OtherPage>
             _buildFeatureButton(
               title: "依赖管理",
 
-              imagePath: "assets/images/icon_d.png",
+              leading: const FeatureIconView(AppFeatureIcon.dependency, size: 28),
 
               iconSize: 28,
 

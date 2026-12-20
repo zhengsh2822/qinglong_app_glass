@@ -219,6 +219,8 @@ class AppKeyItemCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    // 青龙 2.25+：system 为面板内置应用，服务端禁止编辑与删除（403），隐藏入口
+    final bool isSystemApp = bean["name"] == "system";
     // 纯内容卡片（无独立阴影；阴影/高光由外层 CapsuleGlowCard 承载，
     // 与 subscribe/env 页面统一，避免阴影被 ClipRRect 裁切）
     Widget cardChild = Material(
@@ -282,12 +284,15 @@ class AppKeyItemCell extends StatelessWidget {
             motion: const ScrollMotion(),
             extentRatio: 0.55,
             children: [
-              AppSlideButton(
-                context: context,
-                color:
-                    isCyber ? const Color(0xFF00F0FF) : const Color(0xff5D5E70),
-                icon: CupertinoIcons.pencil_outline,
-                label: '编辑',
+              if (!isSystemApp)
+                AppSlideButton(
+                  context: context,
+                  color:
+                      isCyber
+                          ? const Color(0xFF00F0FF)
+                          : const Color(0xff5D5E70),
+                  icon: CupertinoIcons.pencil_outline,
+                  label: '编辑',
                 cyberMode: isCyber,
                 width: double.infinity,
                 cornerRadius: 12,
@@ -295,25 +300,25 @@ class AppKeyItemCell extends StatelessWidget {
                 outerGap: 5,
                 innerGap: 6,
                 onTap: () {
-                  Navigator.of(context)
-                      .push(
-                        ContainerPageRoute(
-                          builder: (context) => AddAppKeyPage(bean: bean),
-                        ),
-                      )
-                      .then((value) {
-                        if (!context.mounted) return;
-                        // 编辑页保存后可能留在本页，返回时未必带结果：无条件刷新列表
-                        ref
-                            .read(
-                              SingleAccountPageState.ofAppKeyProvider(
-                                context,
-                              )(getProviderName(context)),
-                            )
-                            .loadData(context);
-                      });
-                },
-              ),
+                    Navigator.of(context)
+                        .push(
+                          ContainerPageRoute(
+                            builder: (context) => AddAppKeyPage(bean: bean),
+                          ),
+                        )
+                        .then((value) {
+                          if (!context.mounted) return;
+                          // 编辑页保存后可能留在本页，返回时未必带结果：无条件刷新列表
+                          ref
+                              .read(
+                                SingleAccountPageState.ofAppKeyProvider(
+                                  context,
+                                )(getProviderName(context)),
+                              )
+                              .loadData(context);
+                        });
+                  },
+                ),
               AppSlideButton(
                 context: context,
                 color:
@@ -333,12 +338,15 @@ class AppKeyItemCell extends StatelessWidget {
                   });
                 },
               ),
-              AppSlideButton(
-                context: context,
-                color:
-                    isCyber ? const Color(0xFFFF3D5C) : const Color(0xffEA4D3E),
-                icon: CupertinoIcons.delete,
-                label: '删除',
+              if (!isSystemApp)
+                AppSlideButton(
+                  context: context,
+                  color:
+                      isCyber
+                          ? const Color(0xFFFF3D5C)
+                          : const Color(0xffEA4D3E),
+                  icon: CupertinoIcons.delete,
+                  label: '删除',
                 cyberMode: isCyber,
                 width: double.infinity,
                 cornerRadius: 12,
