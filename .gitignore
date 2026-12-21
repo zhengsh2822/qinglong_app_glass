@@ -44,8 +44,7 @@ debug_helper.ps1
 /ipa_download/
 /backup/
 /android/build/
-/demos/kb_spring_demo/android/
-/demos/kb_spring_demo/web/
+/demos/
 /.mimosa/
 /.workbuddy/
 /.trae-html-share-packages/
