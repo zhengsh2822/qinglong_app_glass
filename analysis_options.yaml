@@ -21,6 +21,8 @@ analyzer:
     - ios/**
     # 第三方 vendored 组件库：仅参与编译，不把其内部风格类 lint 计入主工程
     - packages/liquid_glass_easy/lib/**
+    # vendored 组件库自带的示例工程（与壁纸版一致，不纳入主工程 analyze）
+    - packages/liquid_glass_easy/example/**
 
 linter:
   # The lint rules applied to this project can be customized in the

@@ -11,8 +11,8 @@ $projectRoot = $PSScriptRoot
 if (-not $projectRoot) { $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
 Set-Location $projectRoot
 
-# 本项目已升级 Flutter 3.47.9（与壁纸版一致）；构建环境已迁移到 F 盘
-$flutterExe = "F:\flutter_3.47.9\bin\flutter.bat"
+# 本项目已升级 Flutter 3.50.3；构建环境已迁移到 F 盘
+$flutterExe = "F:\flutter_3.50.3\flutter\bin\flutter.bat"
 if (-not (Test-Path $flutterExe)) { $flutterExe = "flutter" }
 # 国内镜像（未显式设置时启用）
 if (-not $env:FLUTTER_STORAGE_BASE_URL) { $env:FLUTTER_STORAGE_BASE_URL = "https://storage.flutter-io.cn" }

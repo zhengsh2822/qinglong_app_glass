@@ -246,7 +246,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
                     "· 日志增强 + 统一选择菜单\n"
                     "· 本地 / WebDAV / iCloud 备份\n"
                     "· 沉浸式适配 + 金标联盟机制\n"
-                    "· Flutter 3.47.9 升级\n",
+                    "· Flutter 3.50.3 升级\n",
                     style: TextStyle(
                       color: ref.watch(themeProvider).themeColor.titleColor(),
                       fontSize: 13,

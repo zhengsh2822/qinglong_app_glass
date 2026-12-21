@@ -20,11 +20,14 @@
 
 ## 技术栈
 
-- Flutter 3.47.9 / Dart 3.13.7（material_ui / cupertino_ui）
-- Gradle 8.14.3 / AGP 8.11.1 / compileSdk 36
+- Flutter 3.50.3 / Dart 3.14.3（material_ui / cupertino_ui）
+- Gradle 9.9.1 / AGP 9.5.1 / Kotlin 2.4.21 / compileSdk 37（JDK 17）
+- 液态玻璃组件 liquid_glass_easy 5.2.0（vendored 于 packages/liquid_glass_easy）
 - iOS 15+
 
 ## 构建
+
+需要 Flutter 3.50.3（Dart 3.14.3）与 Android SDK 37，Gradle Wrapper 会自动下载 Gradle 9.9.1。
 
 ```powershell
 # Release 打包（arm64-v8a）

@@ -54,7 +54,7 @@ class _InAppPurchasePageState extends ConsumerState<InAppPurchasePage> {
               ], isAdvance: true),
               const SizedBox(height: 15),
               _buildSection("性能与兼容", [
-                "Flutter 3.47.9 + Impeller",
+                "Flutter 3.50.3 + Impeller",
                 "小白条 / 状态栏沉浸适配",
                 "长列表懒加载，超长脚本流畅",
                 "后台暂停轮询，省电省流量",

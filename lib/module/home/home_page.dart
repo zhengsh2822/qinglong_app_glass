@@ -513,9 +513,11 @@ class HomePageState extends ConsumerState<HomePage> {
     // 距屏幕底 ≈ 22dp（与系统悬浮 dock 一致），不影响页面其它安全区避让
     final EdgeInsets mediaPadding = MediaQuery.of(context).padding;
 
-    final LiquidGlassTabBar bar = LiquidGlassTabBar.withImpeller(
+    final LiquidGlassTabBar bar = LiquidGlassTabBar(
       items: _navItems,
       selectedIndex: homeIndex,
+      // 5.2：点击已选中 tab 走 onReselected（不再回调 onChanged）
+      onReselected: _onNavTapRepeated,
       onChanged: (index) async {
         final currentIdx = ref.read<int>(
           SingleAccountPageState.ofHomeIndexProvider(context)(
@@ -546,28 +548,27 @@ class HomePageState extends ConsumerState<HomePage> {
       itemPadding: 3,
       // 悬浮胶囊下边距 2（safe-area inset 由 withImpeller 内部自动加）
       margin: const EdgeInsets.only(bottom: 2),
+      // 5.2: LiquidGlassStyle 扁平化（Appearance/Refraction 移除）；形状只保留
+      // 轮廓，边框光由 specular/glow 承担（数值见 liquid_glass_shapes.dart）。
       style: LiquidGlassStyle(
         shape: isCyber ? cyberShape(30) : glassShape(30),
-        appearance:
-            isCyber
-                ? const LiquidGlassAppearance(
-                  // 赛博：半透明深色 60%（调参 2026-11-23：40% 太透看不清文案，70%→60%）
-                  // 色值 = CyberColors.cardBg 的 60%；这里是 const，没法引用常量再改透明度
-                  color: Color(0x99121212),
-                  blur: LiquidGlassBlur(sigmaX: 1, sigmaY: 1),
-                  shadow: LiquidGlassShadow(blur: 9, opacity: 0.2),
-                )
-                : const LiquidGlassAppearance(
-                  // 苹果浅色背景 60%（调参 2026-11-23：40% 太透，70%→60%）
-                  color: Color(0x99FFFFFF),
-                  blur: LiquidGlassBlur(sigmaX: 1, sigmaY: 1),
-                  // 苹果浅色背景：阴影加深，避免大胶囊与背景融为一体
-                  shadow: LiquidGlassShadow(blur: 9, opacity: 0.22),
-                ),
-        refraction: const LiquidGlassRefraction(
-          distortion: 0.06,
-          distortionWidth: 26,
-        ),
+        specular: isCyber ? cyberSpecular : glassSpecular,
+        glow: isCyber ? cyberGlow : glassGlow,
+        // 赛博：半透明深色 60%（调参 2026-11-23：40% 太透看不清文案，70%→60%）
+        // 色值 = CyberColors.cardBg 的 60%
+        // 苹果：浅色背景 60%（调参 2026-11-23：40% 太透，70%→60%）
+        color: isCyber ? const Color(0x99121212) : const Color(0x99FFFFFF),
+        // 旧 OpticalBorder.borderSaturation：苹果 1.4 / 赛博 1.2
+        saturation: isCyber ? 1.2 : 1.4,
+        blur: 1, // 旧 LiquidGlassBlur(sigmaX: 1, sigmaY: 1)
+        // 苹果浅色背景：阴影加深，避免大胶囊与背景融为一体；赛博略浅
+        shadow: isCyber
+            ? const LiquidGlassShadow(blur: 9, opacity: 0.2)
+            : const LiquidGlassShadow(blur: 9, opacity: 0.22),
+        // 旧 LiquidGlassRefraction(distortion: 0.06, distortionWidth: 26)
+        // 4.x→5.x 迁移表：distortion 0.05–0.14 ≈ 1.02–1.025；0.06 → 1.021
+        refractionIndex: 1.021,
+        refractionWidth: 26,
       ),
       itemStyle: LiquidGlassTabItemStyle(
         selectedColor: activeColor,
@@ -580,25 +581,12 @@ class HomePageState extends ConsumerState<HomePage> {
         selectedFontWeight: FontWeight(ref.watch(textWeightProvider)),
         unselectedFontWeight: FontWeight(ref.watch(textWeightProvider)),
       ),
-      pillStyle: LiquidGlassTabPillStyle(
-        mode: LiquidGlassPillMode.both,
-        // travel 弹簧：统一弹簧规格，与弹窗卡片共用 SpringSheetSpec.open
-        // （全局唯一，ζ≈0.74 过冲≈3%；页面景深轨道跟随此弹簧，天然同步）
-        travelStiffness: SpringSheetSpec.open.stiffness,
-        travelDamping: SpringSheetSpec.open.damping,
-        rest: LiquidGlassStyle(
-          shape: isCyber ? cyberShape(28) : glassShape(28),
-          appearance: LiquidGlassAppearance(
-            // 赛博/苹果选中 pill 统一浅灰微光，深色胶囊上可见（不再深色隐没）
-            color: isCyber ? const Color(0x2EAEAEB2) : const Color(0x2EAEAEB2),
-          ),
-        ),
-      ),
-      // 每帧外发胶囊连续位置 → 页面景深轨道跟随（滑块与页面同一物理）
+      // ── 主应用仅保留两项交互定制，其余手感全部走 5.2 原生默认 ──
+      // ① 长按「我的」0.5s 弹账号窗（仅该 tab 延后识别；其余 tab 原生按下即抬起）
+      // ② travelListenable：每帧外发胶囊连续位置 → 页面景深轨道跟随
+      // pillStyle / behavior / swell 均不传：原生 0.4s/0.15 飞行弹簧、原生
+      // 3%/0.75grip swell 弹簧、原生胶囊外观与落定 wobble、原生拖拽 scrub。
       travelListenable: _navTravel,
-      // 长按识别：其余 tab 默认 0.1s 抓取拖拽（放大镜跟随）；仅"我的"tab 覆盖为
-      // 0.5s —— 满 0.5s 未滑动才弹账号窗，0.5s 内滑动位置仍走 Pan 抓取放大镜
-      longPressDuration: const Duration(milliseconds: 100),
       longPressDurationByIndex: const {3: Duration(milliseconds: 500)},
       onLongTapItem: (i) {
         if (i == 3) {
@@ -607,11 +595,6 @@ class HomePageState extends ConsumerState<HomePage> {
         }
         return false;
       },
-      // 按住胶囊直接左右滑动切换（无需长按等待，对齐 demo 手感）
-      directDragSwitch: true,
-      // q 弹（按压缩放）：按下导航栏区域整栏放大（胶囊+图标+文案），松开
-      // easeOutBack 回弹；1.0256 = 放大量 0.0256（对齐 demo 最终方案）
-      pressScale: 1.0256,
     );
 
     // 只对导航栏子树封顶底部 inset（页面其它地方仍用系统原值做安全区避让）
