@@ -24,6 +24,8 @@ jobs:
           flutter-version: '3.50.3'
           channel: stable
           cache: true
+          # 缓存 ~/.pub-cache，flutter pub get 命中缓存省去重复下载
+          pub-cache: true
 
       - name: Get dependencies
         run: flutter pub get
