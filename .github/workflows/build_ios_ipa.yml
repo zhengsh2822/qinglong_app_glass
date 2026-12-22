@@ -10,7 +10,9 @@ jobs:
   build-ios-ipa:
     # macos-14 镜像已进入退役窗口：任务排队级秒取消（2026-11-06 实测，
     # ubuntu 对照正常）。换 macos-15。
-    runs-on: macos-15
+    # 2026-12-22 晚 macos-15 (arm64) 容量不足，连续三次排队 15 分钟被取消
+    # （job 未分配到 runner），临时改用 Intel x64 镜像 macos-15-intel 重试。
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - name: Checkout
