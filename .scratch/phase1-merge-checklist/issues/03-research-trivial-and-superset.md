@@ -10,7 +10,7 @@ Blocked by: —
 
 一、两边都只有零散改动（27 个）：agent/agent_capability、base/base_state_widget、base/cron_parse、base/ui/app_corner、base/ui/empty_widget、base/ui/hsl_color_picker、base/ui/keyboard_dismiss_observer、base/ui/liquid_glass_shapes、base/ui/loading_widget、base/ui/progress_ring_loader、base/ui/sort_nav_button、base/ui/sort_triangle、base/ui/tree/tree_node、base/userinfo_viewmodel、json.jc、module/appkey/appkey_viewmodel、module/config/config_detail_page、module/env/env_viewmodel、module/icloud/icloud_file_page、module/others/update/check_update_bean、module/subscribe/subscribe_viewmodel、module/task/task_viewmodel、utils/floating_clock_service、utils/language_utils、utils/login_helper、utils/ql_debug_log、utils/share_utils。
 
-二、一侧更全（7 个，括号里是更全的一侧）：agent/agent_session_store（主题版）、base/ui/cyber/cyber_slide_action（壁纸版）、base/g2_text_field（主题版）、base/ui/log_scroll_button（主题版）、base/ui/spring_sheet（主题版）、module/config/config_actions（壁纸版）、module/env/env_bean（主题版）。
+二、一侧更全（7 个，括号里是更全的一侧）：agent/agent_session_store（主题版）、base/ui/cyber/cyber_slide_action（壁纸版）、base/ui/g2_text_field（主题版；票面原写 base/，实际在 base/ui/ 下）、base/ui/log_scroll_button（主题版）、base/ui/spring_sheet（主题版）、module/config/config_actions（壁纸版）、module/env/env_bean（主题版）。
 
 三、带外壳类别但差异很小或一侧更全（9 个）：module/appkey/appkey_detail_page（121 行，壁纸版更全）、module/others/file_directory_page（壁纸版更全）、base/ui/container_reveal（主题版更全）、base/commit_button、base/ui/confirm_dialog、base/ui/glow_sheet、base/ui/page_tap_origin、module/others/scripts/script_download_page、module/task/intime_log/intime_history_log_page。
 
