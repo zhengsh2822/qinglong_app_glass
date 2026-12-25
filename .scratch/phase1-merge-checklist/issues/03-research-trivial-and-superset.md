@@ -1,7 +1,7 @@
 # 零散改动与单侧更全的 43 个文件：确认差异性质与取舍
 
 Type: research
-Status: open
+Status: claimed
 Blocked by: —
 
 ## Question
