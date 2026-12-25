@@ -24,6 +24,7 @@ Created: 2026-12-26
 ## Decisions so far
 
 - [实测壁纸版独有测试在主题版代码上能否通过](issues/08-task-run-wallpaper-only-tests.md)：两个文件共 7 个用例全部通过，阶段 2 并入，并入后基线 250 例；顺带确认两个 `.frag` 应取壁纸版（消除 Flutter 的着色器告警）。
+- [外壳差异最大的 4 个页面：功能点与可封装性](issues/04-research-shell-largest-pages.md)：都是「外壳合并」，封装覆盖均为「部分」；骨架层与卡片层可收敛，缺口集中在路由 / 容器转场这一层（需要第三层封装）；壁纸版有若干未回流主题版的修复。
 
 ## Not yet specified
 

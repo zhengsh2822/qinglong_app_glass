@@ -1,7 +1,7 @@
 # 无外壳标记、两侧各有实质内容的大文件（10 个）：逐个判定取舍
 
 Type: research
-Status: open
+Status: claimed
 Blocked by: —
 
 ## Question
