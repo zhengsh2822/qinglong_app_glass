@@ -38,6 +38,9 @@ android {
 
     defaultConfig {
         applicationId = "com.qlapp.qinglong_app"
+        // 【合并实验】应用名称占位符（写法与壁纸版的 appLabel 一致）；
+        // release 实验包在 buildTypes 里覆盖成带「实验」字样，避免和正式 App 同名分不清
+        manifestPlaceholders["appLabel"] = "青龙客户端"
         minSdk = flutter.minSdkVersion
         targetSdk = 36
         versionCode = flutter.versionCode
@@ -49,6 +52,11 @@ android {
 
     buildTypes {
         release {
+            // 【合并实验】实验包用独立包名 com.qlapp.qinglong_app.exp：与正式 App 并存、
+            // 互不覆盖、数据各自独立（版本号不动）。名称带「实验」以便在桌面上区分。
+            // 合并收尾、确认只保留一个 App 时，把这两行和 manifest 的 ${appLabel} 一并移除。
+            applicationIdSuffix = ".exp"
+            manifestPlaceholders["appLabel"] = "青龙客户端(实验)"
             // 启用 R8 代码矮化 + 资源压缩，减小 APK 体积、tree-shaking 优化
             isMinifyEnabled = true
             isShrinkResources = true
