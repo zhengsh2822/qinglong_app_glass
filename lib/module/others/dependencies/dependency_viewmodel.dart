@@ -38,6 +38,38 @@ class DependencyViewModel extends BaseViewModel {
     _installPollCount = 0;
   }
 
+  @override
+  void retry(BuildContext context, {bool showLoading = true}) async {
+    await Future.wait([
+      loadData(
+        context,
+        DepedencyEnum.nodeJs.apiType,
+        true,
+      ),
+      loadData(
+        context,
+        DepedencyEnum.python3.apiType,
+        true,
+      ),
+      loadData(
+        context,
+        DepedencyEnum.linux.apiType,
+        true,
+      ),
+    ]);
+  }
+
+  List<DependencyBean> getListByType(int index) {
+    if (DependcyPageState.types[index].name ==
+        DepedencyEnum.nodeJs.name) {
+      return nodeJsList;
+    } else if (DependcyPageState.types[index].name ==
+        DepedencyEnum.python3.name) {
+      return python3List;
+    }
+    return linuxList;
+  }
+
   /// 存在「排队中」(status=6) 或「安装中」(status=0) 依赖时轮询：
   /// 每 2~3s 只刷新仍处于 pending 的类型（通常 1 个请求/周期，而非固定 3 个
   /// 全量请求），装完自动停止。上限 ~15 分钟防失控。
@@ -101,38 +133,6 @@ class DependencyViewModel extends BaseViewModel {
     return count.entries.map((e) => '${e.key}x${e.value}').join(',');
   }
 
-  @override
-  void retry(BuildContext context, {bool showLoading = true}) async {
-    await Future.wait([
-      loadData(
-        context,
-        DepedencyEnum.nodejs.name.toLowerCase().toString(),
-        true,
-      ),
-      loadData(
-        context,
-        DepedencyEnum.python3.name.toLowerCase().toString(),
-        true,
-      ),
-      loadData(
-        context,
-        DepedencyEnum.linux.name.toLowerCase().toString(),
-        true,
-      ),
-    ]);
-  }
-
-  List<DependencyBean> getListByType(int index) {
-    if (DependcyPageState.types[index].name ==
-        DepedencyEnum.nodejs.name.toString()) {
-      return nodeJsList;
-    } else if (DependcyPageState.types[index].name ==
-        DepedencyEnum.python3.name.toString()) {
-      return python3List;
-    }
-    return linuxList;
-  }
-
   Future<void> loadData(
     BuildContext context,
     String type, [
@@ -163,10 +163,7 @@ class DependencyViewModel extends BaseViewModel {
         linuxList.clear();
         linuxList.addAll(response.bean!);
       }
-      debugPrint(
-        '[dep] load $type n=${response.bean!.length} '
-        'status={${_statusSummary(type)}}',
-      );
+      debugPrint('[dep] load $type n=${response.bean!.length} status={${_statusSummary(type)}}');
       success();
       if (!apiContext.mounted) return;
       _syncInstallStatus(apiContext);
@@ -241,6 +238,10 @@ class DependencyViewModel extends BaseViewModel {
     final Set<String> keySet =
         keys?.whereType<String>().where((e) => e.isNotEmpty).toSet() ??
         <String>{};
+    // 「删除中」徽章保底显示时长：本地面板删除响应仅 ~30ms，徽章一闪而过
+    // 无法感知；不足最小时长时等补齐再移除卡片
+    const minDeletingShow = Duration(milliseconds: 600);
+    final addTime = DateTime.now();
     if (keySet.isNotEmpty) {
       deletingKeys.addAll(keySet);
       notifyListeners();
@@ -256,31 +257,35 @@ class DependencyViewModel extends BaseViewModel {
       }
     } catch (e) {
       "删除失败：$e".toast();
-    } finally {
-      if (keySet.isNotEmpty) {
-        deletingKeys.removeAll(keySet);
-        notifyListeners();
-      }
     }
     if (ok && apiContext.mounted) {
       await loadData(apiContext, type);
+    }
+    if (keySet.isNotEmpty) {
+      // 保底显示：删除+刷新完成后，若徽章显示不足最小时长则等补齐再移除
+      final shown = DateTime.now().difference(addTime);
+      if (shown < minDeletingShow) {
+        await Future.delayed(minDeletingShow - shown);
+      }
+      deletingKeys.removeAll(keySet);
+      notifyListeners();
     }
     return ok;
   }
 }
 
-enum DepedencyEnum { nodejs, python3, linux }
+enum DepedencyEnum {
+  nodeJs,
+  python3,
+  linux;
 
-extension DepedencyEnumLabel on DepedencyEnum {
-  /// 界面展示用的原始大小写名称（接口参数仍用 [name] 的小写形式）。
-  String get label {
-    switch (this) {
-      case DepedencyEnum.nodejs:
-        return 'NodeJS';
-      case DepedencyEnum.python3:
-        return 'Python3';
-      case DepedencyEnum.linux:
-        return 'Linux';
-    }
-  }
+  /// 青龙接口使用的类型字符串（全小写）
+  String get apiType => name.toLowerCase();
+
+  /// 界面展示名称
+  String get label => switch (this) {
+    DepedencyEnum.nodeJs => 'NodeJS',
+    DepedencyEnum.python3 => 'Python3',
+    DepedencyEnum.linux => 'Linux',
+  };
 }

@@ -24,17 +24,25 @@ class DependencyBean {
       this.remark});
 
   DependencyBean.fromJson(Map<String, dynamic> json) {
-    sId = json['_id'];
-    id = json['id'];
+    sId = json['_id'] as String?;
+    id = json['id'] as int?;
     mustId = sId ?? (id?.toString() ?? "");
-    created = int.tryParse(json['created'].toString());
-    createdAt = json['createdAt'];
-    status = json['status'];
-    type = json['type'];
-    timestamp = json['timestamp'].toString();
-    name = json['name'];
-    log = json['log'].cast<String>();
-    remark = json['remark'];
+    final createdRaw = json['created'];
+    if (createdRaw != null) {
+      created = int.tryParse(createdRaw.toString());
+    }
+    createdAt = json['createdAt'] as String?;
+    status = json['status'] as int?;
+    type = json['type'] as int?;
+    final tsRaw = json['timestamp'];
+    timestamp = tsRaw?.toString();
+    name = json['name'] as String?;
+    // log 可能是 null、List<dynamic> 或 List<String>，安全转换
+    final logRaw = json['log'];
+    if (logRaw is List) {
+      log = logRaw.map((e) => e?.toString() ?? "").toList();
+    }
+    remark = json['remark'] as String?;
   }
 
   Map<String, dynamic> toJson() {

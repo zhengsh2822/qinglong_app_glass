@@ -45,6 +45,7 @@ class TaskViewModel extends BaseViewModel {
     }
 
     final result = await _fetchTasks(context);
+    if (!context.mounted) return;
     if (generation != _loadGeneration) return;
     if (result.tasks == null) {
       list.clear();
@@ -228,6 +229,7 @@ class TaskViewModel extends BaseViewModel {
     HttpResponse<String> result = await SingleAccountPageState.ofApi(
       context,
     ).startTasks(crons);
+    if (!context.mounted) return;
     if (result.success) {
       if (!context.mounted) return;
       // 青龙 2.25+：run 返回 [{taskId, triggerId, state, reason}]；
@@ -264,8 +266,8 @@ class TaskViewModel extends BaseViewModel {
     HttpResponse<NullResponse> result = await SingleAccountPageState.ofApi(
       context,
     ).stopTasks(crons);
+    if (!context.mounted) return;
     if (result.success) {
-      if (!context.mounted) return;
       loadData(context, false);
     } else {
       failToast(result.message, notify: true);
@@ -276,9 +278,9 @@ class TaskViewModel extends BaseViewModel {
     HttpResponse<NullResponse> result = await SingleAccountPageState.ofApi(
       context,
     ).delTask(id);
+    if (!context.mounted) return;
     if (result.success) {
       "删除成功".toast();
-      if (!context.mounted) return;
       loadData(context, false);
     } else {
       failToast(result.message, notify: true);
@@ -299,9 +301,9 @@ class TaskViewModel extends BaseViewModel {
         context,
       ).unpinTask(sId);
 
+      if (!context.mounted) return;
       if (response.success) {
         "取消置顶成功".toast();
-        if (!context.mounted) return;
         loadData(context, false);
       } else {
         failToast(response.message, notify: true);
@@ -311,9 +313,9 @@ class TaskViewModel extends BaseViewModel {
         context,
       ).pinTask(sId);
 
+      if (!context.mounted) return;
       if (response.success) {
         "置顶成功".toast();
-        if (!context.mounted) return;
         loadData(context, false);
       } else {
         failToast(response.message, notify: true);
@@ -331,9 +333,9 @@ class TaskViewModel extends BaseViewModel {
         context,
       ).disableTask(sId);
 
+      if (!context.mounted) return;
       if (response.success) {
         "禁用成功".toast();
-        if (!context.mounted) return;
         loadData(context, false);
       } else {
         failToast(response.message, notify: true);
@@ -343,9 +345,9 @@ class TaskViewModel extends BaseViewModel {
         context,
       ).enableTask(sId);
 
+      if (!context.mounted) return;
       if (response.success) {
         "启用成功".toast();
-        if (!context.mounted) return;
         loadData(context, false);
       } else {
         failToast(response.message, notify: true);

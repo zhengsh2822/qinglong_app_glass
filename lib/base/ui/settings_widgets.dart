@@ -1,7 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 
 /// 设置页通用可复用组件集合
 ///
@@ -14,12 +16,17 @@ import 'package:qinglong_app/base/theme.dart';
 
 /// 设置分组卡片容器
 ///
-/// 统一 `settingBordorColor()` + `BorderRadius.circular(18)` 样式。
-/// 默认 margin 为 `EdgeInsets.symmetric(horizontal: 15)`。
+/// 默认 margin 为 `EdgeInsets.symmetric(horizontal: 15)`，圆角 18。
+///
+/// 【合并实验】卡壳按包分流：
+/// - 主题包：`settingBordorColor()` + `BorderRadius.circular(18)` 的实色 Container。
+/// - 壁纸包：[GlassCard]（高斯模糊 + 半透明背景，能透过卡片看到壁纸），sigma 10。
 class SettingsCard extends ConsumerWidget {
   final Widget child;
-  final EdgeInsetsGeometry? margin;
-  final EdgeInsetsGeometry? padding;
+
+  /// GlassCard 只收 [EdgeInsets]，所以这里是 EdgeInsets 而不是 EdgeInsetsGeometry。
+  final EdgeInsets? margin;
+  final EdgeInsets? padding;
 
   const SettingsCard({
     super.key,
@@ -30,6 +37,15 @@ class SettingsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (kWallpaperEdition) {
+      return GlassCard(
+        margin: margin ?? const EdgeInsets.symmetric(horizontal: 15),
+        padding: padding,
+        radius: 18,
+        sigma: 10,
+        child: child,
+      );
+    }
     return Container(
       margin: margin ?? const EdgeInsets.symmetric(horizontal: 15),
       padding: padding,

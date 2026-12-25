@@ -46,18 +46,17 @@ class LoginHelper {
         context,
       ).loginByClientId(userName, password);
     }
+    if (!context.mounted) return failed;
     if (response.success) {
-      if (!context.mounted) return failed;
       loginSuccess(context, response, userName, password);
       return success;
     } else if (loginByUserName() && response.code == 401) {
       //可能用户使用的是老版本qinglong
-      if (!context.mounted) return failed;
       HttpResponse<LoginBean> oldResponse = await SingleAccountPageState.ofApi(
         context,
       ).loginOld(userName, password);
+      if (!context.mounted) return failed;
       if (oldResponse.success) {
-        if (!context.mounted) return failed;
         loginSuccess(context, oldResponse, userName, password);
         return success;
       } else {
@@ -83,8 +82,8 @@ class LoginHelper {
     HttpResponse<LoginBean> response = await SingleAccountPageState.ofApi(
       context,
     ).loginTwo(userName, password, code);
+    if (!context.mounted) return failed;
     if (response.success) {
-      if (!context.mounted) return failed;
       loginSuccess(context, response, userName, password);
       return success;
     } else {
@@ -99,6 +98,8 @@ class LoginHelper {
     String userName,
     String password,
   ) {
+    // 复位登录页跳转标志，允许下次 token 过期时再次触发静默刷新 / 跳转
+    SingleAccountPageState.ofHttp(context)?.resetExitLoginFlag();
     // 弹窗点过的允许不能被登录页开关覆盖，否则下次冷启动又要再弹一次
     final bool trustSelfSigned = trustToPersist(
       fromSwitch: allowSelfSigned,
@@ -135,9 +136,6 @@ class LoginHelper {
         allowSelfSigned: trustSelfSigned,
       );
     }
-    // 复位登录页跳转标志，允许下次再次触发跳转
-    // 修复原 bug：pushedLoginPage 一旦 true 永不复位，导致后续无法再次弹窗
-    SingleAccountPageState.ofHttp(context)?.resetExitLoginFlag();
   }
 
   /// 登录成功后要为该账号保存的证书信任。

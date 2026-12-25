@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
+import 'package:qinglong_app/utils/sp_utils.dart';
 
 /// 只读标签 chip 组件
 ///
@@ -9,6 +13,9 @@ import 'package:qinglong_app/base/ui/app_corner.dart';
 /// - 矩形圆角 5（参考壁纸版本设计）
 /// - 主题色高亮背景 + 主题色文字
 /// - 无勾选图标（只读展示，不可点击）
+///
+/// 【合并实验】壁纸包在外面再包一层 [OptimizedFrostedGlass]（高斯模糊，
+/// 模糊值读壁纸版的卡片模糊设置，默认 8）；主题包不包。内层两包相同。
 ///
 /// 使用场景：
 /// - 应用管理列表项的权限范围标签
@@ -28,7 +35,7 @@ class TagChip extends ConsumerWidget {
     final Color accentColor =
         ref.watch(themeProvider).primaryColor;
 
-    return Container(
+    final Widget chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: ShapeDecoration(
         shape: appCornerBorder(
@@ -47,6 +54,17 @@ class TagChip extends ConsumerWidget {
           color: accentColor,
         ),
       ),
+    );
+
+    // 主题包：实色标签，不包毛玻璃
+    if (!kWallpaperEdition) return chip;
+
+    // 壁纸包：毛玻璃包装，sigma<=0 时 OptimizedFrostedGlass 自动退化为纯色
+    final double sigma = SpUtil.getDouble(spCardBlurSigma, defValue: 8);
+    return OptimizedFrostedGlass(
+      sigma: sigma,
+      borderRadius: BorderRadius.circular(10),
+      child: chip,
     );
   }
 }

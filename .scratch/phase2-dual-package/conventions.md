@@ -30,7 +30,7 @@
 - **页面背景**：不要再往页面里加 `backgroundColor: Colors.transparent`——壁纸包的页面底色由主题层统一给成透明。主题版写了实色背景的地方（如 `themeColor.codeBgColor()`、`themeColor.bg2Color()`、`appBarBg()`），写成 `kWallpaperEdition ? Colors.transparent : <主题版写法>`。`isCyber ? CyberBackground(scaffold) : scaffold` 这种包法保持不变（`CyberBackground` 在壁纸包里已经是透明的）。
 - **卡片**：按位置写 `kWallpaperEdition ? GlassCard(...) : OtherPageCard(...)` 之类，参数各按两版原来的写法。
 - **取色**：壁纸分支用壁纸版原来的表达式（多数是 `CyberColors.titleWhite` / `descColor`，这两个在壁纸包里会读壁纸版的自定义字色）；主题分支保持主题版写法（`themeColor.xxx()`）。不要在主题分支里引入写死的 `CyberColors.*`。
-- **字重**：主题版有全局字重（`textWeightProvider`）。壁纸版的 `GlassTextField` 已经补了字重参数，替换输入框时把原来的字重传进去，不要丢。
+- **字重**：主题版有全局字重（`textWeightProvider`）。合并版的 `GlassTextField` 有字重参数 `fontWeight`（类型 `FontWeight?`，同时作用在输入文字和占位提示上），替换输入框时把原来的字重传进去，不要丢。
 - **版本专属内容**（仓库地址、分享链接、功能清单、介绍文案）：用 `kWallpaperEdition` 分开，绝不能串。
 - **圆角**：清单第 6 节第 4 条已定连续曲率圆角带进主题包，相关的一律用壁纸版的 `ShapeDecoration` + `appCornerBorder` 写法，不用分支。
 
@@ -50,3 +50,38 @@
 ## 报告
 
 完成后只报告：改了哪些文件（每个一行：做了什么）、没查清或拿不准的点、`flutter analyze` 的结果、需要主会话处理的事。不要贴整段代码。
+
+## 写法示例
+
+```dart
+// 取色：壁纸分支用壁纸版原来的表达式，主题分支保持主题版写法
+color: kWallpaperEdition ? CyberColors.titleWhite : themeColor.titleColor(),
+
+// 卡片：两边的参数各按两版原来的写法
+padding: …,
+child: kWallpaperEdition ? GlassCard(…) : OtherPageCard(…),
+
+// 主题版写了实色背景的地方
+backgroundColor: kWallpaperEdition ? Colors.transparent : themeColor.bg2Color(),
+
+// 页面里直接构造路由的地方：两版都改成统一出口；壁纸版原来带 blurSigma 的加 blurred: true
+Navigator.of(context).push(
+  appPageRoute(builder: (context) => const SomePage(), blurred: true),
+);
+
+// 整段语句不同
+if (kWallpaperEdition) {
+  // 壁纸版写法
+} else {
+  // 主题版写法
+}
+```
+
+## 怎么做最省事（token 预算紧，照这个来）
+
+- 你会拿到一份「逐文件简报」（清单的决定 + 研究结论原文 + 和壁纸版的差异）。**不要再去通读研究文件、清单或整个工程**；简报里差异太长被截断时，按简报给的命令自己看那一段。
+- 决定是「外壳合并」且不带括号（以壁纸版为底）：先把 `../wall_ref/lib` 的同名文件整份复制过来（复制后把 CRLF 转成 LF），再按研究 ② 把主题版必须保留的点逐条放回 `!kWallpaperEdition` 一侧。去主题版文件里只找这几处（`git show HEAD:<路径> | grep -n 关键字`），差异只当索引，不必通读。
+- 决定带「以主题版为底」或者是「两边合并」：不要复制，在现在的文件上按研究 ①③ 和差异逐处改。
+- 研究 ④ 的漂移（和外壳无关）：两边都要有的修复直接并成一份代码，不分包；参数不一样时按清单第 6、7 节的取舍。
+- 每个文件用一个 Python 补丁脚本一次改完：每段旧文本先核对出现次数，对不上就整份不写。不要几十次小步的 Edit。
+- 要看文件内容时用 Read 的 `offset` / `limit` 只读要改的那一段，不要整份读大文件。

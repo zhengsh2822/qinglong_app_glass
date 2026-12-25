@@ -45,7 +45,7 @@ class DependencyPage extends ConsumerStatefulWidget {
 class DependcyPageState extends ConsumerState<DependencyPage>
     with TickerProviderStateMixin, PauseableTimerMixin<DependencyPage> {
   static List<DepedencyEnum> types = [
-    DepedencyEnum.nodejs,
+    DepedencyEnum.nodeJs,
     DepedencyEnum.python3,
     DepedencyEnum.linux,
   ];

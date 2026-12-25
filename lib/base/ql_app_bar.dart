@@ -2,9 +2,11 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/account_page_transition.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/module/others/change_account_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
@@ -160,14 +162,23 @@ class _QlAppBarState extends ConsumerState<QlAppBar> {
       actions: [...?widget.actions],
       // AppBar 空白区域（状态栏下沿、标题两侧）也统一触发账号页：
       // flexibleSpace 在 toolbar 下层，返回键/标题/actions 命中时优先响应，
-      // 仅空白处落到这里
+      // 仅空白处落到这里。
+      // 【合并实验】毛玻璃壳只在壁纸包：GlassAppBarContainer 铺满整个 AppBar 区域
+      // （含状态栏 padding 部分），顶部色块也是透明毛玻璃（壁纸版原样）；
+      // 主题包保持原样，不包毛玻璃。
       flexibleSpace: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _openAccountPage,
-        child: const SizedBox.expand(),
+        child: kWallpaperEdition
+            ? const GlassAppBarContainer(child: SizedBox.expand())
+            : const SizedBox.expand(),
       ),
     );
 
+    // 壁纸包：直接用 AppBar，顶部毛玻璃由上面的 flexibleSpace 负责
+    if (kWallpaperEdition) return appBar;
+
+    // 主题包：外层画主题色渐变（白色主题为实色 + 1px 白边）
     final themeMode = ref.watch(themeProvider).themeMode;
     final isWhite = themeMode == modeWhite;
 

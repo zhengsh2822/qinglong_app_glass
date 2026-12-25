@@ -25,6 +25,7 @@ class SubscribeViewModel extends BaseViewModel {
 
     HttpResponse<String> result =
         await SingleAccountPageState.ofApi(context).subscribes();
+    if (!context.mounted) return;
 
     if (result.success && result.bean != null) {
       list.clear();
@@ -37,7 +38,6 @@ class SubscribeViewModel extends BaseViewModel {
         }
       }
       if (list.isNotEmpty) {
-        if (!context.mounted) return;
         notifyICloud(context, result.bean ?? "");
       }
 
@@ -67,8 +67,8 @@ class SubscribeViewModel extends BaseViewModel {
     HttpResponse<NullResponse> result = await SingleAccountPageState.ofApi(
       context,
     ).startSubscribes([cron]);
+    if (!context.mounted) return;
     if (result.success) {
-      if (!context.mounted) return;
       loadData(context, false);
     } else {
       failToast(result.message, notify: true);
@@ -79,8 +79,8 @@ class SubscribeViewModel extends BaseViewModel {
     HttpResponse<NullResponse> result = await SingleAccountPageState.ofApi(
       context,
     ).stopSubscribes([cron]);
+    if (!context.mounted) return;
     if (result.success) {
-      if (!context.mounted) return;
       loadData(context, false);
     } else {
       failToast(result.message, notify: true);
@@ -91,9 +91,9 @@ class SubscribeViewModel extends BaseViewModel {
     HttpResponse<NullResponse> result = await SingleAccountPageState.ofApi(
       context,
     ).delSubscribe(id);
+    if (!context.mounted) return;
     if (result.success) {
       "删除成功".toast();
-      if (!context.mounted) return;
       loadData(context, false);
     } else {
       failToast(result.message, notify: true);
@@ -110,9 +110,9 @@ class SubscribeViewModel extends BaseViewModel {
         context,
       ).disableSubscribe(sId);
 
+      if (!context.mounted) return;
       if (response.success) {
         "禁用成功".toast();
-        if (!context.mounted) return;
         loadData(context, false);
       } else {
         failToast(response.message, notify: true);
@@ -122,9 +122,9 @@ class SubscribeViewModel extends BaseViewModel {
         context,
       ).enableSubscribe(sId);
 
+      if (!context.mounted) return;
       if (response.success) {
         "启用成功".toast();
-        if (!context.mounted) return;
         loadData(context, false);
       } else {
         failToast(response.message, notify: true);

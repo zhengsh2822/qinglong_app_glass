@@ -49,9 +49,9 @@ class AppKeyViewModel extends BaseViewModel {
     HttpResponse<NullResponse> result = await SingleAccountPageState.ofApi(
       context,
     ).deleteAppKey([id]);
+    if (!context.mounted) return;
     if (result.success) {
       "删除成功".toast();
-      if (!context.mounted) return;
       loadData(context, false);
     } else {
       failToast(result.message, notify: true);
@@ -62,9 +62,9 @@ class AppKeyViewModel extends BaseViewModel {
     HttpResponse<NullResponse> result = await SingleAccountPageState.ofApi(
       context,
     ).resetAppKey(id);
+    if (!context.mounted) return;
     if (result.success) {
       "重置成功".toast();
-      if (!context.mounted) return;
       loadData(context, false);
     } else {
       failToast(result.message, notify: true);

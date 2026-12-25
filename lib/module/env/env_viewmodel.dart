@@ -31,6 +31,7 @@ class EnvViewModel extends BaseViewModel {
     HttpResponse<List<EnvBean>> result = await SingleAccountPageState.ofApi(
       context,
     ).envs("");
+    if (!context.mounted) return;
 
     if (result.success && result.bean != null) {
       list.clear();
@@ -41,7 +42,6 @@ class EnvViewModel extends BaseViewModel {
       );
       enabledList.clear();
       enabledList.addAll(list.where((element) => element.status == 0).toList());
-      if (!context.mounted) return;
       notifyICloud(context, list);
       success();
     } else {
@@ -67,9 +67,9 @@ class EnvViewModel extends BaseViewModel {
     HttpResponse<NullResponse> result = await SingleAccountPageState.ofApi(
       context,
     ).delEnvs(id);
+    if (!context.mounted) return;
     if (result.success) {
       "删除成功".toast();
-      if (!context.mounted) return;
       loadData(context, false);
     } else {
       failed(result.message, notify: true);
@@ -80,9 +80,9 @@ class EnvViewModel extends BaseViewModel {
     HttpResponse<NullResponse> result = await SingleAccountPageState.ofApi(
       context,
     ).delEnv(id);
+    if (!context.mounted) return;
     if (result.success) {
       "删除成功".toast();
-      if (!context.mounted) return;
       loadData(context, false);
     } else {
       failed(result.message, notify: true);
@@ -103,9 +103,9 @@ class EnvViewModel extends BaseViewModel {
         context,
       ).enableEnv(sId);
 
+      if (!context.mounted) return;
       if (response.success) {
         "启用成功".toast();
-        if (!context.mounted) return;
         loadData(context, false);
       } else {
         failToast(response.message, notify: true);
@@ -115,9 +115,9 @@ class EnvViewModel extends BaseViewModel {
         context,
       ).disableEnv(sId);
 
+      if (!context.mounted) return;
       if (response.success) {
         "禁用成功".toast();
-        if (!context.mounted) return;
         loadData(context, false);
       } else {
         failToast(response.message, notify: true);

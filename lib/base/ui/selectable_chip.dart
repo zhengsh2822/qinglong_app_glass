@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_corner.dart';
 
 /// 可选择 chip 组件
 ///
@@ -61,12 +62,14 @@ class SelectableChip extends ConsumerWidget {
           : () => onToggle!(!selected),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? selectedBg : unselectedBg,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? selectedBorder : unselectedBorder,
+        decoration: ShapeDecoration(
+          shape: appCornerBorder(
+            radius: 10,
+            side: BorderSide(
+              color: selected ? selectedBorder : unselectedBorder,
+            ),
           ),
+          color: selected ? selectedBg : unselectedBg,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

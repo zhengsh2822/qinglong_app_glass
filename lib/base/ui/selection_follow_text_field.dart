@@ -5,8 +5,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/sp_const.dart';
+import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
+import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
+import 'package:qinglong_app/utils/sp_utils.dart';
 
 /// 选区滚动跟随多行文本框 —— 嵌套滚动 + 边缘自动滚动（A 方案，同步主题版）
 ///
@@ -39,9 +47,14 @@ import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 ///    手柄与从底部往上拖终点手柄同样是"反向"，猜错就会把另一端改掉）。
 ///
 /// 功能：选区滚动跟随多行文本框（复制选中体验，同步自壁纸版选区跟随 A 方案）。
+/// 视觉（【合并实验】按包分流）：主题包是主项目默认 TextField，decoration 原样透传；
+/// 壁纸包外包毛玻璃壳（OptimizedFrostedGlass + 卡片模糊 sigma + 0.5 描边），
+/// 与 GlassTextField 风格一致，decoration 只取 hintText。
 /// 诊断：debugPrint("[SelFollow] ...") 输出挂载、滚动层链、selection 变化、
 /// 边缘拖拽/滑动查看接管、ticker 每步位移；kDebugMode 下默认显示屏幕角标。
-class SelectionFollowTextField extends StatefulWidget {
+// 壁纸包的毛玻璃壳要读主题（themeMode），所以是 ConsumerStatefulWidget；
+// 主题包不读 ref，行为与原来的 StatefulWidget 相同。
+class SelectionFollowTextField extends ConsumerStatefulWidget {
   final TextEditingController controller;
   final FocusNode? focusNode;
   final int maxLines;
@@ -90,7 +103,7 @@ class SelectionFollowTextField extends StatefulWidget {
   });
 
   @override
-  State<SelectionFollowTextField> createState() =>
+  ConsumerState<SelectionFollowTextField> createState() =>
       _SelectionFollowTextFieldState();
 }
 
@@ -143,7 +156,8 @@ class _NoImplicitScrollPhysics extends ScrollPhysics {
   bool get allowImplicitScrolling => false;
 }
 
-class _SelectionFollowTextFieldState extends State<SelectionFollowTextField> {
+class _SelectionFollowTextFieldState
+    extends ConsumerState<SelectionFollowTextField> {
   final GlobalKey _fieldKey = GlobalKey();
   TextSelection? _lastSelection;
   double _lastDeltaPx = 0;
@@ -352,12 +366,15 @@ class _SelectionFollowTextFieldState extends State<SelectionFollowTextField> {
     }
   }
 
-  // ── UI（恢复主项目普通输入框视觉，保留选区跟随滚动参数）──────
-  // 视觉沿用主项目默认 TextField（与名称/备注输入框一致，白/正常底色），
-  // 仅保留选区跟随所需的 scrollController/scrollPhysics 与复制选中体验逻辑。
+  // ── UI（保留选区跟随滚动参数；【合并实验】视觉按包分流）──────
+  // 主题包：沿用主项目默认 TextField（与名称/备注输入框一致，白/正常底色），
+  // 仅保留选区跟随所需的 scrollController/scrollPhysics 与复制选中体验逻辑，
+  // decoration 原样透传。
+  // 壁纸包：毛玻璃壳（OptimizedFrostedGlass + 卡片模糊 sigma + 0.5 描边），
+  // 与 GlassTextField 风格一致，decoration 只取 hintText。
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    final Widget field = TextField(
       contextMenuBuilder: copyableEditableTextMenu,
       key: _fieldKey,
       controller: widget.controller,
@@ -369,9 +386,49 @@ class _SelectionFollowTextFieldState extends State<SelectionFollowTextField> {
       scrollPhysics: const _NoImplicitScrollPhysics(),
       maxLines: widget.maxLines,
       minLines: widget.minLines,
-      decoration: widget.decoration,
+      // 主题包原样透传；壁纸包只保留 hintText（边框、内边距交给外层毛玻璃壳）
+      decoration: kWallpaperEdition
+          ? InputDecoration(
+              hintText: widget.decoration?.hintText,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+              isDense: true,
+            )
+          : widget.decoration,
       autofocus: widget.autofocus,
       enabled: widget.enabled,
+    );
+
+    if (!kWallpaperEdition) return field;
+
+    // 壁纸包：与 GlassTextField 一致的毛玻璃壳
+    final themeMode = ref.watch(themeProvider).themeMode;
+    final isDark = themeMode == modeDark || themeMode == modeCyber;
+    // 与卡片同色系描边，宽度 0.5（与 GlassTextField 一致）
+    final borderColor =
+        isDark ? CyberColors.borderGlow : AppleColors.cardBorder;
+    // 与 GlassTextField 一致：14 的 G2 连续曲率圆角矩形（非胶囊）
+    const radius = 14.0;
+    final BorderRadius br = BorderRadius.circular(radius);
+    final ShapeBorder shape = appCornerBorder(
+      borderRadius: br,
+      style: AppCornerStyle.continuous,
+      side: BorderSide(color: borderColor, width: 0.5),
+    );
+    // 卡片模糊：SP 有设置时覆盖默认 sigma
+    final effectiveSigma = SpUtil.getDouble(spCardBlurSigma, defValue: 4);
+
+    return OptimizedFrostedGlass(
+      sigma: effectiveSigma,
+      borderRadius: br,
+      cornerStyle: AppCornerStyle.continuous,
+      child: Container(
+        decoration: ShapeDecoration(shape: shape),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: field,
+      ),
     );
   }
 

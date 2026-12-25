@@ -10,6 +10,7 @@ import 'package:qinglong_app/base/http/api.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 
@@ -279,10 +280,10 @@ class _ScriptImagePreviewBodyState extends State<ScriptImagePreviewBody> {
         child: Column(
           children: [
             Container(
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: CupertinoColors.white,
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: const [
+                shape: appCornerBorder(radius: 14),
+                shadows: const [
                   BoxShadow(
                     color: Color(0x33000000),
                     blurRadius: 16,

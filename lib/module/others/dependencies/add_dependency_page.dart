@@ -23,7 +23,7 @@ class AddDependencyPage extends ConsumerStatefulWidget {
 class _AddDependencyPageState extends ConsumerState<AddDependencyPage> {
   final TextEditingController _nameController = TextEditingController();
 
-  DepedencyEnum depedencyType = DepedencyEnum.nodejs;
+  DepedencyEnum depedencyType = DepedencyEnum.nodeJs;
 
   @override
   void initState() {
