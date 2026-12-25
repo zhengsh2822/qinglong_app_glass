@@ -21,9 +21,9 @@
 | lib/base/ui/empty_widget.dart | 同一功能两种写法（取色入口） | 取主题版 | — | — | — | 低 |
 | lib/base/ui/hsl_color_picker.dart | 仅注释 | 取主题版 | — | — | — | 无 |
 | lib/base/ui/keyboard_dismiss_observer.dart | 仅注释 | 取主题版 | — | — | — | 无 |
-| lib/base/ui/liquid_glass_shapes.dart | 参数漂移（液态玻璃高光厚度） | 两边合并（按包分流） | — | — | — | 低 |
+| lib/base/ui/liquid_glass_shapes.dart | 参数漂移（液态玻璃高光厚度；2026-12-26 用户已定统一取主题版） | 取主题版 | — | — | — | 无 |
 | lib/base/ui/loading_widget.dart | 壁纸版多 RepaintBoundary | 取壁纸版 | — | — | — | 低 |
-| lib/base/ui/progress_ring_loader.dart | 圆角写法（连续曲率） | 外壳合并 | 面板容器圆角 BoxDecoration 对 ShapeDecoration | 能 | 无 | 低 |
+| lib/base/ui/progress_ring_loader.dart | 圆角写法（连续曲率；2026-12-26 用户已定带进主题包） | 取壁纸版 | — | — | — | 无 |
 | lib/base/ui/sort_nav_button.dart | 仅注释 | 取主题版 | — | — | — | 无 |
 | lib/base/ui/sort_triangle.dart | 仅注释 | 取主题版 | — | — | — | 无 |
 | lib/base/ui/tree/tree_node.dart | 同一功能两种写法（取色入口） | 取主题版 | — | — | — | 低 |

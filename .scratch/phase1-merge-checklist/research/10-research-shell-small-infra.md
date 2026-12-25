@@ -21,7 +21,7 @@
 | base/ui/container_transform_route.dart | 仅注释 + 同一功能两种写法（类位置） | 取主题版 | 无语义差异（`ContainerCollapseTracker` 所在文件不同） | — | — | 低：tracker 的内容要取主题版（同时跟踪两类路由） |
 | base/ui/account_page_transition.dart | 外壳差异 | 外壳合并 | 容器底色：主题 scaffold 色对内嵌 `WallpaperBackground` + `0xFF080A0D` | 不能 | 转场路由 | 中：添加账号页转场在非壁纸外观下需要主题底色 |
 | base/ui/capsule_glow_card.dart | 仅格式 | 取主题版 | 无（全部 dart format 换行） | — | — | 低 |
-| base/ui/selector_card.dart | 仅格式 + 同一功能两种写法（圆角曲线） | 取主题版 | 裁剪：`ClipRRect` 对 `ClipPath` 连续曲率 | 能 | 无 | 低：圆角曲线是否带进主题包等票 09 |
+| base/ui/selector_card.dart | 仅格式 + 同一功能两种写法（圆角曲线；2026-12-26 用户已定带进主题包） | 取壁纸版 | — | — | — | 无 |
 | base/ui/settings_widgets.dart | 外壳差异 | 外壳合并 | `SettingsCard`：主题实色 Container 对 `GlassCard(sigma: 10)` | 能 | 无 | 低 |
 | base/ui/tag_chip.dart | 外壳差异 | 外壳合并 | 外包 `OptimizedFrostedGlass`，组件内直读 `spCardBlurSigma` | 能 | 无 | 低 |
 | base/ui/cyber/cyber_background.dart | 外壳差异 | 外壳合并 | 底色：`CyberColors.bg` + 底部青光对透明 | 能 | 无 | 低 |

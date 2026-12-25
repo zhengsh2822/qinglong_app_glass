@@ -54,3 +54,4 @@ Blocked by: —
 - `cyber_dialog.dart` 两版都是死代码（壁纸版零导入，主题版只有 `push_setting_page.dart:201` 用了一个 `CyberInputDecoration`）；`capsule_glow_card.dart` 的 71 行全是 dart format，`selector_card.dart` 的 174 行里只有 2 行语义差异。事实表的差异行数在这几个文件上明显虚高。
 
 **留给票 09 请用户拍板或实测的 6 件事**（见结论文件第 6 节和清单第 6 节）：`spThemeStyle = 3` 的含义与强制改写是否保留；两套字色键同时存在时谁优先；edgeToEdge 和系统栏样式是否也带进主题包（要真机回归）；备份是否包含 AI 会话记录；验证覆盖安装迁移需要不带 `.exp` 后缀的同签名测试包和装过旧版的设备（由用户决定）；主题版 `main.dart:39` 的临时诊断 `QlDebugLog.releaseLogging = true` 去不去。
+- 2026-12-26 用户拍板后更新：连续曲率圆角带进主题包，`selector_card.dart` 由「取主题版」改为「取壁纸版」。壁纸模式用新的外观值、字色沿用壁纸版键名（ADR-0007）；备份不含 AI 会话；edgeToEdge 两个包都启用；iOS 两个包用同一个 Bundle ID（ADR-0006）。
