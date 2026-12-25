@@ -1,0 +1,3 @@
+# 实验区规则：shell 脚本必须保持 LF 换行
+# （CRLF 会让 sh 报「No such file or directory」假象；配合仓库本地 core.autocrlf=false）
+*.sh text eol=lf
