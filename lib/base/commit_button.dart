@@ -2,7 +2,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import '../module/in_app_purchase_page.dart';
-import '../base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 class CommitButton extends StatefulWidget {
   final GestureTapCallback onTap;
@@ -45,7 +45,7 @@ class _CommitButtonState extends State<CommitButton> {
 
 void gotoInAppPurchase(BuildContext context) {
   Navigator.of(context).push(
-    ContainerPageRoute(
+    appPageRoute(
       builder: (context) => const InAppPurchasePage(
         fromDirectly: true,
       ),

@@ -4,21 +4,27 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animator/flutter_animator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/account_page_transition.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
+import 'package:qinglong_app/base/ui/spring_sheet.dart';
+import 'package:qinglong_app/base/ui/account_page_transition.dart';
+import 'package:qinglong_app/base/ui/container_transform_route.dart';
+import 'package:qinglong_app/base/ui/wallpaper_background.dart';
+import 'package:qinglong_app/module/home/home_page.dart';
+import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/g2_text_field.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/glow_sheet.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
-import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/base/userinfo_viewmodel.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/module/in_app_purchase_page.dart';
@@ -30,12 +36,11 @@ import 'package:qinglong_app/utils/utils.dart';
 import 'package:flip_card/flip_card.dart';
 
 import '../others/change_account_page.dart';
-import '../../base/ui/container_page_route.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   final bool fromAddNewAccount;
 
-  /// 添加账号流程的目标空槽位（同步自壁纸版）。
+  /// 添加账号流程的目标空槽位。
   /// 非空时本页以该槽位的 UserInfo/Http 登录；成功后切到该槽位首页。
   final int? targetAccountIndex;
 
@@ -50,11 +55,6 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
-  /// 顶部「账号登录」标题：共享转场源（标题 → 账号切换页）
-  final GlobalKey _accountTitleKey = GlobalKey();
-  bool _loginTitleOpening = false;
-  TextStyle? _headerTitleStyle;
-
   final TextEditingController _hostController = TextEditingController();
   final TextEditingController _aliasController = TextEditingController();
   final TextEditingController _userNameController = TextEditingController();
@@ -62,6 +62,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final TextEditingController _cIdController = TextEditingController();
   final TextEditingController _cSecretController = TextEditingController();
   GlobalKey<FlipCardState> cardKey = GlobalKey<FlipCardState>();
+
+  /// 顶部“账号登录”标题：共享转场源
+  final GlobalKey _accountTitleKey = GlobalKey();
+  bool _loginTitleOpening = false;
+  TextStyle? _headerTitleStyle;
 
   bool rememberPassword = false;
 
@@ -79,11 +84,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       if (SingleAccountPageState.ofUserInfo(context).userName != null &&
           SingleAccountPageState.ofUserInfo(context).userName!.isNotEmpty) {
         if (SingleAccountPageState.ofUserInfo(context).useSecretLogined) {
-          _cIdController.text =
-              SingleAccountPageState.ofUserInfo(context).userName!;
+          _cIdController.text = SingleAccountPageState.ofUserInfo(context)
+              .userName!;
         } else {
-          _userNameController.text =
-              SingleAccountPageState.ofUserInfo(context).userName!;
+          _userNameController.text = SingleAccountPageState.ofUserInfo(context)
+              .userName!;
         }
         rememberPassword = true;
       } else {
@@ -92,22 +97,23 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       if (SingleAccountPageState.ofUserInfo(context).passWord != null &&
           SingleAccountPageState.ofUserInfo(context).passWord!.isNotEmpty) {
         if (SingleAccountPageState.ofUserInfo(context).useSecretLogined) {
-          _cSecretController.text =
-              SingleAccountPageState.ofUserInfo(context).passWord!;
+          _cSecretController.text = SingleAccountPageState.ofUserInfo(context)
+              .passWord!;
         } else {
-          _passwordController.text =
-              SingleAccountPageState.ofUserInfo(context).passWord!;
+          _passwordController.text = SingleAccountPageState.ofUserInfo(context)
+              .passWord!;
         }
       }
 
-      if (SingleAccountPageState.ofUserInfo(context).alias != null &&
-          SingleAccountPageState.ofUserInfo(context).alias!.isNotEmpty) {
-        _aliasController.text =
-            SingleAccountPageState.ofUserInfo(context).alias!;
+      if (SingleAccountPageState.ofUserInfo(context).rawAlias != null &&
+          SingleAccountPageState.ofUserInfo(context).rawAlias!.isNotEmpty) {
+        _aliasController.text = SingleAccountPageState.ofUserInfo(context)
+            .rawAlias!;
       }
     }
     // 监听输入变化以刷新登录按钮可用状态
     _hostController.addListener(_refresh);
+    _hostController.addListener(_ensureHttpPrefix);
     _userNameController.addListener(_refresh);
     _passwordController.addListener(_refresh);
     _cIdController.addListener(_refresh);
@@ -116,6 +122,27 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   void _refresh() {
     if (mounted) setState(() {});
+  }
+
+  /// 自动补全 http:// 前缀
+  void _ensureHttpPrefix() {
+    final text = _hostController.text;
+    if (text.isEmpty) return;
+    if (text.startsWith('http://') || text.startsWith('https://')) return;
+    // 用户正在输入 http:// 或 https:// 的前缀时不干预，避免打断输入
+    if ('http://'.startsWith(text) || 'https://'.startsWith(text)) return;
+    final newText = 'http://$text';
+    int baseOffset = _hostController.selection.baseOffset;
+    if (baseOffset < 0 || baseOffset > text.length) {
+      baseOffset = text.length;
+    }
+    int newOffset = baseOffset + 7;
+    if (newOffset > newText.length) newOffset = newText.length;
+    if (newOffset < 0) newOffset = 0;
+    _hostController.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(offset: newOffset),
+    );
   }
 
   GlobalKey<AnimatorWidgetState> loginKey = GlobalKey<AnimatorWidgetState>();
@@ -130,133 +157,126 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final bool isCyber = _isCyber();
     Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: isCyber ? Colors.transparent : null,
+      backgroundColor: kWallpaperEdition
+          ? Colors.transparent
+          : (isCyber ? Colors.transparent : null),
       body: KeyboardAvoidingView(
         child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value:
-            isCyber
-                ? SystemUiOverlayStyle.light
-                : (ref.watch(themeProvider).themeMode == modeDark
+          value: isCyber
+              ? SystemUiOverlayStyle.light
+              : (ref.watch(themeProvider).themeMode == modeDark
                     ? SystemUiOverlayStyle.light
                     : SystemUiOverlayStyle.dark),
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height,
-          child: SingleChildScrollView(
-            primary: true,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 25),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(height: MediaQuery.of(context).size.height / 10),
-                      // 标题
-                      _buildHeader(isCyber),
-                      SizedBox(height: MediaQuery.of(context).size.height / 18),
-                      // 表单卡片（统一高光内发光设计）
-                      CapsuleGlowCard.continuous(
-                        isCyber: isCyber,
-                        isPinned: false,
-                        glowIntensity: 0.5,
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(AppleColors.radiusCard),
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height,
+            child: SingleChildScrollView(
+              primary: true,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 25),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          height: MediaQuery.of(context).size.height / 10,
                         ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 24,
+                        // 标题
+                        _buildHeader(isCyber),
+                        SizedBox(
+                          height: MediaQuery.of(context).size.height / 18,
                         ),
-                        child: _buildFormFields(isCyber),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
+                        // 表单卡片：壁纸包用 GlassCard（模糊由 SP spCardBlurSigma 调节）；
+                        // 主题包用高光内发光设计
+                        kWallpaperEdition
+                            ? GlassCard(
+                                sigma: 10,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 24,
+                                ),
+                                child: _buildFormFields(isCyber),
+                              )
+                            : CapsuleGlowCard.continuous(
+                                isCyber: isCyber,
+                                isPinned: false,
+                                glowIntensity: 0.5,
+                                borderRadius: const BorderRadius.all(
+                                  Radius.circular(AppleColors.radiusCard),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 24,
+                                ),
+                                child: _buildFormFields(isCyber),
+                              ),
+                        const SizedBox(height: 12),
+                      ],
+                    ),
                   ),
-                ),
-                // 记住密码
-                _buildRememberPassword(isCyber),
-                const SizedBox(height: 30),
-                // 登录按钮
-                _buildLoginButton(isCyber),
-                const SizedBox(height: 16),
-                // 未登录状态也可从加密备份恢复账号与本地配置
-                _buildImportBackupEntry(),
-                const SizedBox(height: 16),
-                // 历史账号
-                _buildHistoryAccounts(),
-              ],
+                  // 记住密码
+                  _buildRememberPassword(isCyber),
+                  const SizedBox(height: 30),
+                  // 登录按钮
+                  _buildLoginButton(isCyber),
+                  const SizedBox(height: 16),
+                  // 未登录状态也可从加密备份恢复账号与本地配置
+                  _buildImportBackupEntry(isCyber),
+                  const SizedBox(height: 16),
+                  // 历史账号
+                  _buildHistoryAccounts(),
+                ],
+              ),
             ),
           ),
         ),
-      )),
+      ),
     );
     final hasLoggedInAccount = getIt<MultiAccountUserInfoViewModel>().tokenBeans
         .any((bean) => bean.token != null && bean.token!.isNotEmpty);
 
-    final Widget content =
-        isCyber ? CyberBackground(child: scaffold) : scaffold;
+    final Widget content = isCyber
+        ? CyberBackground(child: scaffold)
+        : scaffold;
 
     // 添加新账号 → 返回上一级；已有账号登录 → 返回首页；全新安装无账号 → 退出App
     if (widget.fromAddNewAccount || !hasLoggedInAccount) {
       return content;
     }
+    // 未登录槽位的初始登录页：返回 → 账号切换页（容器展开，与进入路径对称）。
+    // 原逻辑 push routeHomePage 会在未登录层渲染空首页（观感=退出登录）。
+    if (!widget.fromAddNewAccount) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) {
+            _openAccountPageFromHeader();
+          }
+        },
+        child: content,
+      );
+    }
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
-          Navigator.of(
-            context,
-          ).pushNamedAndRemoveUntil(Routes.routeHomePage, (p) => false);
+          final Size screen = MediaQuery.of(context).size;
+          Navigator.of(context).pushReplacement(
+            ContainerTransformRoute(
+              sourceRect: Rect.fromLTWH(0, 0, screen.width, screen.height),
+              background: const WallpaperBackground(cacheBlur: true),
+              pageBackground: const Color(0xFF080A0D),
+              pageBuilder: (context, animation) => const HomePage(),
+            ),
+          );
         }
       },
       child: content,
     );
-  }
-
-  /// 登录页顶部标题 → 账号切换页（共享转场，标题与空白区域统一触发）
-  void _openAccountPageFromHeader() {
-    if (_loginTitleOpening) return;
-    final RenderBox? box =
-        _accountTitleKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) {
-      Navigator.of(context).push(
-        PageRouteBuilder(
-          pageBuilder:
-              (context, animation1, animation2) => const ChangeAccountPage(),
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-        ),
-      );
-      return;
-    }
-
-    final Rect textRect = box.localToGlobal(Offset.zero) & box.size;
-    // 标题盒子本身贴文字，圆角会切到首字；向外扩 8px 并同步内边距，
-    // 保证首帧文字位置不变，同时给圆角留出空间。
-    final Rect rect = textRect.inflate(8);
-    final TextStyle? style = _headerTitleStyle;
-
-    HapticFeedback.lightImpact();
-    setState(() => _loginTitleOpening = true);
-
-    pushAccountPageFromTitle(
-      context: context,
-      sourceRect: rect,
-      sourceChild: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Text("账号登录", style: style),
-        ),
-      ),
-    ).whenComplete(() {
-      if (mounted) {
-        setState(() => _loginTitleOpening = false);
-      }
-    });
   }
 
   /// 标题
@@ -264,7 +284,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final TextStyle titleStyle = TextStyle(
       fontSize: 26,
       fontWeight: FontWeight.bold,
-      color: ref.watch(themeProvider).themeColor.titleColor(),
+      color: kWallpaperEdition
+          ? (isCyber
+                ? CyberColors.titleWhite
+                : ref.watch(themeProvider).themeColor.title2Color())
+          : ref.watch(themeProvider).themeColor.titleColor(),
+      fontFamily: 'MiSans',
     );
     _headerTitleStyle = titleStyle;
 
@@ -274,18 +299,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         if (widget.targetAccountIndex != null) return;
         if (SpUtil.getInt(spVIP, defValue: typeNormal) == typeNormal) {
           Navigator.of(context).push(
-            ContainerPageRoute(
+            appPageRoute(
               builder: (context) => const InAppPurchasePage(fromDirectly: true),
             ),
           );
           return;
-        } else {
-          if (SpUtil.getBool(spSingleInstance, defValue: false)) {
-            Navigator.pop(context);
-            return;
-          }
-          _openAccountPageFromHeader();
         }
+        if (SpUtil.getBool(spSingleInstance, defValue: false)) {
+          Navigator.pop(context);
+          return;
+        }
+        _openAccountPageFromHeader();
       },
       child: Row(
         children: [
@@ -298,10 +322,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               onPressed: () => Navigator.of(context).pop(),
               child: Icon(
                 CupertinoIcons.chevron_back,
-                color:
-                    isCyber
-                        ? CyberColors.cyan
-                        : ref.watch(themeProvider).primaryColor,
+                color: isCyber
+                    ? CyberColors.cyan
+                    : ref.watch(themeProvider).primaryColor,
                 size: 26,
               ),
             ),
@@ -328,6 +351,58 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         ],
       ),
     );
+  }
+
+  /// 登录页顶部标题 → 账号切换页（共享转场，标题与空白区域统一触发）
+  void _openAccountPageFromHeader() {
+    if (_loginTitleOpening) return;
+    final RenderBox? box =
+        _accountTitleKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) {
+      Navigator.of(context).push(
+        PageRouteBuilder(
+          pageBuilder: (context, animation1, animation2) =>
+              const ChangeAccountPage(),
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+        ),
+      );
+      return;
+    }
+
+    final Rect textRect = box.localToGlobal(Offset.zero) & box.size;
+    // 标题盒子本身贴文字，圆角会切到首字；向外扩 8px 并同步内边距，
+    // 保证首帧文字位置不变，同时给圆角留出空间。
+    final Rect rect = textRect.inflate(8);
+    final TextStyle style =
+        _headerTitleStyle ??
+        TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.bold,
+          color: kWallpaperEdition
+              ? CyberColors.titleWhite
+              : ref.read(themeProvider).themeColor.titleColor(),
+          fontFamily: 'MiSans',
+        );
+
+    HapticFeedback.lightImpact();
+    setState(() => _loginTitleOpening = true);
+
+    pushAccountPageFromTitle(
+      context: context,
+      sourceRect: rect,
+      sourceChild: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text("账号登录", style: style),
+        ),
+      ),
+    ).whenComplete(() {
+      if (mounted) {
+        setState(() => _loginTitleOpening = false);
+      }
+    });
   }
 
   /// 表单字段
@@ -378,46 +453,68 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     bool obscureText = false,
     List<TextInputFormatter>? inputFormatters,
   }) {
-    final labelStyle =
-        isCyber
-            ? const TextStyle(fontSize: 14, color: CyberColors.cyan)
-            : TextStyle(
-              fontSize: 14,
-              color: ref.watch(themeProvider).themeColor.descColor(),
-            );
+    final labelStyle = isCyber
+        ? const TextStyle(
+            fontSize: 14,
+            color: CyberColors.cyan,
+            fontFamily: 'MiSans',
+          )
+        : TextStyle(
+            fontSize: 14,
+            color: ref.watch(themeProvider).themeColor.descColor(),
+          );
     final Widget field = G2TextField(
       controller: controller,
       obscureText: obscureText,
       inputFormatters: inputFormatters,
       autofocus: false,
       onChanged: (_) => setState(() {}),
-      style: TextStyle(
-        fontSize: 16,
-        color: ref.watch(themeProvider).themeColor.titleColor(),
-      ),
+      style: kWallpaperEdition
+          ? (isCyber
+                ? TextStyle(
+                    fontSize: 14,
+                    color: CyberColors.titleWhite,
+                    fontFamily: 'MiSans',
+                  )
+                : TextStyle(
+                    fontSize: 16,
+                    color: ref.watch(themeProvider).themeColor.title2Color(),
+                  ))
+          : TextStyle(
+              fontSize: 16,
+              color: ref.watch(themeProvider).themeColor.titleColor(),
+            ),
       hintText: hint,
-      hintStyle: TextStyle(
-        fontSize: 15,
-        color: ref.watch(themeProvider).themeColor.hintColor(),
-      ),
-      fillColor:
-          isCyber
-              ? Colors.white.withValues(alpha: 0.05)
-              : (ref.watch(themeProvider).themeMode == modeWhite
-                  ? Colors.black.withValues(alpha: 0.03)
-                  : Colors.white.withValues(alpha: 0.05)),
-      borderColor:
-          isCyber
-              ? Colors.transparent
-              : ref
-                  .watch(themeProvider)
-                  .themeColor
-                  .title2Color()
-                  .withValues(alpha: 0.2),
-      focusColor:
-          isCyber
-              ? CyberColors.cyan
-              : ref.watch(themeProvider).primaryColor,
+      hintStyle: kWallpaperEdition
+          ? (isCyber
+                ? TextStyle(
+                    fontSize: 14,
+                    color: Colors.white.withValues(alpha: 0.3),
+                    fontFamily: 'MiSans',
+                  )
+                : TextStyle(
+                    fontSize: 15,
+                    color: ref.watch(themeProvider).themeColor.hintColor(),
+                  ))
+          : TextStyle(
+              fontSize: 15,
+              color: ref.watch(themeProvider).themeColor.hintColor(),
+            ),
+      fillColor: isCyber
+          ? Colors.white.withValues(alpha: 0.05)
+          : (ref.watch(themeProvider).themeMode == modeWhite
+                ? Colors.black.withValues(alpha: 0.03)
+                : Colors.white.withValues(alpha: 0.05)),
+      borderColor: isCyber
+          ? Colors.transparent
+          : ref
+                .watch(themeProvider)
+                .themeColor
+                .title2Color()
+                .withValues(alpha: 0.2),
+      focusColor: isCyber
+          ? CyberColors.cyan
+          : ref.watch(themeProvider).primaryColor,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     );
     return Column(
@@ -517,57 +614,84 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           alignment: Alignment.center,
           width: MediaQuery.of(context).size.width * 0.8,
           padding: const EdgeInsets.symmetric(horizontal: 40),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors:
-                  canClick
-                      ? (isCyber
-                          ? [
-                            CyberColors.cyan,
-                            CyberColors.cyan.withValues(alpha: 0.85),
+          decoration: kWallpaperEdition
+              // 壁纸包：G2 连续曲率，统一走 primaryColor
+              ? ShapeDecoration(
+                  gradient: LinearGradient(
+                    colors: canClick
+                        ? [
+                            ref.watch(themeProvider).primaryColor,
+                            ref.watch(themeProvider).primaryColor,
                           ]
-                          : [
-                            AppleColors.accent,
-                            AppleColors.accent.withValues(alpha: 0.85),
-                          ])
-                      : (isCyber
-                          ? [
-                            CyberColors.cyan.withValues(alpha: 0.3),
-                            CyberColors.cyan.withValues(alpha: 0.2),
-                          ]
-                          : [
-                            AppleColors.accent.withValues(alpha: 0.6),
-                            AppleColors.accent.withValues(alpha: 0.6),
-                          ]),
-            ),
-            borderRadius: BorderRadius.all(
-              Radius.circular(AppleColors.radiusButton),
-            ),
-          ),
+                        : [
+                            ref
+                                .watch(themeProvider)
+                                .primaryColor
+                                .withValues(alpha: 0.6),
+                            ref
+                                .watch(themeProvider)
+                                .primaryColor
+                                .withValues(alpha: 0.6),
+                          ],
+                  ),
+                  shape: appCornerBorder(radius: AppleColors.radiusButton),
+                )
+              // 主题包：主题版圆角写法；非赛博外观主色 AppleColors.accent
+              : BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: canClick
+                        ? (isCyber
+                              ? [
+                                  CyberColors.cyan,
+                                  CyberColors.cyan.withValues(alpha: 0.85),
+                                ]
+                              : [
+                                  AppleColors.accent,
+                                  AppleColors.accent.withValues(alpha: 0.85),
+                                ])
+                        : (isCyber
+                              ? [
+                                  CyberColors.cyan.withValues(alpha: 0.3),
+                                  CyberColors.cyan.withValues(alpha: 0.2),
+                                ]
+                              : [
+                                  AppleColors.accent.withValues(alpha: 0.6),
+                                  AppleColors.accent.withValues(alpha: 0.6),
+                                ]),
+                  ),
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(AppleColors.radiusButton),
+                  ),
+                ),
           child: SizedBox(
             width: MediaQuery.of(context).size.width - 80,
             child: IgnorePointer(
               ignoring: !canClick,
               child: CupertinoButton(
                 padding: const EdgeInsets.symmetric(vertical: 5),
-                child:
-                    isLoading
-                        ? const LoadingWidget(color: Colors.white)
-                        : Text(
-                          "登录",
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.white,
-                            fontWeight:
-                                isCyber ? FontWeight.bold : FontWeight.normal,
-                          ),
+                child: isLoading
+                    ? const LoadingWidget(color: Colors.white)
+                    : Text(
+                        "登录",
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.white,
+                          fontWeight: isCyber
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                          fontFamily: 'MiSans',
                         ),
+                      ),
                 onPressed: () async {
                   // 规范化面板地址：自动补 http:// 前缀 + 裸 IPv6 自动补方括号
                   // 如 192.168.31.109:5700 → http://192.168.31.109:5700
                   //    240e:1a2b::1:5700   → http://[240e:1a2b::1]:5700
                   final host = Utils.normalizeHost(_hostController.text);
-                  if (host.isNotEmpty && host != _hostController.text) {
+                  if (host.isEmpty) {
+                    "请输入域名".toast();
+                    return;
+                  }
+                  if (host != _hostController.text) {
                     // 回写输入框，保证历史账号/重新注册用的都是规范化后的地址
                     _hostController.text = host;
                     _hostController.selection = TextSelection.fromPosition(
@@ -597,8 +721,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   /// 未登录状态导入 App 配置备份（账号 + 本地设置）
-  Widget _buildImportBackupEntry() {
-    final Color color = ref.watch(themeProvider).themeColor.descColor();
+  Widget _buildImportBackupEntry(bool isCyber) {
+    final Color color = kWallpaperEdition
+        ? (isCyber ? CyberColors.descColor : const Color(0xff555555))
+        : ref.watch(themeProvider).themeColor.descColor();
     return SafeArea(
       top: false,
       child: SizedBox(
@@ -623,7 +749,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   const SizedBox(width: 5),
                   Text(
                     "从备份恢复 App 配置",
-                    style: TextStyle(color: color, fontSize: 14),
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 14,
+                      fontFamily: 'MiSans',
+                    ),
                   ),
                 ],
               ),
@@ -660,8 +790,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 Text(
                   "历史账号",
                   style: TextStyle(
-                    color: ref.read(themeProvider).themeColor.descColor(),
+                    color: kWallpaperEdition
+                        ? (isCyber
+                              ? CyberColors.descColor
+                              : const Color(0xff555555))
+                        : ref.read(themeProvider).themeColor.descColor(),
                     fontSize: 14,
+                    fontFamily: 'MiSans',
                   ),
                 ),
               ],
@@ -672,7 +807,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  /// 历史账号底部弹窗（卡片圆角统一 18px）
+  /// 历史账号底部弹窗（统一弹簧弹层 + 高光卡片）
   void _showHistoryAccountsSheet(bool isCyber) {
     showSpringSheet(
       context: context,
@@ -701,16 +836,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         style: TextStyle(
                           fontSize: 16,
                           // 弹窗卡片标题跟随全局字体粗细
-                          fontWeight: FontWeight(
-                            ref.read(textWeightProvider),
-                          ),
-                          color:
-                              isCyber
-                                  ? CyberColors.cyan
-                                  : ref
-                                      .read(themeProvider)
-                                      .themeColor
-                                      .titleColor(),
+                          fontWeight: FontWeight(ref.read(textWeightProvider)),
+                          color: isCyber
+                              ? CyberColors.cyan
+                              : ref.read(themeProvider).themeColor.titleColor(),
+                          fontFamily: 'MiSans',
                         ),
                       ),
                     ),
@@ -720,11 +850,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       shrinkWrap: true,
                       padding: const EdgeInsets.only(bottom: 20),
                       itemCount: accounts.length,
-                      itemBuilder:
-                          (context, index) => _buildHistoryAccountCard(
-                            accounts[index],
-                            isCyber,
-                          ),
+                      itemBuilder: (context, index) =>
+                          _buildHistoryAccountCard(accounts[index], isCyber),
                     ),
                   ),
                 ],
@@ -736,8 +863,104 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  /// 历史账号卡片（统一高光内发光设计）
+  /// 历史账号卡片：壁纸包统一使用 GlassListItemCard（模糊由 SP spCardBlurSigma 调节）；
+  /// 主题包为统一高光内发光设计
   Widget _buildHistoryAccountCard(UserInfoBean bean, bool isCyber) {
+    final isDark = ref.read(themeProvider).themeMode == modeDark;
+    // 取色：壁纸分支用壁纸版原来的表达式（其中的非赛博分支在壁纸包里是死代码）；
+    // 主题分支保持主题版写法，不引入写死的 CyberColors
+    final Color hostColor = kWallpaperEdition
+        ? (isCyber
+              ? CyberColors.titleWhite
+              : ref.read(themeProvider).themeColor.titleColor())
+        : ref.read(themeProvider).themeColor.titleColor();
+    final Color descColor = kWallpaperEdition
+        ? (isCyber
+              ? CyberColors.descColor
+              : ref.read(themeProvider).themeColor.descColor())
+        : ref.read(themeProvider).themeColor.descColor();
+    final Color iconColor = kWallpaperEdition
+        ? (isCyber
+              ? CyberColors.descColor
+              : (isDark ? Colors.white54 : Colors.black45))
+        : ref.read(themeProvider).themeColor.descColor();
+    void onTap() {
+      Navigator.of(context).pop();
+      selected(bean);
+    }
+
+    final Widget row = Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 服务器名（长按修改名称）
+              GestureDetector(
+                onLongPress: () => _editAlias(bean),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        bean.host ?? "",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'MiSans',
+                          color: hostColor,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(CupertinoIcons.pencil, size: 12, color: iconColor),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                (bean.alias == null || bean.alias!.isEmpty)
+                    ? (bean.userName ?? "")
+                    : bean.alias!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: descColor, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            getIt<MultiAccountUserInfoViewModel>().removeHistoryAccount(
+              bean.host,
+            );
+            Navigator.of(context).pop();
+            setState(() {});
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Icon(
+              CupertinoIcons.clear_thick,
+              size: 18,
+              color: iconColor,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    if (kWallpaperEdition) {
+      return GlassListItemCard(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        onTap: onTap,
+        child: row,
+      );
+    }
     return CapsuleGlowCard.continuous(
       isCyber: isCyber,
       isPinned: false,
@@ -749,89 +972,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () {
-              Navigator.of(context).pop();
-              selected(bean);
-            },
+            onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // 服务器名（长按修改名称）
-                        GestureDetector(
-                          onLongPress: () => _editAlias(bean),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  bean.host ?? "",
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color:
-                                        ref
-                                            .read(themeProvider)
-                                            .themeColor
-                                            .titleColor(),
-                                    fontSize: 15,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Icon(
-                                CupertinoIcons.pencil,
-                                size: 12,
-                                color:
-                                    ref
-                                        .read(themeProvider)
-                                        .themeColor
-                                        .descColor(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          (bean.alias == null || bean.alias!.isEmpty)
-                              ? (bean.userName ?? "")
-                              : bean.alias!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color:
-                                ref.read(themeProvider).themeColor.descColor(),
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      getIt<MultiAccountUserInfoViewModel>()
-                          .removeHistoryAccount(bean.host);
-                      Navigator.of(context).pop();
-                      setState(() {});
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        CupertinoIcons.clear_thick,
-                        size: 18,
-                        color: ref.read(themeProvider).themeColor.descColor(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              child: row,
             ),
           ),
         ),
@@ -851,15 +995,23 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       if (newAlias == null) return;
       final trimmed = newAlias.trim();
       if (trimmed == (bean.alias ?? '')) return;
-      final alias = trimmed.isEmpty ? null : trimmed;
-      // 更新内存中的 bean 并持久化到 historyAccounts（保持最近使用顺序）
-      bean.alias = alias;
+      // 更新历史账号
+      bean.alias = trimmed.isEmpty ? null : trimmed;
       getIt<MultiAccountUserInfoViewModel>().save2HistoryAccount(bean);
-      // 同步持久化到 tokenBeans，确保重启后不丢失
-      getIt<MultiAccountUserInfoViewModel>().updateAliasForHost(
-        bean.host,
-        alias,
-      );
+      // 同步更新 tokenBean 的别名
+      final tokenBeans = getIt<MultiAccountUserInfoViewModel>().tokenBeans;
+      for (int i = 0; i < tokenBeans.length; i++) {
+        if (tokenBeans[i].host == bean.host) {
+          getIt<MultiAccountUserInfoViewModel>().updateToken(
+            i,
+            tokenBeans[i].host,
+            tokenBeans[i].token,
+            tokenBeans[i].useSecretLogined,
+            trimmed.isEmpty ? null : trimmed,
+          );
+          break;
+        }
+      }
       "名称已更新".toast();
       setState(() {});
     });
@@ -868,6 +1020,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   void dispose() {
     _hostController.removeListener(_refresh);
+    _hostController.removeListener(_ensureHttpPrefix);
     _userNameController.removeListener(_refresh);
     _passwordController.removeListener(_refresh);
     _cIdController.removeListener(_refresh);
@@ -924,27 +1077,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     setState(() {});
   }
 
-  /// 添加账号成功：把目标空槽位切到首页并设为当前账号。
-  ///
-  /// 当前添加页与账号切换页都位于旧槽位导航栈，切换后旧槽位被 IndexedStack
-  /// 隐藏，再清理其路由栈；用户看到的是新账号首页。
-  void _finishAddAccount(int targetIndex) {
-    final String name = targetIndex.toString();
-    if (getIt.isRegistered<GlobalKey<NavigatorState>>(instanceName: name)) {
-      getIt<GlobalKey<NavigatorState>>(
-        instanceName: name,
-      ).currentState?.pushReplacementNamed(Routes.routeHomePage);
-    }
-    context.findAncestorStateOfType<MultiAccountPageState>()?.updateIndex(
-      targetIndex,
-    );
-    Navigator.of(context).popUntil((route) => route.isFirst);
-  }
-
   void dealLoginResponse(int response) {
     if (response == LoginHelper.success) {
       if (widget.targetAccountIndex != null) {
         _finishAddAccount(widget.targetAccountIndex!);
+      } else if (kWallpaperEdition) {
+        final Size screen = MediaQuery.of(context).size;
+        Navigator.of(context).pushReplacement(
+          ContainerTransformRoute(
+            sourceRect: Rect.fromLTWH(0, 0, screen.width, screen.height),
+            background: const WallpaperBackground(cacheBlur: true),
+            pageBackground: const Color(0xFF080A0D),
+            pageBuilder: (context, animation) => const HomePage(),
+          ),
+        );
       } else {
         Navigator.of(context).pushReplacementNamed(Routes.routeHomePage);
       }
@@ -953,6 +1099,40 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     } else {
       twoFact();
     }
+  }
+
+  /// 添加账号成功：把目标空槽位切到首页并设为当前账号。
+  ///
+  /// 当前添加页与账号切换页都位于旧槽位导航栈，切换后旧槽位被 IndexedStack
+  /// 隐藏，再清理其路由栈；用户看到的是新账号首页。
+  void _finishAddAccount(int targetIndex) {
+    final String name = targetIndex.toString();
+    if (getIt.isRegistered<GlobalKey<NavigatorState>>(instanceName: name)) {
+      if (kWallpaperEdition) {
+        getIt<GlobalKey<NavigatorState>>(instanceName: name).currentState
+            ?.pushReplacement(
+              ContainerTransformRoute(
+                sourceRect: Rect.fromLTWH(
+                  0,
+                  0,
+                  MediaQuery.of(context).size.width,
+                  MediaQuery.of(context).size.height,
+                ),
+                background: const WallpaperBackground(cacheBlur: true),
+                pageBackground: const Color(0xFF080A0D),
+                pageBuilder: (context, animation) => const HomePage(),
+              ),
+            );
+      } else {
+        getIt<GlobalKey<NavigatorState>>(
+          instanceName: name,
+        ).currentState?.pushReplacementNamed(Routes.routeHomePage);
+      }
+    }
+    context.findAncestorStateOfType<MultiAccountPageState>()?.updateIndex(
+      targetIndex,
+    );
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   void loginFailed() {
@@ -980,13 +1160,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       hintText: '请输入code',
       keyboardType: TextInputType.number,
     ).then((value) async {
+      if (!mounted) return;
       if (value == null || value.isEmpty) {
         isLoading = false;
         setState(() {});
         return;
       }
       if (helper != null) {
-        if (!mounted) return;
         var response = await helper!.loginTwice(context, value);
         dealLoginResponse(response);
       } else {

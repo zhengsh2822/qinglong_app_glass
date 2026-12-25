@@ -369,17 +369,36 @@ class Http {
     bool compute = true,
     String serializationName = "data",
     bool reloginRetry = false,
+    bool rawResponse = false,
     Duration? receiveTimeout,
   }) async {
     try {
       _init();
-      var response = await _dio!.put(
-        uri,
-        data: json,
-        options: Options(receiveTimeout: receiveTimeout),
-      );
+
+      // 流式响应（Node/Linux 镜像源更新触发重装依赖）需要更长超时
+      Options? options;
+      if (rawResponse || receiveTimeout != null) {
+        options = Options(
+          receiveTimeout: receiveTimeout ?? const Duration(minutes: 5),
+        );
+      }
+
+      var response = await _dio!.put(uri, data: json, options: options);
 
       _invalidateRelatedCache(uri);
+
+      // 流式响应（octet-stream）不解析 JSON，直接根据 HTTP 状态码判断
+      if (rawResponse) {
+        if (response.statusCode == 200) {
+          return HttpResponse<T>(success: true, code: 200);
+        } else {
+          return HttpResponse<T>(
+            success: false,
+            code: response.statusCode ?? 0,
+            message: response.statusMessage ?? '请求失败',
+          );
+        }
+      }
 
       var result = decodeResponse<T>(response, serializationName, compute);
 
@@ -392,6 +411,8 @@ class Http {
           compute: compute,
           serializationName: serializationName,
           reloginRetry: true,
+          rawResponse: rawResponse,
+          receiveTimeout: receiveTimeout,
         );
       }
       if (result.authFailed && reloginRetry) {
@@ -400,6 +421,10 @@ class Http {
 
       return result;
     } on DioException catch (e) {
+      // 流式响应超时：服务器已接收请求并开始处理，设置已保存
+      if (rawResponse && e.type == DioExceptionType.receiveTimeout) {
+        return HttpResponse<T>(success: true, code: 200);
+      }
       final result = exceptionHandler<T>(e, uri);
       if (result.needRelogin && !reloginRetry) {
         await _handleTokenExpired();
@@ -409,6 +434,8 @@ class Http {
           compute: compute,
           serializationName: serializationName,
           reloginRetry: true,
+          rawResponse: rawResponse,
+          receiveTimeout: receiveTimeout,
         );
       }
       if (result.authFailed && reloginRetry) {
@@ -843,8 +870,10 @@ class Http {
   }
 
   /// 复位登录页跳转标志，允许下次再次触发跳转
+  /// 同时清空待处理弹窗标记
   void resetExitLoginFlag() {
     pushedLoginPage = false;
+    pendingExitLogin = false;
   }
 
   // ============ 静默重新登录（token 过期自动刷新） ============
@@ -1286,6 +1315,7 @@ class Http {
             success: false,
             code: data["code"],
             message: message,
+            extra: Map<String, dynamic>.from(data),
           );
         }
       } catch (e) {

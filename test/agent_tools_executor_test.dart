@@ -535,6 +535,7 @@ class _FakePanel extends Http {
     String serializationName = "data",
     bool reloginRetry = false,
     Duration? receiveTimeout,
+    bool rawResponse = false,
   }) =>
       _respond<T>('PUT', uri, null, json, serializationName);
 

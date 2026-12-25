@@ -5,13 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/elastic_reorder_list.dart';
 import 'package:qinglong_app/base/ui/spring_scroll_view.dart';
+import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/userinfo_viewmodel.dart';
-import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 
 import '../../base/commit_button.dart';
 import '../../main.dart';
@@ -35,7 +37,7 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
       list.addAll(
         (jsonDecode(json) as List).map((e) => TokenBean.fromJson(e)).toList(),
       );
-    } catch (_) {}
+    } catch (e) { /* ignore: failure is non-critical */ }
 
     super.initState();
     FocusManager.instance.primaryFocus?.unfocus();
@@ -45,7 +47,10 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
   Widget build(BuildContext context) {
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
     final Widget scaffold = Scaffold(
-      backgroundColor: isCyber ? Colors.transparent : null,
+      // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
+      backgroundColor: kWallpaperEdition
+          ? Colors.transparent
+          : (isCyber ? Colors.transparent : null),
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
         title: "账号排序",
@@ -65,39 +70,48 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
           ),
         ],
       ),
+      // 弹性重排列表：长按 320ms 抓取（抓取放大 + 邻卡弹性让位 + 落位回弹）
       body: SpringScrollView(
         padding: const EdgeInsets.only(top: 10),
         child: ElasticReorderList<TokenBean>(
           items: list,
-          // 拖拽组件要求每一项 key 唯一：多个账号登录同一 host 或存在未登录
-          // 账号时 host 可能重复，用 ValueKey(e.host) 会重复 → 卡片错乱。
-          // 改用 ObjectKey(e) 以对象引用唯一性为 key（重排时引用不变，key 稳定）。
-          itemKey: (TokenBean e) => ObjectKey(e),
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          autoScroll: false,
-          itemBuilder: (BuildContext context, TokenBean e, int index) {
-            return CapsuleGlowCard.continuous(
-              isCyber: isCyber,
-              isPinned: false,
+        // key 唯一性：多个账号登录同一 host 或存在未登录账号时 host 可能
+        // 重复，ValueKey(e.host) 会撞 key → 用 ObjectKey(e)（对象引用唯一，
+        // 重排时引用不变，key 稳定）
+        itemKey: (TokenBean e) => ObjectKey(e),
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        autoScroll: false,
+        itemBuilder: (context, e, index) {
+          // 列表卡：壁纸包 GlassListItemCard；主题版 CapsuleGlowCard + Material
+          if (kWallpaperEdition) {
+            return GlassListItemCard(
               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(18),
-                child: buildCell(e),
-              ),
+              sigma: 10,
+              child: buildCell(e),
             );
-          },
-          onReorder: (int oldIndex, int newIndex) {
-            setState(() {
-              //交换数据
-              if (newIndex > oldIndex) {
-                newIndex -= 1;
-              }
-              final TokenBean item = list.removeAt(oldIndex);
-              list.insert(newIndex, item);
-            });
-          },
+          }
+          return CapsuleGlowCard.continuous(
+            isCyber: isCyber,
+            isPinned: false,
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
+              child: buildCell(e),
+            ),
+          );
+        },
+        onReorder: (int oldIndex, int newIndex) {
+          setState(() {
+            //交换数据
+            if (newIndex > oldIndex) {
+              newIndex -= 1;
+            }
+            final TokenBean item = list.removeAt(oldIndex);
+            list.insert(newIndex, item);
+          });
+        },
         ),
       ),
     );

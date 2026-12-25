@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/module/subscribe/add_subscribe_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
@@ -45,7 +47,10 @@ class _UpdateMaxAccountPageState extends ConsumerState<UpdateMaxAccountPage> {
         FocusManager.instance.primaryFocus?.unfocus();
       },
       child: Scaffold(
-        backgroundColor: isCyber ? Colors.transparent : null,
+        // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
+        backgroundColor: kWallpaperEdition
+            ? Colors.transparent
+            : (isCyber ? Colors.transparent : null),
         resizeToAvoidBottomInset: false,
         appBar: QlAppBar(
           canBack: true,
@@ -65,19 +70,33 @@ class _UpdateMaxAccountPageState extends ConsumerState<UpdateMaxAccountPage> {
             children: [
               TitleWidget("设置最大个数:当前($count个)"),
               const SizedBox(height: 15),
-              TextField(
-                contextMenuBuilder: copyableEditableTextMenu,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp("[0-9]")),
-                ],
-                controller: controller,
-                keyboardType: const TextInputType.numberWithOptions(
-                  signed: true,
-                  decimal: true,
+              // 输入框：壁纸包 GlassTextField；主题版 TextField（带可复制菜单）
+              if (kWallpaperEdition)
+                GlassTextField(
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp("[0-9]")),
+                  ],
+                  controller: controller,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    signed: true,
+                    decimal: true,
+                  ),
+                  hintText: "请输入你想要的个数",
+                )
+              else
+                TextField(
+                  contextMenuBuilder: copyableEditableTextMenu,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp("[0-9]")),
+                  ],
+                  controller: controller,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    signed: true,
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(hintText: "请输入你想要的个数"),
+                  autofocus: false,
                 ),
-                decoration: const InputDecoration(hintText: "请输入你想要的个数"),
-                autofocus: false,
-              ),
               const SizedBox(height: 10),
               const Text(
                 "温馨提示:按需设置，如果你的手机性能有限，建议在系统设置中开启单实例模式",

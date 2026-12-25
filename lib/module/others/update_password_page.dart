@@ -6,10 +6,12 @@ import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/button.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
@@ -52,8 +54,53 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
   @override
   Widget build(BuildContext context) {
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    // 表单内容（两个包共用；卡片外壳按版本分流：壁纸包 GlassCard，主题包 OtherPageCard）
+    final Widget formColumn = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.start,
+      children: [
+        const SizedBox(height: 15),
+        const TitleWidget("用户名", required: true),
+        const SizedBox(height: 10),
+        TextField(
+          contextMenuBuilder: copyableEditableTextMenu,
+          focusNode: focusNode,
+          controller: _nameController,
+          decoration: const InputDecoration(hintText: "请输入用户名"),
+          autofocus: false,
+        ),
+        const SizedBox(height: 15),
+        const TitleWidget("新密码", required: true),
+        const SizedBox(height: 10),
+        TextField(
+          contextMenuBuilder: copyableEditableTextMenu,
+          obscureText: true,
+          controller: _passwordController,
+          maxLines: 1,
+          decoration: const InputDecoration(hintText: "请输入新密码"),
+          autofocus: false,
+        ),
+        const SizedBox(height: 15),
+        const TitleWidget("再次输入新密码", required: true),
+        const SizedBox(height: 10),
+        TextField(
+          contextMenuBuilder: copyableEditableTextMenu,
+          obscureText: true,
+          maxLines: 1,
+          controller: _passwordAgainController,
+          decoration: const InputDecoration(hintText: "再次输入新密码"),
+          autofocus: false,
+        ),
+        const SizedBox(height: 15),
+      ],
+    );
+
     final Widget scaffold = Scaffold(
-      backgroundColor: isCyber ? Colors.transparent : null,
+      // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
+      backgroundColor: kWallpaperEdition
+          ? Colors.transparent
+          : (isCyber ? Colors.transparent : null),
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
         canBack: true,
@@ -66,64 +113,84 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         ],
         title: "修改用户名密码",
       ),
-      // 统一卡片样式：表单与两步验证各一张 OtherPageCard（与依赖设置等页面一致）
+      // 拖动列表收起键盘 + 底部安全区留白：主题版的修复（4fc6771），
+      // 清单第 6 节第 8 条已定两个包都要有
       body: KeyboardAvoidingView(
         child: ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.only(
-            top: AppleColors.spaceMd,
+            top: kWallpaperEdition ? 0 : AppleColors.spaceMd,
             bottom: MediaQuery.of(context).viewPadding.bottom + 30,
           ),
           children: [
-            OtherPageCard.continuous(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 15),
-                  const TitleWidget("用户名", required: true),
-                  const SizedBox(height: 10),
-                  TextField(
-                    contextMenuBuilder: copyableEditableTextMenu,
-                    focusNode: focusNode,
-                    controller: _nameController,
-                    decoration: const InputDecoration(hintText: "请输入用户名"),
-                    autofocus: false,
-                  ),
-                  const SizedBox(height: 15),
-                  const TitleWidget("新密码", required: true),
-                  const SizedBox(height: 10),
-                  TextField(
-                    contextMenuBuilder: copyableEditableTextMenu,
-                    obscureText: true,
-                    controller: _passwordController,
-                    maxLines: 1,
-                    decoration: const InputDecoration(hintText: "请输入新密码"),
-                    autofocus: false,
-                  ),
-                  const SizedBox(height: 15),
-                  const TitleWidget("再次输入新密码", required: true),
-                  const SizedBox(height: 10),
-                  TextField(
-                    contextMenuBuilder: copyableEditableTextMenu,
-                    obscureText: true,
-                    maxLines: 1,
-                    controller: _passwordAgainController,
-                    decoration: const InputDecoration(hintText: "再次输入新密码"),
-                    autofocus: false,
-                  ),
-                  const SizedBox(height: 15),
-                ],
+            if (kWallpaperEdition)
+              GlassCard(
+                margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: formColumn,
+                ),
+              )
+            else
+              OtherPageCard.continuous(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: formColumn,
               ),
-            ),
-            const SizedBox(height: AppleColors.spaceMd),
+            if (!kWallpaperEdition) const SizedBox(height: AppleColors.spaceMd),
             _buildTwoFactorCard(),
           ],
         ),
       ),
+
     );
     return isCyber ? CyberBackground(child: scaffold) : scaffold;
+  }
+
+  void submit() async {
+    if (_nameController.text.isEmpty) {
+      "用户名不能为空".toast();
+      return;
+    }
+    if (_passwordController.text.isEmpty ||
+        _passwordAgainController.text.isEmpty) {
+      "密码不能为空".toast();
+      return;
+    }
+
+    if (_passwordAgainController.text != _passwordController.text) {
+      "两次输入的密码不一致".toast();
+      return;
+    }
+
+    commitReal();
+  }
+
+  void commitReal() async {
+    String name = _nameController.text;
+    String password = _passwordController.text;
+    HttpResponse<NullResponse> response = await SingleAccountPageState.ofApi(
+      context,
+    ).updatePassword(name, password);
+    if (!mounted) return;
+
+    if (response.success) {
+      "更新成功".toast();
+
+      if (!SingleAccountPageState.ofUserInfo(context).useSecretLogined) {
+        SingleAccountPageState.ofUserInfo(context).updateUserName(
+          SingleAccountPageState.ofUserInfo(context).host ?? "",
+          name,
+          password,
+          false,
+          // 使用 rawAlias 避免把 host 当作 alias 保存到历史账号
+          SingleAccountPageState.ofUserInfo(context).rawAlias,
+        );
+      }
+      Navigator.of(context)
+          .pushNamedAndRemoveUntil(Routes.routeLogin, (route) => false);
+    } else {
+      response.message?.toast();
+    }
   }
 
   /// 读取面板两步验证状态（GET /api/user）
@@ -203,40 +270,42 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
     final theme = ref.watch(themeProvider);
     final Color descColor = theme.themeColor.descColor();
     final bool? activated = _twoFactorActivated;
-    final String statusText =
-        _loadingTwoFactor
-            ? "读取中…"
-            : activated == null
-            ? "无法读取状态"
-            : (activated ? "已启用" : "未启用");
+    final String statusText = _loadingTwoFactor
+        ? "读取中…"
+        : activated == null
+        ? "无法读取状态"
+        : (activated ? "已启用" : "未启用");
 
-    return OtherPageCard.continuous(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(child: TitleWidget("两步验证")),
-              Text(
-                statusText,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: activated == true ? theme.primaryColor : descColor,
-                ),
+    // 两步验证卡片：内容两个包共用，外壳按版本分流
+    // （壁纸包 GlassCard(margin) + Padding，上下各 15 留白；主题包 OtherPageCard）
+    final Widget content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (kWallpaperEdition) const SizedBox(height: 15),
+        Row(
+          children: [
+            const Expanded(child: TitleWidget("两步验证")),
+            Text(
+              statusText,
+              style: TextStyle(
+                fontSize: 13,
+                color: activated == true ? theme.primaryColor : descColor,
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            "启用后，登录面板时需要输入验证器 App 生成的 6 位验证码。",
-            style: TextStyle(fontSize: 12, color: descColor, height: 1.5),
-          ),
-          const SizedBox(height: 12),
-          // 按钮常驻（加载中显示“读取中…”置灰），保证卡片高度稳定，
-          // 不会出现状态读完后按钮才出现、卡片突然变高的跳变。
-          ButtonWidget(
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          "启用后，登录面板时需要输入验证器 App 生成的 6 位验证码。",
+          style: TextStyle(fontSize: 12, color: descColor, height: 1.5),
+        ),
+        const SizedBox(height: 12),
+        // 按钮常驻（加载中显示“读取中…”置灰），保证卡片高度稳定，
+        // 不会出现状态读完后按钮才出现、卡片突然变高的跳变。
+        SizedBox(
+          width: kWallpaperEdition ? double.infinity : null,
+          child: ButtonWidget(
             title:
                 _loadingTwoFactor
                     ? "读取中…"
@@ -245,56 +314,25 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
             enabled: !_loadingTwoFactor && activated != null,
             onTap: activated == true ? _disableTwoFactor : _enableTwoFactor,
           ),
-        ],
-      ),
+        ),
+        if (kWallpaperEdition) const SizedBox(height: 15),
+      ],
     );
-  }
 
-  void submit() async {
-    if (_nameController.text.isEmpty) {
-      "用户名不能为空".toast();
-      return;
-    }
-    if (_passwordController.text.isEmpty ||
-        _passwordAgainController.text.isEmpty) {
-      "密码不能为空".toast();
-      return;
+    if (kWallpaperEdition) {
+      return GlassCard(
+        margin: const EdgeInsets.fromLTRB(15, 0, 15, 15),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15),
+          child: content,
+        ),
+      );
     }
 
-    if (_passwordAgainController.text != _passwordController.text) {
-      "两次输入的密码不一致".toast();
-      return;
-    }
-
-    commitReal();
-  }
-
-  void commitReal() async {
-    String name = _nameController.text;
-    String password = _passwordController.text;
-    HttpResponse<NullResponse> response = await SingleAccountPageState.ofApi(
-      context,
-    ).updatePassword(name, password);
-
-    if (!mounted) return;
-    if (response.success) {
-      "更新成功".toast();
-
-      if (!SingleAccountPageState.ofUserInfo(context).useSecretLogined) {
-        SingleAccountPageState.ofUserInfo(context).updateUserName(
-          SingleAccountPageState.ofUserInfo(context).host ?? "",
-          name,
-          password,
-          false,
-          SingleAccountPageState.ofUserInfo(context).alias,
-        );
-      }
-      Navigator.of(
-        context,
-      ).pushNamedAndRemoveUntil(Routes.routeLogin, (route) => false);
-    } else {
-      response.message?.toast();
-    }
+    return OtherPageCard.continuous(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: content,
+    );
   }
 
   @override
@@ -308,6 +346,7 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
 
   @override
   void onLazyLoad() {
+    // 只保留焦点（转场结束后再弹键盘）；两步验证状态已在 initState 首帧读取
     focusNode.requestFocus();
   }
 }

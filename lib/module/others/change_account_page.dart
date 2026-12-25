@@ -4,26 +4,34 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/confirm_dialog.dart';
+import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_slidable.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
 import 'package:qinglong_app/base/ui/card_transition_source.dart';
-import 'package:qinglong_app/module/login/login_page.dart';
+import 'package:qinglong_app/base/ui/confirm_dialog.dart';
+import 'package:qinglong_app/base/ui/container_transform_route.dart';
+import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
+import 'package:qinglong_app/base/ui/cyber/cyber_slidable.dart';
+import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
+import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
+import 'package:qinglong_app/base/ui/shared_page_entrance.dart';
+import 'package:qinglong_app/base/ui/wallpaper_background.dart';
 import 'package:qinglong_app/base/userinfo_viewmodel.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 
 import '../../main.dart';
+import '../login/login_page.dart';
 
 class ChangeAccountPage extends ConsumerStatefulWidget {
-  /// 共享容器转场的路由动画（标题点击进入时传入）；
-  /// 普通入口（空）保持原样，不做分段入场。
+  /// 共享容器转场传入的动画（主题版：标题点击进入时传入）；
+  /// 为 null 时保持原行为、不做分段入场（壁纸包：零时长整页打开）。
+  /// 非空时页面不再自绘 CyberBackground，背景由转场容器提供。
   final Animation<double>? animation;
 
   const ChangeAccountPage({super.key, this.animation});
@@ -33,6 +41,10 @@ class ChangeAccountPage extends ConsumerStatefulWidget {
 }
 
 class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
+  /// 添加账号卡片（共享转场源）
+  final GlobalKey _addAccountKey = GlobalKey();
+  bool _addAccountOpening = false;
+
   @override
   void initState() {
     super.initState();
@@ -75,11 +87,8 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
     final bool isCyber = _isCyber;
     final Animation<double>? entrance = widget.animation;
 
-    // 共享容器转场时按区间做透明度 + 轻微位移的错峰入场（同步壁纸版配方，
-    // 2026-11-06）：关闭按钮 → 提示文案 → 账号卡片逐个滑入（每张 +5% 延迟），
-    // 即用户所说的「甩尾」效果。当年主题版因旧实现出现「文案/图标重复错位
-    // 重叠」而整体移除，现按壁纸版现行实现（整块包裹、区间互不重叠）恢复。
-    // 普通入口（animation 为空）保持原样，不额外包裹。
+    /// 共享转场时按区间做透明度 + 轻微位移的错峰入场；
+    /// 普通入口（animation 为空）保持原样，不额外包裹。
     Widget stagger(
       Widget child, {
       required double start,
@@ -96,150 +105,134 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
       );
     }
 
-    // 共享容器转场自带整页底色，不能再叠 CyberBackground/主题底色；
-    // 其它入口（animation 为空）保持原背景。
     final Widget scaffold = Scaffold(
-      backgroundColor:
-          entrance != null
-              ? Colors.transparent
-              : (isCyber ? CyberColors.bg : null),
+      // 壁纸包：页面底色恒透明（背景由 WallpaperBackground 提供）；
+      // 主题版：共享容器转场自带整页底色时透明，否则赛博底色 / 主题默认底色
+      backgroundColor: kWallpaperEdition
+          ? Colors.transparent
+          : entrance != null
+          ? Colors.transparent
+          : (isCyber ? CyberColors.bg : null),
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value:
             (ref.watch(themeProvider).themeMode == modeDark || isCyber)
                 ? SystemUiOverlayStyle.light
                 : SystemUiOverlayStyle.dark,
-        child: _buildBody(
-          context,
-          usedSlots,
-          freeSlot,
-          itemCount,
-          isCyber,
-          stagger,
+        child: SingleChildScrollView(
+          child: SizedBox(
+            width: MediaQuery.of(context).size.width,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: stagger(
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.of(context).pop();
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 30,
+                          vertical: kToolbarHeight,
+                        ),
+                        child: Icon(
+                          CupertinoIcons.clear_thick,
+                          size: 24,
+                          color: isCyber ? CyberColors.cyan : null,
+                        ),
+                      ),
+                    ),
+                    start: 0.40,
+                    end: 0.68,
+                    offsetY: 8,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                stagger(
+                  Text(
+                    "轻触账号以切换身份使用",
+                    style: TextStyle(
+                      color:
+                          isCyber
+                              ? Colors.blueGrey
+                              : ref.watch(themeProvider).themeColor.descColor(),
+                      fontSize: 13,
+                    ),
+                  ),
+                  start: 0.45,
+                  end: 0.73,
+                  offsetY: 10,
+                ),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 0),
+                  child: ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 30),
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemBuilder: (context, index) {
+                      Widget item;
+                      if (index >= usedSlots.length) {
+                        item = addAccount(context, freeSlot!);
+                      } else {
+                        final int slot = usedSlots[index];
+                        final userInfo = getIt<UserInfoViewModel>(
+                          instanceName: slot.toString(),
+                        );
+                        item = GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            // 切层时 IndexedStack 首次光栅化新账号层是长帧
+                            // （透明页面+壁纸+毛玻璃全量），若在收回动画期间
+                            // 切层会挤占收回动画（卡成闪切）。顺序改为：
+                            // 先收回（动画期间保持旧账号层，全程流畅），
+                            // 收回完成后再切层——长帧只在"我的"页静止时
+                            // 发生一次，观感从"收回动画卡死"变为"页面轻微
+                            // 内容跳变"。
+                            final navState =
+                                context
+                                    .findAncestorStateOfType<
+                                      MultiAccountPageState
+                                    >();
+                            // pop 是 void，收回动画 480ms——动画完成后切层
+                            Navigator.of(context).pop();
+                            Future.delayed(
+                              const Duration(milliseconds: 480),
+                              () {
+                                if (navState != null && navState.mounted) {
+                                  navState.updateIndex(slot);
+                                }
+                              },
+                            );
+                          },
+                          child: _buildAccountCard(userInfo, slot, isCyber),
+                        );
+                      }
+                      return stagger(
+                        item,
+                        start: 0.50 + index * 0.05,
+                        end: 0.78 + index * 0.05,
+                        offsetY: 16,
+                      );
+                    },
+                    separatorBuilder: (_, __) => const SizedBox(height: 4),
+                    itemCount: itemCount,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
+    // 共享容器转场自带整页底色，不能再叠加 CyberBackground；
+    // 其它入口（animation 为空）保持原赛博背景。
     if (isCyber && entrance == null) {
       return CyberBackground(child: scaffold);
     }
     return scaffold;
-  }
-
-  Widget _buildBody(
-    BuildContext context,
-    List<int> usedSlots,
-    int? freeSlot,
-    int itemCount,
-    bool isCyber,
-    Widget Function(Widget child, {required double start, required double end, double offsetY})
-    stagger,
-  ) {
-    return SingleChildScrollView(
-      child: SizedBox(
-        width: MediaQuery.of(context).size.width,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Align(
-              alignment: Alignment.topLeft,
-              child: stagger(
-                GestureDetector(
-                  onTap: () {
-                    Navigator.of(context).pop();
-                  },
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 30,
-                      vertical: kToolbarHeight,
-                    ),
-                    child: Icon(
-                      CupertinoIcons.clear_thick,
-                      size: 24,
-                      color: isCyber ? CyberColors.cyan : null,
-                    ),
-                  ),
-                ),
-                start: 0.40,
-                end: 0.68,
-                offsetY: 8,
-              ),
-            ),
-            const SizedBox(height: 10),
-            stagger(
-              Text(
-                "轻触账号以切换身份使用",
-                style: TextStyle(
-                  color:
-                      isCyber
-                          ? Colors.blueGrey
-                          : ref.watch(themeProvider).themeColor.descColor(),
-                  fontSize: 13,
-                ),
-              ),
-              start: 0.45,
-              end: 0.73,
-              offsetY: 10,
-            ),
-            const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 0),
-              child: ListView.separated(
-                padding: const EdgeInsets.only(bottom: 30),
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemBuilder: (context, index) {
-                  Widget item;
-                  if (index >= usedSlots.length) {
-                    item = addAccount(context, freeSlot!);
-                  } else {
-                    final int slot = usedSlots[index];
-                    final userInfo = getIt<UserInfoViewModel>(
-                      instanceName: slot.toString(),
-                    );
-                    item = GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        // 切层时 IndexedStack 首次光栅化新账号层是长帧
-                        // （透明页面+毛玻璃全量），若在收回动画期间切层会
-                        // 挤占收回动画（卡成闪切）。顺序改为：先收回
-                        // （动画期间保持旧账号层，全程流畅），收回完成
-                        // 后再切层——长帧只在"我的"页静止时发生一次
-                        // （同步壁纸版优化，2026-11-06）。
-                        final navState =
-                            context
-                                .findAncestorStateOfType<
-                                  MultiAccountPageState
-                                >();
-                        // pop 是 void，收回动画 480ms——动画完成后切层
-                        Navigator.of(context).pop();
-                        Future.delayed(
-                          const Duration(milliseconds: 480),
-                          () {
-                            if (navState != null && navState.mounted) {
-                              navState.updateIndex(slot);
-                            }
-                          },
-                        );
-                      },
-                      child: _buildAccountCard(userInfo, slot, isCyber),
-                    );
-                  }
-                  // 账号卡片逐个滑入：每张延后 5% 进度，即「甩尾」拖尾感
-                  return stagger(
-                    item,
-                    start: 0.50 + index * 0.05,
-                    end: 0.78 + index * 0.05,
-                    offsetY: 16,
-                  );
-                },
-                separatorBuilder: (_, __) => const SizedBox(height: 4),
-                itemCount: itemCount,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   /// 构建账号卡片（赛博/非赛博统一布局，仅颜色不同）
@@ -252,6 +245,32 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
 
     if (userInfo.host == null || userInfo.host!.isEmpty) {
       return child;
+    }
+
+    if (kWallpaperEdition) {
+      // 卡片内容（纯内容，毛玻璃/描边由外层静态外壳承载）
+      final Widget cardContent = Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        child: child,
+      );
+
+      return SwipeGlassCard(
+        slidableKey: ValueKey(userInfo.host),
+        isCyber: isCyber,
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        endActions: [
+          SwipeActionSpec(
+            label: '删除',
+            icon: CupertinoIcons.delete,
+            color: const Color(0xFFFF3D5C),
+            normalColor: const Color(0xffEA4D3E),
+            showNormalLabel: false,
+            onTap: () => _confirmDelete(userInfo, index),
+          ),
+        ],
+        child: cardContent,
+      );
     }
 
     // 卡片容器（复用 CapsuleGlowCard 高光内发光设计，与账号排序页统一）
@@ -357,7 +376,11 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: ref.watch(themeProvider).themeColor.titleColor(),
+                    fontFamily: kWallpaperEdition ? 'MiSans' : null,
+                    color:
+                        kWallpaperEdition
+                            ? CyberColors.titleWhite
+                            : ref.watch(themeProvider).themeColor.titleColor(),
                     fontSize: 15,
                   ),
                 ),
@@ -367,7 +390,10 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: ref.watch(themeProvider).themeColor.descColor(),
+                    color:
+                        kWallpaperEdition
+                            ? CyberColors.descColor
+                            : ref.watch(themeProvider).themeColor.descColor(),
                     fontSize: 13,
                   ),
                 ),
@@ -408,8 +434,60 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
     );
   }
 
+  /// 添加账号：从卡片共享展开到登录页（同导航器，返回时收回卡片）
+  void _openAddAccountPage(int index, Color accentColor) {
+    final RenderBox? box =
+        _addAccountKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) {
+      // 兜底：保持原行为
+      context.findAncestorStateOfType<MultiAccountPageState>()?.updateIndex(
+        index,
+      );
+      Navigator.of(context).pop();
+      return;
+    }
+
+    final Rect rect = box.localToGlobal(Offset.zero) & box.size;
+    final double sigma = SpUtil.getDouble(spCardBlurSigma, defValue: 4);
+
+    HapticFeedback.lightImpact();
+    setState(() => _addAccountOpening = true);
+
+    Navigator.of(context)
+        .push(
+          ContainerTransformRoute(
+            sourceRect: rect,
+            sourceChild: _buildAddAccountContent(accentColor),
+            background: const WallpaperBackground(cacheBlur: true),
+            sourceBlurSigma: sigma,
+            sourceHighlightOpacity: 0,
+            pageBackground: const Color(0xFF080A0D),
+            pageBuilder:
+                (context, animation) => AccountIndexScope(
+                  index: index,
+                  child: SharedPageEntrance(
+                    animation: animation,
+                    child: LoginPage(
+                      fromAddNewAccount: true,
+                      targetAccountIndex: index,
+                    ),
+                  ),
+                ),
+          ),
+        )
+        .whenComplete(() {
+          if (mounted) {
+            setState(() => _addAccountOpening = false);
+          }
+        });
+  }
+
   /// 添加账号按钮（赛博/非赛博统一布局）
   ///
+  /// 壁纸包（if (kWallpaperEdition) 内）：从卡片共享展开到登录页
+  /// （ContainerTransformRoute，见 _openAddAccountPage），展开期间隐藏源卡。
+  ///
+  /// 主题版（其后的代码）：
   /// 结构与列表页 CardTransitionSource 同款（真机验证过的模式）：
   /// 卡片壳（CapsuleGlowCard）保持可见，只隐藏/恢复**卡内内容**；
   /// _addAccountKey 压在内容盒上（不含壳的 margin）——捕获矩形与源内容
@@ -417,6 +495,71 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
   /// 左偏 16/上偏 6/宽 32，源内容整体错位、收回时与真卡瞬间同屏重叠
   /// （曾出现的「文案图标重复错位」根因）。
   Widget addAccount(BuildContext context, int index) {
+    if (kWallpaperEdition) {
+      final bool isCyber = _isCyber;
+      final accentColor =
+          isCyber ? CyberColors.cyan : ref.watch(themeProvider).primaryColor;
+      return Opacity(
+        opacity: _addAccountOpening ? 0 : 1,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _openAddAccountPage(index, accentColor),
+          child:
+              isCyber
+                  ? Container(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    child: KeyedSubtree(
+                      key: _addAccountKey,
+                      child: OptimizedFrostedGlass(
+                        sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+                        borderRadius: BorderRadius.circular(18),
+                        child: Container(
+                          decoration: ShapeDecoration(
+                            color: Colors.transparent,
+                            shape: appCornerBorder(
+                              radius: 18,
+                              side: BorderSide(color: CyberColors.cardStroke),
+                            ),
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(18),
+                            child: _buildAddAccountContent(accentColor),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                  : Container(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    child: KeyedSubtree(
+                      key: _addAccountKey,
+                      child: OptimizedFrostedGlass(
+                        sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+                        borderRadius: BorderRadius.circular(18),
+                        child: Container(
+                          decoration: ShapeDecoration(
+                            color: Colors.transparent,
+                            shape: appCornerBorder(
+                              radius: 18,
+                              side: BorderSide(color: CyberColors.cardStroke),
+                            ),
+                          ),
+                          child: _buildAddAccountContent(accentColor),
+                        ),
+                      ),
+                    ),
+                  ),
+        ),
+      );
+    }
+
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
     // 提示色统一走 primaryColor（赛博模式下返回 cyan），参与主题切换颜色过渡
     final accentColor = ref.watch(themeProvider).primaryColor;
@@ -474,10 +617,8 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
   }
 }
 
-/// 账号页错峰入场（同步壁纸版同名实现）：在路由动画的 [start, end] 区间内
-/// 做「淡入 + 轻微上移归位」，动画反向时自动倒放（内容先退场，容器再收回）。
-/// 只包裹整块内容（按钮/文案/整张卡片），避免旧实现逐元素包裹导致的
-/// 「文案/图标重复错位重叠」问题。
+/// 共享容器转场下的错峰入场：透明度 + 轻微上移。
+/// 反向播放时区间自动倒放，元素先退场，容器再收回卡片。
 class _AccountPageStagger extends StatelessWidget {
   const _AccountPageStagger({
     required this.animation,
