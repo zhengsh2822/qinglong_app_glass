@@ -236,11 +236,11 @@ void main() {
     float outerMask = 1.0 - smoothstep(-outerAa * 0.667, outerAa * 0.333,
                                        shapeData.orthoDist);
 
-    // Cheap early-out for fragments well past the AA band.
+    // Outside-shape branch for fragments well past the AA band.
+    // 本地适配：改为 if/else 单出口（避免 Flutter shader 多出口告警）。
     if (shapeData.orthoDist > outerAa) {
         frag_color = vec4(0.0);
-        return;
-    }
+    } else {
 
     vec2 magPx = applyLensMagnification(
         fragPosPx,
@@ -285,4 +285,5 @@ void main() {
     // out smoothly on Impeller (where there's no surrounding draw
     // call to provide AA).
     frag_color = borderPremul * outerMask * u_glassOpacity;
+    }
 }

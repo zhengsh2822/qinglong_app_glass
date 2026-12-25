@@ -33,6 +33,17 @@ const String spCyberSecondaryTextColor = "spCyberSecondaryTextColor";
 // 非赛博模式（主题版）自定义字体颜色
 const String spThemePrimaryTextColor = "spThemePrimaryTextColor";
 const String spThemeSecondaryTextColor = "spThemeSecondaryTextColor";
+
+// 【合并实验】以下是壁纸版独有的存储键：只有壁纸包读写，主题包不读。
+// 壁纸版升级上来的用户靠它们保留模糊设置和自定义字色（ADR-0007）；备份恢复按键名写回，两版互相认得。
+const String spPrimaryTextColor = "spPrimaryTextColor"; // 壁纸版的主字体颜色（壁纸模式沿用这个键，不改名、不迁移）
+const String spSecondaryTextColor = "spSecondaryTextColor"; // 壁纸版的次字体颜色
+
+// 模糊参数调节：背景模糊和卡片模糊单独调节
+const String spBgBlurSigma = "spBgBlurSigma"; // 背景模糊值（路由级壁纸背景），默认 6
+const String spCardBlurSigma = "spCardBlurSigma"; // 卡片模糊值（毛玻璃卡片等），默认 4
+const String spCardSolidOpacity = "spCardSolidOpacity"; // 卡片纯色不透明度（卡片模糊 = 0 时生效），默认 0.45
+const String spCardSolidColor = "spCardSolidColor"; // 卡片纯色自定义颜色（-1 = 随主题自动）
 const String spLogAutoJump2Bottom = "spLogAutoJump2Bottom";
 // 页面转场动画（bool，默认 false=容器展开：从点击卡片展开/返回收回原处）
 // true = 经典右侧滑入（CupertinoPageRoute）

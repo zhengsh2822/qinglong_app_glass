@@ -300,7 +300,7 @@ Future<bool?> showEditTaskDialog(
 
 const TextStyle _labelStyle = TextStyle(color: Colors.white70, fontSize: 12);
 
-const TextStyle _inputStyle = TextStyle(
+final TextStyle _inputStyle = TextStyle(
   color: CyberColors.titleWhite,
   fontSize: 14,
 );
@@ -345,7 +345,7 @@ Future<bool?> showCyberConfirmDialog(
                 child: Text(
                   content,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: CyberColors.titleWhite,
                     fontSize: 14,
                     height: 1.5,
@@ -411,7 +411,7 @@ Future<String?> showEditScriptDialog(
                     contextMenuBuilder: copyableEditableTextMenu,
                     controller: contentController,
                     maxLines: null,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: CyberColors.titleWhite,
                       fontSize: 13,
                       height: 1.5,
@@ -484,7 +484,7 @@ Future<String?> showCyberInputDialog(
               obscureText: obscureText,
               autofocus: true,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: CyberColors.titleWhite,
                 fontSize: 14,
               ),
@@ -556,7 +556,7 @@ Future<int?> showCyberFrequencyDialog(
                     controller: controller,
                     textAlign: TextAlign.center,
                     keyboardType: TextInputType.number,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: CyberColors.titleWhite,
                       fontSize: 15,
                     ),

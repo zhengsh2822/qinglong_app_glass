@@ -1,7 +1,13 @@
 ﻿param(
     [switch]$DebugMode,
     [switch]$NoCopy,
-    [switch]$NoInstall
+    [switch]$NoInstall,
+    # 【合并实验】版本：theme = 主题包（默认，行为与合并前的主题版一致）；
+    # wallpaper = 壁纸包（行为与合并前的壁纸版一致）。两个包共用同一套源码和同一个正式包名。
+    [ValidateSet("theme", "wallpaper")]
+    [string]$Edition = "theme",
+    # 渠道：不加 = 正式包（prod）；加 -Demo = 并装演示包（demo，包名带后缀，不承接旧数据）
+    [switch]$Demo
 )
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -20,6 +26,7 @@ if (-not $env:PUB_HOSTED_URL) { $env:PUB_HOSTED_URL = "https://pub.flutter-io.cn
 
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "  qinglong APK build script" -ForegroundColor Cyan
+Write-Host "  edition=$Edition  channel=$(if ($Demo) { 'demo' } else { 'prod' })" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 
 # 1. read version from pubspec.yaml
@@ -30,14 +37,21 @@ if ($pubspecContent -match 'version:\s*(\d+\.\d+\.\d+)\+(\d+)') {
 }
 Write-Host "version: $versionName" -ForegroundColor Yellow
 
-# 计算构建序号：只有 release 走「同版本最大序号+1」；
-# debug 用构建时间命名，不占用、也不继承 release 的序列号
+# 【合并实验】版本与渠道：产物名里主题包不带标记、壁纸包带 _Wallpaper（ADR-0006）。
+# 安卓正式包的名字和合并前完全一样（应用内更新检测靠 Release 附件的文件名找 .apk）。
+$flavor = if ($Demo) { "demo" } else { "prod" }
+$channelTag = if ($Demo) { "demo" } else { "release" }
+$editionTag = if ($Edition -eq "wallpaper") { "_Wallpaper" } else { "" }
+$productTag = "qinglong_app_glass${editionTag}_v${versionName}"
+
+# 计算构建序号：release 和 demo 各自走「同版本、同版本标识、同渠道的最大序号+1」；
+# debug 用构建时间命名，不占用、也不继承序列号
 # （本地新版检测只认 release 的 LOCAL_BUILD_NO）
 $apkOutputDir = Join-Path $projectRoot "apk_output"
 $buildNo = 1
 $debugStamp = Get-Date -Format "yyyyMMdd_HHmm"
 if (-not $DebugMode -and (Test-Path $apkOutputDir)) {
-    $existing = @(Get-ChildItem -Path $apkOutputDir -Filter "qinglong_app_glass_v${versionName}_release_*.apk" -File -ErrorAction SilentlyContinue)
+    $existing = @(Get-ChildItem -Path $apkOutputDir -Filter "${productTag}_${channelTag}_*.apk" -File -ErrorAction SilentlyContinue)
     foreach ($f in $existing) {
         if ($f.BaseName -match '_(\d+)$') {
             $n = [int]$Matches[1]
@@ -54,14 +68,22 @@ if ($DebugMode) {
 }
 
 # 2. build args
+# 【合并实验】版本开关只有一个来源：--dart-define=WALLPAPER_EDITION=true。Dart 侧读它（lib/base/edition.dart），
+# 安卓侧的包名后缀和桌面名称也是 Gradle 从同一个 define 解出来的（android/app/build.gradle.kts），不用再传别的参数。
 $buildArgs = @("build", "apk")
+if ($Edition -eq "wallpaper") {
+    $buildArgs += "--dart-define=WALLPAPER_EDITION=true"
+}
+# 有渠道（prod / demo）后必须显式指定 --flavor
+$buildArgs += "--flavor"
+$buildArgs += $flavor
 if ($DebugMode) {
     $buildArgs += "--debug"
     # 与 release 一致只出 64 位，避免 debug 包塞入 x86/armeabi 体积膨胀
     $buildArgs += "--target-platform"
     $buildArgs += "android-arm64"
     $mode = "debug"
-    $filePattern = "app-debug.apk"
+    $filePattern = "app-${flavor}-debug.apk"
 } else {
     $buildArgs += "--release"
     $buildArgs += "--no-shrink"
@@ -73,11 +95,11 @@ if ($DebugMode) {
     $buildArgs += "--dart-define=LOCAL_BUILD_TIME=$buildMs"
     $buildArgs += "--dart-define=LOCAL_BUILD_NO=$buildNo"
     $mode = "release"
-    $filePattern = "*release*.apk"
+    $filePattern = "app-${flavor}-release.apk"
 }
 
 Write-Host ""
-Write-Host "[1/4] clean + build start (mode=$mode)..." -ForegroundColor Green
+Write-Host "[1/4] clean + build start (mode=$mode, edition=$Edition, flavor=$flavor)..." -ForegroundColor Green
 Write-Host "command: $flutterExe $($buildArgs -join ' ')" -ForegroundColor DarkGray
 
 $beforeTime = Get-Date
@@ -116,7 +138,7 @@ if (-not (Test-Path $apkDir)) {
 
 $apkFiles = @(Get-ChildItem -Path $apkDir -Filter $filePattern -File | Sort-Object LastWriteTime -Descending)
 if ($apkFiles.Count -eq 0) {
-    Write-Host "[ERROR] no $mode APK found" -ForegroundColor Red
+    Write-Host "[ERROR] no $mode APK found ($filePattern)" -ForegroundColor Red
     exit 1
 }
 
@@ -137,9 +159,9 @@ if ($NoCopy) {
         New-Item -ItemType Directory -Path $apkOutputDir -Force | Out-Null
     }
     $destName = if ($DebugMode) {
-        "qinglong_app_glass_v${versionName}_debug_${debugStamp}.apk"
+        "${productTag}_debug_${debugStamp}.apk"
     } else {
-        "qinglong_app_glass_v${versionName}_release_${buildNo}.apk"
+        "${productTag}_${channelTag}_${buildNo}.apk"
     }
     $destPath = Join-Path $apkOutputDir $destName
     Copy-Item $apkFile.FullName -Destination $destPath -Force

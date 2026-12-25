@@ -83,3 +83,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# 合并实验：以下几条取自壁纸版（两版 .gitignore 取并集）
+/demos/liquid-glass-react/
+/demos/liquid_glass_card_demo/

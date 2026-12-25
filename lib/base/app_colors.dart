@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/sp_const.dart';
+import 'package:qinglong_app/utils/sp_utils.dart';
 
 class AppColors {
   static const Color danger = Color(0xffEA4D3E);
@@ -51,11 +54,32 @@ class CyberColors {
   /// 边框微光
   static const Color borderGlow = Color(0x3300F0FF);
 
-  /// 标题白色（中性白，与赛博主文字默认色一致）
-  static const Color titleWhite = Color(0xFFF0F0F0);
+  /// 卡片描边（壁纸包的毛玻璃卡片用）：50% 透明度青色，提升边缘清晰度，防止卡片在壁纸上糊成一团。
+  /// 主题包里没人读它，放着不影响。
+  static const Color cardStroke = Color(0x8000F0FF);
 
-  /// 描述文字（与赛博次文字默认色一致）
-  static const Color descColor = Color(0xFF8D8D8D);
+  /// 标题白色。
+  /// 【合并实验】壁纸包跟随壁纸版：读壁纸版的自定义字色键，未设置时用白色；主题包保持主题版的常量。
+  /// 两个包都是 getter，所以引用它的地方不能再写 const。
+  static Color get titleWhite {
+    if (kWallpaperEdition) {
+      final custom = SpUtil.getInt(spPrimaryTextColor, defValue: -1);
+      if (custom >= 0) return Color(custom);
+      return const Color(0xFFFFFFFF);
+    }
+    return const Color(0xFFF0F0F0);
+  }
+
+  /// 描述文字。
+  /// 【合并实验】壁纸包读壁纸版的次字体颜色键，未设置时用 9A9A9A；主题包保持主题版的常量。
+  static Color get descColor {
+    if (kWallpaperEdition) {
+      final custom = SpUtil.getInt(spSecondaryTextColor, defValue: -1);
+      if (custom >= 0) return Color(custom);
+      return const Color(0xFF9A9A9A);
+    }
+    return const Color(0xFF8D8D8D);
+  }
 
   /// 等宽字体族（使用系统monospace字体，无需额外依赖）
   static const String monoFont = 'monospace';
@@ -72,8 +96,8 @@ class AppleColors {
   // ===== 圆角 =====
   static const double radiusSmall = 8.0;
 
-  /// 输入框圆角（G2 连续曲率圆角矩形，非胶囊）
-  static const double radiusInput = 14.0;
+  /// 输入框圆角：主题包是 G2 连续曲率圆角矩形（14），壁纸包是壁纸版的胶囊形（24）。
+  static double get radiusInput => kWallpaperEdition ? 24.0 : 14.0;
   static const double radiusButton = 12.0;
   static const double radiusCard = 18.0;
 

@@ -464,10 +464,10 @@ void main() {
 
     // Past the AA ramp the lens and its rim are exactly transparent: a clip
     // wider than the outline skips the sample and the rim there.
+    // 本地适配：shapeMask 分支改 if/else 单出口（避免 Flutter shader 多出口告警）。
     if (shapeMask <= 0.0) {
         frag_color = vec4(0.0);
-        return;
-    }
+    } else {
 
     // ===============================
     // Distortion band setup
@@ -567,8 +567,7 @@ void main() {
         );
 
         frag_color = overlayPremul(base, borderPremul) * u_glassOpacity;
-        return;
-    }
+    } else {
 
     // ===============================
     // Distortion zone logic
@@ -615,5 +614,7 @@ void main() {
     // Output composite
     // ===============================
     frag_color = overlayPremul(base, borderPremul) * u_glassOpacity;
+    }
 #endif
+    }
 }

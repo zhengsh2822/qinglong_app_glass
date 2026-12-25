@@ -222,6 +222,12 @@ class ThemeViewModel extends ChangeNotifier {
     }
   }
 
+  /// 外部改了 SP 之后让全局主题重建（壁纸包的模糊调节页在改完模糊值后调用）。
+  /// notifyListeners 是 protected，只能在类内调用。
+  void refresh() {
+    notifyListeners();
+  }
+
   ThemeViewModel() {
     if (SpUtil.getBool(spThemeFollowSystem, defValue: false)) {
       changeThemeWithSystemStatus();
@@ -806,7 +812,7 @@ class ThemeViewModel extends ChangeNotifier {
       ),
       // 只传 primary/secondary 时其余面色会被推导成默认值（error 是偏粉的
       // #CF6679），所以把会用到的几项明确成中性色 + 赛博青
-      colorScheme: const ColorScheme.dark(
+      colorScheme: ColorScheme.dark(
         primary: CyberColors.cyan,
         onPrimary: Colors.black,
         secondary: CyberColors.cyan,

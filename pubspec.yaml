@@ -36,6 +36,9 @@ dependencies:
   get: any
   timezone: any
   pointycastle: ^3.9.0
+  # 【合并实验】壁纸版独有文件要用（壁纸文件内嵌进备份、相册选壁纸）
+  image_picker: ^1.1.2
+  http: ^1.6.0
   xml: ^6.5.0
   # 代码中直接 import 的传递依赖，显式声明避免 depend_on_referenced_packages
   path: ^1.9.1
