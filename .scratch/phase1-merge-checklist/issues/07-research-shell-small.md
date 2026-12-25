@@ -1,7 +1,7 @@
 # 外壳差异·其余 32 个小页面：功能点与可封装性
 
 Type: research
-Status: open
+Status: claimed
 Blocked by: —
 
 ## Question
