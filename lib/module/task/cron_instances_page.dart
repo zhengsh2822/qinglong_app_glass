@@ -7,9 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/utils/extension.dart';
 
@@ -240,10 +242,13 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
     }
 
     return Scaffold(
-      backgroundColor:
-          isCyber
-              ? CyberColors.bg
-              : ref.watch(themeProvider).themeColor.bg2Color(),
+      // 壁纸包：Scaffold 背景必须透明，由路由级 WallpaperBackground 提供背景；
+      // 主题包：主题版写法（赛博实色 / 其余外观主题底色）
+      backgroundColor: kWallpaperEdition
+          ? Colors.transparent
+          : (isCyber
+                ? CyberColors.bg
+                : ref.watch(themeProvider).themeColor.bg2Color()),
       appBar: QlAppBar(
         title: widget.cronName.isEmpty ? '运行实例' : widget.cronName,
         canBack: true,
@@ -329,11 +334,19 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
     final Color statusColor = _statusColor(status);
     final bool running = status == 0;
 
-    return CapsuleGlowCard.continuous(
-      isCyber: isCyber,
-      isPinned: false,
-      padding: const EdgeInsets.all(14),
-      child: Column(
+    // 卡片外壳按包分流：壁纸包用 GlassCard（壁纸版写法），主题包用主题版的
+    // CapsuleGlowCard.continuous；卡片内容只保留一份
+    Widget wrapCard(Widget child) => kWallpaperEdition
+        ? GlassCard(padding: const EdgeInsets.all(14), child: child)
+        : CapsuleGlowCard.continuous(
+            isCyber: isCyber,
+            isPinned: false,
+            padding: const EdgeInsets.all(14),
+            child: child,
+          );
+
+    return wrapCard(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(

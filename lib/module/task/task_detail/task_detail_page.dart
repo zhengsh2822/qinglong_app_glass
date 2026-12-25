@@ -10,6 +10,8 @@ import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/module/task/add_task_page.dart';
@@ -25,7 +27,7 @@ import 'package:timezone/standalone.dart';
 import '../../../base/cron_parse.dart';
 import '../../home/system_bean.dart';
 import '../../../main.dart';
-import '../../../base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 class TaskDetailPage extends ConsumerStatefulWidget {
   final TaskBean taskBean;
@@ -293,7 +295,8 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                           desc: "查看历史运行实例",
                           taped: () {
                             Navigator.of(context).push(
-                              ContainerPageRoute(
+                              appPageRoute(
+                                blurred: true,
                                 builder:
                                     (context) => CronInstancesPage(
                                       cronId: widget.taskBean.sId ?? "",
@@ -317,7 +320,8 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                           desc: "触发记录 / 每日结果",
                           taped: () {
                             Navigator.of(context).push(
-                              ContainerPageRoute(
+                              appPageRoute(
+                                blurred: true,
                                 builder:
                                     (context) => CronTriggersPage(
                                       cronId: widget.taskBean.sId ?? "",
@@ -420,7 +424,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                   title: "编辑",
                   onTap: () {
                     Navigator.of(context).push(
-                      ContainerPageRoute(
+                      appPageRoute(
                         builder:
                             (context) => AddTaskPage(
                               taskBean: widget.taskBean,
@@ -452,7 +456,8 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
           ),
         ],
       ),
-      body: body,
+      // 壁纸包：壁纸版的 GlassPageBackground；主题包：主题版原样
+      body: kWallpaperEdition ? GlassPageBackground(child: body) : body,
     );
   }
 
@@ -549,7 +554,8 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
 
   void showLog() {
     Navigator.of(context).push(
-      ContainerPageRoute(
+      appPageRoute(
+        blurred: true,
         builder:
             (context) => InTimeLogPage(
               widget.taskBean.sId!,

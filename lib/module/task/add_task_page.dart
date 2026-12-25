@@ -8,6 +8,8 @@ import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/upload_script_widget.dart';
 import 'package:qinglong_app/module/others/scripts/script_upload_page.dart';
@@ -110,16 +112,27 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
                   const SizedBox(height: 15),
                   const TitleWidget("名称", required: true),
                   const SizedBox(height: 10),
-                  TextField(
-                    contextMenuBuilder: copyableEditableTextMenu,
-                    focusNode: focusNode,
-                    controller: _nameController,
-                    maxLines: 3,
-                    minLines: 1,
-                    textAlignVertical: TextAlignVertical.center,
-                    decoration: const InputDecoration(hintText: "请输入名称"),
-                    autofocus: false,
-                  ),
+                  kWallpaperEdition
+                      ? GlassTextField(
+                          focusNode: focusNode,
+                          controller: _nameController,
+                          hintText: "请输入名称",
+                          maxLines: 3,
+                          minLines: 1,
+                          textAlignVertical: TextAlignVertical.center,
+                        )
+                      : TextField(
+                          contextMenuBuilder: copyableEditableTextMenu,
+                          focusNode: focusNode,
+                          controller: _nameController,
+                          maxLines: 3,
+                          minLines: 1,
+                          textAlignVertical: TextAlignVertical.center,
+                          decoration: const InputDecoration(
+                            hintText: "请输入名称",
+                          ),
+                          autofocus: false,
+                        ),
                 ],
               ),
             ),
@@ -132,14 +145,23 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
                   const SizedBox(height: 15),
                   const TitleWidget("命令", required: true),
                   const SizedBox(height: 10),
-                  TextField(
-                    contextMenuBuilder: copyableEditableTextMenu,
-                    controller: _commandController,
-                    maxLines: 4,
-                    minLines: 1,
-                    decoration: const InputDecoration(hintText: "请输入命令"),
-                    autofocus: false,
-                  ),
+                  kWallpaperEdition
+                      ? GlassTextField(
+                          controller: _commandController,
+                          hintText: "请输入命令",
+                          maxLines: 4,
+                          minLines: 1,
+                        )
+                      : TextField(
+                          contextMenuBuilder: copyableEditableTextMenu,
+                          controller: _commandController,
+                          maxLines: 4,
+                          minLines: 1,
+                          decoration: const InputDecoration(
+                            hintText: "请输入命令",
+                          ),
+                          autofocus: false,
+                        ),
                 ],
               ),
             ),
@@ -152,14 +174,23 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
                   const SizedBox(height: 15),
                   const TitleWidget("定时规则", required: true),
                   const SizedBox(height: 10),
-                  TextField(
-                    contextMenuBuilder: copyableEditableTextMenu,
-                    controller: _cronController,
-                    minLines: 1,
-                    textAlignVertical: TextAlignVertical.center,
-                    decoration: const InputDecoration(hintText: "可选，多个命令用换行分隔"),
-                    autofocus: false,
-                  ),
+                  kWallpaperEdition
+                      ? GlassTextField(
+                          controller: _cronController,
+                          hintText: "可选，多个命令用换行分隔",
+                          minLines: 1,
+                          textAlignVertical: TextAlignVertical.center,
+                        )
+                      : TextField(
+                          contextMenuBuilder: copyableEditableTextMenu,
+                          controller: _cronController,
+                          minLines: 1,
+                          textAlignVertical: TextAlignVertical.center,
+                          decoration: const InputDecoration(
+                            hintText: "可选，多个命令用换行分隔",
+                          ),
+                          autofocus: false,
+                        ),
                   const SizedBox(height: 10),
                   GestureDetector(
                     onTap: () async {
@@ -189,15 +220,22 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
-                            child: TextField(
-                              contextMenuBuilder: copyableEditableTextMenu,
-                              controller: _extraCronControllers[i],
-                              minLines: 1,
-                              textAlignVertical: TextAlignVertical.center,
-                              decoration: const InputDecoration(
-                                hintText: "秒(可选) 分 时 天 月 周",
-                              ),
-                            ),
+                            child: kWallpaperEdition
+                                ? GlassTextField(
+                                    controller: _extraCronControllers[i],
+                                    hintText: "秒(可选) 分 时 天 月 周",
+                                    minLines: 1,
+                                    textAlignVertical: TextAlignVertical.center,
+                                  )
+                                : TextField(
+                                    contextMenuBuilder: copyableEditableTextMenu,
+                                    controller: _extraCronControllers[i],
+                                    minLines: 1,
+                                    textAlignVertical: TextAlignVertical.center,
+                                    decoration: const InputDecoration(
+                                      hintText: "秒(可选) 分 时 天 月 周",
+                                    ),
+                                  ),
                           ),
                           IconButton(
                             visualDensity: VisualDensity.compact,
@@ -269,16 +307,24 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
                     const SizedBox(height: 15),
                     const TitleWidget("排队时限（秒）"),
                     const SizedBox(height: 10),
-                    TextField(
-                      contextMenuBuilder: copyableEditableTextMenu,
-                      controller: _maxQueueWaitController,
-                      keyboardType: TextInputType.number,
-                      minLines: 1,
-                      textAlignVertical: TextAlignVertical.center,
-                      decoration: const InputDecoration(
-                        hintText: "0 或留空表示不限，最大 86400",
-                      ),
-                    ),
+                    kWallpaperEdition
+                        ? GlassTextField(
+                            controller: _maxQueueWaitController,
+                            hintText: "0 或留空表示不限，最大 86400",
+                            keyboardType: TextInputType.number,
+                            minLines: 1,
+                            textAlignVertical: TextAlignVertical.center,
+                          )
+                        : TextField(
+                            contextMenuBuilder: copyableEditableTextMenu,
+                            controller: _maxQueueWaitController,
+                            keyboardType: TextInputType.number,
+                            minLines: 1,
+                            textAlignVertical: TextAlignVertical.center,
+                            decoration: const InputDecoration(
+                              hintText: "0 或留空表示不限，最大 86400",
+                            ),
+                          ),
                     const SizedBox(height: 6),
                     Text(
                       "排队等待超过该时长仍未开始执行时跳过本次触发",
@@ -290,16 +336,24 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
                     const SizedBox(height: 15),
                     const TitleWidget("重启补跑回看（秒）"),
                     const SizedBox(height: 10),
-                    TextField(
-                      contextMenuBuilder: copyableEditableTextMenu,
-                      controller: _catchupSecondsController,
-                      keyboardType: TextInputType.number,
-                      minLines: 1,
-                      textAlignVertical: TextAlignVertical.center,
-                      decoration: const InputDecoration(
-                        hintText: "0 或留空表示关闭，最大 86400",
-                      ),
-                    ),
+                    kWallpaperEdition
+                        ? GlassTextField(
+                            controller: _catchupSecondsController,
+                            hintText: "0 或留空表示关闭，最大 86400",
+                            keyboardType: TextInputType.number,
+                            minLines: 1,
+                            textAlignVertical: TextAlignVertical.center,
+                          )
+                        : TextField(
+                            contextMenuBuilder: copyableEditableTextMenu,
+                            controller: _catchupSecondsController,
+                            keyboardType: TextInputType.number,
+                            minLines: 1,
+                            textAlignVertical: TextAlignVertical.center,
+                            decoration: const InputDecoration(
+                              hintText: "0 或留空表示关闭，最大 86400",
+                            ),
+                          ),
                     const SizedBox(height: 6),
                     Text(
                       "面板重启后补跑该时长内最近一次错过的触发",

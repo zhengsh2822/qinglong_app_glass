@@ -5,16 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:qinglong_app/base/base_state_widget.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
-import 'package:qinglong_app/base/ui/card_transition_source.dart';
-import 'package:qinglong_app/module/task/task_detail/task_detail_page.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
-import 'package:qinglong_app/base/ui/add_select_all_button.dart';
+import 'package:qinglong_app/base/ui/pauseable_timer_mixin.dart';
 import 'package:qinglong_app/base/ui/animated_edit_mode_overlay.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
@@ -22,21 +21,24 @@ import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slidable.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
-import 'package:qinglong_app/base/ui/pauseable_timer_mixin.dart';
 import 'package:qinglong_app/base/ui/search_cell.dart';
 import 'package:qinglong_app/base/ui/slidable_close_notifier.dart';
-import 'package:qinglong_app/base/ui/spring_depth_page_track.dart';
+import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
+import 'package:qinglong_app/base/ui/add_select_all_button.dart';
 import 'package:qinglong_app/module/task/add_task_page.dart';
 import 'package:qinglong_app/module/task/intime_log/intime_log_page.dart';
 import 'package:qinglong_app/module/task/task_bean.dart';
+import 'package:qinglong_app/module/task/task_detail/task_detail_page.dart';
+import 'package:qinglong_app/base/ui/spring_depth_page_track.dart';
 import 'package:qinglong_app/module/task/task_viewmodel.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/utils/utils.dart';
 
+import '../../base/ui/card_transition_source.dart';
 import '../../base/ui/notify.dart';
 import '../../main.dart';
-import '../../base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 class TaskPage extends ConsumerStatefulWidget {
   final bool loading;
@@ -58,7 +60,6 @@ class TaskPageState extends ConsumerState<TaskPage>
         WidgetsBindingObserver,
         AutomaticKeepAliveClientMixin,
         PauseableTimerMixin<TaskPage> {
-  // PageView 底部 tab 场景保活：切走不销毁，保留滚动位置与页内状态
   @override
   bool get wantKeepAlive => true;
 
@@ -66,7 +67,8 @@ class TaskPageState extends ConsumerState<TaskPage>
   /// 无运行中 / 切走页面 / 退后台 立即停止（见 _pollRunning）。
   static const Duration _runningPollInterval = Duration(seconds: 3);
 
-  /// 全局字重（build 顶部统一 watch，供 helper/通知 builder 使用，避免非 build 上下文 watch 问题）
+  /// 全局字重（build 顶部统一 watch，供通知 builder 使用，避免非 build 上下文 watch 问题）。
+  /// 仅主题包使用（主题版写法）；壁纸包的通知条写死 bold（壁纸版写法）。
   FontWeight _globalFw = FontWeight.w400;
 
   TextEditingController searchText = TextEditingController();
@@ -114,47 +116,6 @@ class TaskPageState extends ConsumerState<TaskPage>
     } else if (state == AppLifecycleState.inactive) {}
   }
 
-  Future<void> scrollToTop() async {
-    await _scrollController.animateTo(
-      0,
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.linear,
-    );
-  }
-
-  Future<void> move2Top() async {
-    if (_scrollController.offset !=
-        _scrollController.position.minScrollExtent) {
-      await scrollToTop();
-    } else {
-      if (refreshKey.currentState?.mounted ?? false) {
-        await refreshKey.currentState?.show();
-      }
-    }
-  }
-
-  @override
-  void initState() {
-    _tabController = TabController(length: 4, vsync: this);
-    _tabController!.addListener(_onInnerTabChanged);
-    _tabTravel.value = _tabController!.index.toDouble();
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    // 启动"运行中状态"轻量轮询：只有在当前确为任务页且有运行中任务时才开销，
-    // 否则立即自我停止（见 _pollRunning）
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) startPauseableTimer(_runningPollInterval, _pollRunning);
-    });
-    searchText.addListener(() {
-      _searchDebounce?.cancel();
-      _searchDebounce = Timer(const Duration(milliseconds: 300), () {
-        setState(() {});
-      });
-    });
-    // 监听全局 tab 切换信号，重置 Slidable 状态
-    SlidableCloseNotifier.listenable.addListener(_onSlidableClose);
-  }
-
   /// 运行中状态轮询回调：仅当"当前在任务页 + 有运行中任务"时才继续轮询，
   /// 否则停止。数据更新走 viewModel.pollRunning（运行中集合无变化则零刷新）。
   void _pollRunning() {
@@ -182,6 +143,46 @@ class TaskPageState extends ConsumerState<TaskPage>
     notifier.pollRunning(context);
   }
 
+  Future<void> scrollToTop() async {
+    await _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.linear,
+    );
+  }
+
+  Future<void> move2Top() async {
+    if (_scrollController.offset !=
+        _scrollController.position.minScrollExtent) {
+      await scrollToTop();
+    } else {
+      if (refreshKey.currentState?.mounted ?? false) {
+        await refreshKey.currentState?.show();
+      }
+    }
+  }
+
+  @override
+  void initState() {
+    _tabController = TabController(length: 4, vsync: this);
+    _tabController!.addListener(_onInnerTabChanged);
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // 启动"运行中状态"轻量轮询：只有在当前确为任务页且有运行中任务时才开销，
+    // 否则立即自我停止（见 _pollRunning）
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) startPauseableTimer(_runningPollInterval, _pollRunning);
+    });
+    searchText.addListener(() {
+      _searchDebounce?.cancel();
+      _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+        setState(() {});
+      });
+    });
+    // 监听全局 tab 切换信号，重置 Slidable 状态
+    SlidableCloseNotifier.listenable.addListener(_onSlidableClose);
+  }
+
   int _lastInnerTabIndex = 0;
 
   /// 顶部分段滑块的连续位置（滑块弹簧是唯一物理源，页面景深轨道跟随）
@@ -204,11 +205,12 @@ class TaskPageState extends ConsumerState<TaskPage>
     });
   }
 
-  // 搜索框 toolbarHeight = 48，与 env_page/config_page 等其他顶部 tab 页面保持一致
+  // 对齐主题版：搜索框高度 48（搜索框自身更紧凑，顶部整体间距同步优化）
   double searchCellHeight = 48;
 
   SliverAppBar _buildAppBar(WidgetRef ref, TaskViewModel model) {
     return SliverAppBar(
+      // 与任务页等顶部 tab 页面一致：搜索框随列表滚动，tab 保持 pinned
       pinned: false,
       floating: false,
       elevation: 0,
@@ -249,9 +251,12 @@ class TaskPageState extends ConsumerState<TaskPage>
 
   @override
   Widget build(BuildContext context) {
-    super.build(context); // keepAlive 保活（AutomaticKeepAliveClientMixin）
+    super.build(context);
     final _ = ref.watch(themeProvider);
-    _globalFw = FontWeight(ref.watch(textWeightProvider));
+    // 主题包：通知条字重跟随全局字重（主题版写法）
+    if (!kWallpaperEdition) {
+      _globalFw = FontWeight(ref.watch(textWeightProvider));
+    }
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
     if (widget.onlyShowPullRepo) {
       return GestureDetector(
@@ -293,7 +298,7 @@ class TaskPageState extends ConsumerState<TaskPage>
                 onPressed: () {
                   Navigator.of(context)
                       .push(
-                        ContainerPageRoute(
+                        appPageRoute(
                           builder:
                               (context) =>
                                   const AddTaskPage(hideUploadFile: false),
@@ -480,7 +485,7 @@ class TaskPageState extends ConsumerState<TaskPage>
 
                 Navigator.of(context)
                     .push(
-                      ContainerPageRoute(
+                      appPageRoute(
                         builder:
                             (context) =>
                                 const AddTaskPage(hideUploadFile: false),
@@ -548,10 +553,13 @@ class TaskPageState extends ConsumerState<TaskPage>
                               return await model.loadData(context, false);
                             },
                             child: SlidableAutoCloseBehavior(
-                              key: ValueKey(
-                                'task_tab_slidable_$_slidableResetKey',
-                              ),
-                              // 弹簧景深轨道（B 方案）：页面跟随顶部滑块弹簧
+                              // 主题包保留主题版的重建 key（主题版写法）；壁纸包不传 key，
+                              // Slidable 关闭只走 SlidableCloseNotifier（壁纸版写法）
+                              key: kWallpaperEdition
+                                  ? null
+                                  : ValueKey('task_tab_slidable_$_slidableResetKey'),
+                              // 弹簧景深轨道（S1 纯盖上）：页面跟随顶部滑块弹簧；
+                              // Slidable 关闭走 SlidableCloseNotifier，不再用 key 重建子树
                               child: SpringDepthPageTrack(
                                 position: _tabTravel,
                                 current: _tabController!.index,
@@ -612,31 +620,28 @@ class TaskPageState extends ConsumerState<TaskPage>
   }
 
   Widget searchCell(WidgetRef context, TaskViewModel model) {
-    // 用 SizedBox 强制包一层，避免 SearchCell 内部高度撑大父容器，
-    // 保证跟 env_page 渲染结果严格一致（55 = 顶部 10 + SearchCell 44 + 底部 0）
-    return SizedBox(
+    return Container(
+      color: Colors.transparent,
+      // 只保留顶部 10px 留白；底部不设留白，避免与顶部 tab 自身 6px top padding 拼成 16px 宽缝
+      // （对齐主题版间距优化）
+      padding: const EdgeInsets.only(left: 15, right: 15, top: 10, bottom: 0),
       height: searchCellHeight.toDouble(),
-      child: Container(
-        color: Colors.transparent,
-        // 只保留顶部 10px 留白；底部不设留白，避免与顶部 tab 自身 6px top padding 拼成 16px 宽缝
-        padding: const EdgeInsets.only(left: 15, right: 15, top: 10, bottom: 0),
-        child: SearchCell(controller: searchText),
-      ),
+      child: SearchCell(controller: searchText),
     );
   }
 
   @override
   void dispose() {
+    cancelPauseableTimer();
     _searchDebounce?.cancel();
     _tabController?.removeListener(_onInnerTabChanged);
     SlidableCloseNotifier.listenable.removeListener(_onSlidableClose);
     WidgetsBinding.instance.removeObserver(this);
-    cancelPauseableTimer();
     _editModeOverlay?.dispose();
     searchText.dispose();
     _scrollController.dispose();
-    _tabTravel.dispose();
     _tabController?.dispose();
+    _tabTravel.dispose();
     super.dispose();
   }
 
@@ -879,7 +884,8 @@ class TaskPageState extends ConsumerState<TaskPage>
         }
 
         Navigator.of(context).push(
-          ContainerPageRoute(
+          appPageRoute(
+            blurred: true,
             builder:
                 (context) =>
                     InTimeLogPage(cronId, false, name, command: command),
@@ -891,18 +897,25 @@ class TaskPageState extends ConsumerState<TaskPage>
         child: Container(
           padding: const EdgeInsets.only(left: 15, top: 5, bottom: 5),
           margin: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: ref.watch(themeProvider).themeColor.blackAndWhite(),
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                spreadRadius: 0,
-                color: Color(0x4d000000),
-                blurRadius: 15,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
+          // 通知条外壳：壁纸包用壁纸版的 ShapeDecoration（连续曲率圆角、无阴影）；
+          // 主题包保留主题版的圆角 + BoxShadow 浮层质感
+          decoration: kWallpaperEdition
+              ? ShapeDecoration(
+                  color: ref.watch(themeProvider).themeColor.blackAndWhite(),
+                  shape: appCornerBorder(radius: 18),
+                )
+              : BoxDecoration(
+                  color: ref.watch(themeProvider).themeColor.blackAndWhite(),
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: const [
+                    BoxShadow(
+                      spreadRadius: 0,
+                      color: Color(0x4d000000),
+                      blurRadius: 15,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
           child: Row(
             children: [
               Container(
@@ -926,7 +939,10 @@ class TaskPageState extends ConsumerState<TaskPage>
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: ref.watch(themeProvider).themeColor.titleColor(),
-                        fontWeight: _globalFw,
+                        // 主题包跟随全局字重（主题版写法）；壁纸包写死 bold（壁纸版写法）
+                        fontWeight: kWallpaperEdition
+                            ? FontWeight.bold
+                            : _globalFw,
                         fontSize: 14,
                       ),
                     ),
@@ -989,7 +1005,6 @@ class _ListBodyState extends ConsumerState<ListBodyWidget>
   Widget build(BuildContext context) {
     super.build(context);
     final lowerSearch = widget.searchText.toLowerCase();
-    final globalFw = FontWeight(ref.watch(textWeightProvider));
     // 预过滤列表，避免为不匹配项构建 SizedBox.shrink 浪费资源
     final filteredList =
         lowerSearch.isEmpty
@@ -1000,6 +1015,7 @@ class _ListBodyState extends ConsumerState<ListBodyWidget>
     return ListView.separated(
       padding: EdgeInsets.only(
         bottom: kBottomNavigationBarHeight + 50,
+        // 对齐主题版：tab 顶部固定高度用 kToolbarHeight(56)，首卡与 tab 紧凑相接
         top: widget.onlyShowPullRepo ? 0 : kToolbarHeight,
       ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -1009,7 +1025,6 @@ class _ListBodyState extends ConsumerState<ListBodyWidget>
           item,
           ref,
           editMode: widget.editMode,
-          fontWeight: globalFw,
           checkedCallback: (id) {
             widget.changed(id);
           },
@@ -1031,7 +1046,6 @@ class _ListBodyState extends ConsumerState<ListBodyWidget>
 class TaskItemCell extends StatelessWidget {
   final TaskBean bean;
   final WidgetRef ref;
-  final FontWeight fontWeight;
   final bool editMode;
   final bool checked;
   final ValueChanged<String> checkedCallback;
@@ -1040,7 +1054,6 @@ class TaskItemCell extends StatelessWidget {
     this.bean,
     this.ref, {
     super.key,
-    required this.fontWeight,
     this.editMode = false,
     required this.checkedCallback,
     required this.checked,
@@ -1050,6 +1063,121 @@ class TaskItemCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 主题包：主题版原来的卡片写法（赛博 / 非赛博两条分支都保留）；
+    // 壁纸包：壁纸版收敛后的 SwipeGlassCard
+    if (!kWallpaperEdition) {
+      return _buildThemeCard(context);
+    }
+    return SwipeGlassCard(
+      slidableKey: ValueKey(bean.sId),
+      enabled: !editMode,
+      margin: EdgeInsets.symmetric(
+        horizontal: isCyber ? 12 : AppleColors.spaceMd,
+      ),
+      radius: AppleColors.radiusCard,
+      isPinned: bean.isPinned == 1,
+      highlightPinned: true,
+      startActions: [
+        SwipeActionSpec(
+          label: bean.status! == 1 ? '运行' : '停止',
+          icon:
+              bean.status! == 1
+                  ? CupertinoIcons.memories
+                  : CupertinoIcons.stop_circle,
+          color: const Color(0xffD25535),
+          onTap: () {
+            if (bean.status! == 1) {
+              startCron(
+                context,
+                ref,
+                SpUtil.getBool(spAutoShowLog, defValue: true),
+              );
+            } else {
+              stopCron(context, ref);
+            }
+          },
+        ),
+        SwipeActionSpec(
+          label: '日志',
+          icon: CupertinoIcons.text_justifyleft,
+          color: const Color(0xff606467),
+          onTap: () => logCron(context, ref),
+        ),
+      ],
+      endActions: [
+        SwipeActionSpec(
+          label: '编辑',
+          icon: CupertinoIcons.pencil_outline,
+          color: const Color(0xFF00F0FF),
+          normalColor: AppColors.success,
+          onTap: () {
+            Navigator.of(context).push(
+              appPageRoute(
+                builder:
+                    (context) =>
+                        AddTaskPage(taskBean: bean, hideUploadFile: true),
+              ),
+            );
+          },
+        ),
+        SwipeActionSpec(
+          label: (bean.isPinned ?? 0) == 0 ? '置顶' : '取消',
+          icon:
+              (bean.isPinned ?? 0) == 0
+                  ? CupertinoIcons.pin
+                  : CupertinoIcons.pin_slash,
+          color: const Color(0xFFFFC107),
+          normalColor: AppColors.warning,
+          onTap: () {
+            WidgetsBinding.instance.endOfFrame.then((_) {
+              if (!context.mounted) return;
+              pinTask(context);
+            });
+          },
+        ),
+        SwipeActionSpec(
+          label: bean.isDisabled! == 0 ? '禁用' : '启用',
+          icon:
+              bean.isDisabled! == 0
+                  ? CupertinoIcons.eye_slash
+                  : CupertinoIcons.checkmark_alt_circle,
+          color: const Color(0xFF333333),
+          normalColor: AppColors.purple,
+          onTap: () {
+            WidgetsBinding.instance.endOfFrame.then((_) {
+              if (!context.mounted) return;
+              enableTask(context);
+            });
+          },
+        ),
+        SwipeActionSpec(
+          label: '删除',
+          icon: CupertinoIcons.delete,
+          color: const Color(0xFFFF3D00),
+          normalColor: AppColors.danger,
+          onTap: () {
+            HapticFeedback.mediumImpact();
+            WidgetsBinding.instance.endOfFrame.then((_) {
+              if (!context.mounted) return;
+              delTask(context, ref);
+            });
+          },
+        ),
+      ],
+      child: CardTransitionSource(
+        sourceBuilder: (ctx) => _buildCardContent(context),
+        pageBuilder: (context) => TaskDetailPage(bean),
+        blurSigma: 6,
+        blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
+        child: _buildCardChild(context),
+      ),
+    );
+  }
+
+  /// 主题包专用：主题版原来的卡片 + 侧滑构建，原样取自合并前的主题版
+  /// （赛博：CapsuleGlowCard + CyberSlidable；其余外观：CapsuleGlowCard +
+  /// ClipPath + Slidable），四种外观与合并前一致。壁纸包走 build 里的 SwipeGlassCard
+  Widget _buildThemeCard(BuildContext context) {
     // 【使用示例】赛博模式使用 CyberSlidable 统一组件
     // 左滑4个按钮（endActions）：编辑/置顶/禁用/删除
     // 右滑2个按钮（startActions）：运行停止/日志
@@ -1099,7 +1227,7 @@ class TaskItemCell extends StatelessWidget {
               color: const Color(0xFF00F0FF),
               onTap: () {
                 Navigator.of(context).push(
-                  ContainerPageRoute(
+                  appPageRoute(
                     builder:
                         (context) =>
                             AddTaskPage(taskBean: bean, hideUploadFile: true),
@@ -1148,7 +1276,7 @@ class TaskItemCell extends StatelessWidget {
               },
             ),
           ],
-          child: _buildCardChild(context),
+          child: _buildThemeCardChild(context),
         ),
       );
     }
@@ -1179,7 +1307,7 @@ class TaskItemCell extends StatelessWidget {
                 width: double.infinity,
                 onTap: () {
                   Navigator.of(context).push(
-                    ContainerPageRoute(
+                    appPageRoute(
                       builder:
                           (context) =>
                               AddTaskPage(taskBean: bean, hideUploadFile: true),
@@ -1275,14 +1403,15 @@ class TaskItemCell extends StatelessWidget {
               ),
             ],
           ),
-          child: _buildCardChild(context),
+          child: _buildThemeCardChild(context),
         ),
       ),
     );
   }
 
-  /// 构建卡片主体内容（不含外层 margin/decoration，由 CapsuleGlowCard 提供）
-  Widget _buildCardChild(BuildContext context) {
+  /// 主题包专用：主题版原来的卡片主体（CardTransitionSource 包在 Material/InkWell 外面，
+  /// 不带模糊参数；壁纸包的 CardTransitionSource 挂在 SwipeGlassCard 的 child 上）
+  Widget _buildThemeCardChild(BuildContext context) {
     // 卡片共享展开：点击卡片 → 卡片内容隐藏 → 容器从卡片矩形展开详情页；
     // 卡片外壳（CapsuleGlowCard 底色）保持可见，收回时内容淡回、无缝衔接
     return CardTransitionSource(
@@ -1301,7 +1430,24 @@ class TaskItemCell extends StatelessWidget {
     );
   }
 
+  /// 构建卡片内容（纯内容，毛玻璃/描边已上移到外壳层）
+  Widget _buildCardChild(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        // 非编辑模式由外层 CardTransitionSource 接管点击（内层 onTap
+        // 为 null 不参与手势仲裁），编辑模式保留勾选行为
+        onTap: editMode ? () => checkedCallback(bean.sId ?? "") : null,
+        child: _buildCardContent(context),
+      ),
+    );
+  }
+
   /// 构建卡片内容（任务名称、状态胶囊、定时规则、命令 + 运行按钮）
+  /// 移植自主题版定时任务卡片新设计：左侧状态竖条 + 状态胶囊标签 +
+  /// 运行/停止胶囊按钮，字重跟随全局粗细调节。
   Widget _buildCardContent(BuildContext context) {
     final bool dark = isCyber;
     final bool isPinnedT = bean.isPinned == 1;
@@ -1313,29 +1459,45 @@ class TaskItemCell extends StatelessWidget {
     final Color sc = _stateColor(isRunning, isDisabled);
     final Color accent =
         isCyber ? CyberColors.cyan : ref.watch(themeProvider).primaryColor;
+    // 字重跟随全局粗细调节（四档 400/500/600/700）
+    final FontWeight fw = FontWeight(ref.watch(textWeightProvider));
+    final ThemeViewModel themeModel = ref.watch(themeProvider);
+    // 字色来源按包分流：壁纸包用壁纸版写法（跟随主题色令牌）；
+    // 主题包保留主题版的非赛博自定义「主/次字体颜色」（未设置时回退默认色）
+    final Color primaryText = kWallpaperEdition
+        ? themeModel.themeColor.titleColor()
+        : ref.watch(themeProvider).customPrimaryTextColor;
+    final Color secondaryText = kWallpaperEdition
+        ? themeModel.themeColor.descColor()
+        : ref.watch(themeProvider).customSecondaryTextColor;
+    // 深色侧禁用灰：壁纸包用壁纸版的无紫调纯灰；主题包沿用主题版的 idleGray / 0xFF5A5A5A
+    final Color disabledName = kWallpaperEdition
+        ? const Color(0xFF6E6E74)
+        : const Color(0xFF5A5A5A);
+    final Color disabledGray = kWallpaperEdition
+        ? const Color(0xFF55555B)
+        : CyberColors.idleGray;
+    final Color disabledCommand = kWallpaperEdition
+        ? const Color(0xFF55555C)
+        : CyberColors.idleGray;
 
-    // 二次字体：运行时间 / 命令路径 跟随自定义"次字体颜色"（未设置时回退默认次色）
-    final Color secondaryText =
-        ref.watch(themeProvider).customSecondaryTextColor;
-    // 主字体色：任务名称 跟随字体设置里的"主字体颜色"（未设置时回退默认主色）
-    final Color primaryText = ref.watch(themeProvider).customPrimaryTextColor;
-    // 禁用卡片：整体灰显（深色侧用中性灰，不带色相）
+    // 禁用卡片：整体灰显（纯灰色系，无紫调）
     final Color nameColor =
         isDisabled
-            ? (dark ? const Color(0xFF5A5A5A) : const Color(0xFFB0B0B8))
+            ? (dark ? disabledName : const Color(0xFFB0B0B8))
             : primaryText;
     final Color timeColor =
         isDisabled
-            ? (dark ? CyberColors.idleGray : const Color(0xFF9A9AA0))
+            ? (dark ? disabledGray : const Color(0xFF9A9AA0))
             : secondaryText;
-    // 定时规则（cron 表达式）：不跟随字体颜色调节，始终保留硬编码青色
+    // 定时规则：始终保留青色强调
     final Color cronColor =
         isDisabled
-            ? (dark ? CyberColors.idleGray : const Color(0xFFB0B0B8))
+            ? (dark ? disabledGray : const Color(0xFFB0B0B8))
             : CyberColors.cyan.withValues(alpha: 0.9);
     final Color commandColor =
         isDisabled
-            ? (dark ? CyberColors.idleGray : const Color(0xFFC4C4CC))
+            ? (dark ? disabledCommand : const Color(0xFFC4C4CC))
             : secondaryText;
 
     final String timeText =
@@ -1416,10 +1578,8 @@ class TaskItemCell extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                // 所有模式统一 MiSans（继承全局字体，fontFamily 不指定）
                                 fontSize: 16,
-                                // 跟随全局字重设置（四档 400/500/600/700）
-                                fontWeight: fontWeight,
+                                fontWeight: fw,
                                 color: nameColor,
                               ),
                             ),
@@ -1472,41 +1632,50 @@ class TaskItemCell extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              bean.schedule ?? "",
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontFamily: CyberColors.monoFont,
-                                color: cronColor,
-                              ),
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    bean.schedule ?? "",
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      // 主题包保留主题版的等宽字体；壁纸包不指定（壁纸版写法）
+                                      fontFamily: kWallpaperEdition
+                                          ? null
+                                          : CyberColors.monoFont,
+                                      color: cronColor,
+                                    ),
+                                  ),
+                                ),
+                                // 附加规则数徽章（青龙 2.24+ 一任务多规则，Issue #3）
+                                if ((bean.extraSchedules?.length ?? 0) > 0)
+                                  Container(
+                                    margin: const EdgeInsets.only(left: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: cronColor.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: cronColor.withValues(alpha: 0.4),
+                                        width: 0.8,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      "+${bean.extraSchedules!.length}",
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: cronColor,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
-                          // 附加规则数徽章（青龙 2.24+ 一任务多规则，Issue #3）
-                          if ((bean.extraSchedules?.length ?? 0) > 0)
-                            Container(
-                              margin: const EdgeInsets.only(left: 6),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: cronColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: cronColor.withValues(alpha: 0.4),
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: Text(
-                                "+${bean.extraSchedules!.length}",
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: cronColor,
-                                ),
-                              ),
-                            ),
                         ],
                       ),
                       const SizedBox(height: 3),
@@ -1530,6 +1699,7 @@ class TaskItemCell extends StatelessWidget {
                             isRunning: isRunning,
                             isDisabled: isDisabled,
                             accent: accent,
+                            fw: fw,
                           ),
                         ],
                       ),
@@ -1544,8 +1714,8 @@ class TaskItemCell extends StatelessWidget {
     );
   }
 
-  /// 卡片状态色：运行中=主色（禁用任务运行中也按运行中显示）/ 待机=灰 /
-  /// 禁用=红（赛博 neonRed，苹果 iOS 红）
+  /// 状态色：运行中=主色（禁用任务运行中也按运行中显示）/ 待机=灰 /
+  /// 禁用=红（禁用保持红色，待机纯灰无紫调）
   Color _stateColor(bool isRunning, bool isDisabled) {
     final Color accent =
         isCyber ? CyberColors.cyan : ref.watch(themeProvider).primaryColor;
@@ -1553,7 +1723,10 @@ class TaskItemCell extends StatelessWidget {
     if (isDisabled) {
       return isCyber ? CyberColors.neonRed : const Color(0xFFFF3B30);
     }
-    return isCyber ? CyberColors.idleGray : const Color(0xFFB0B0B8);
+    // 待机灰：壁纸包用壁纸版的无紫调纯灰；主题包沿用主题版的 idleGray
+    return isCyber
+        ? (kWallpaperEdition ? const Color(0xFF57575D) : CyberColors.idleGray)
+        : const Color(0xFFB0B0B8);
   }
 
   /// 状态文案：运行中 / 已禁用 / 待机（运行中优先，禁用任务运行中同样可见）
@@ -1572,6 +1745,7 @@ class TaskItemCell extends StatelessWidget {
     required bool isRunning,
     required bool isDisabled,
     required Color accent,
+    required FontWeight fw,
   }) {
     final bool dark = isCyber;
     // 运行中的禁用任务仍允许"停止"，否则手动跑起来的禁用任务无法从卡片停掉；
@@ -1579,7 +1753,11 @@ class TaskItemCell extends StatelessWidget {
     final bool inactive = editMode || (isDisabled && !isRunning);
     final Color c =
         inactive
-            ? (dark ? CyberColors.idleGray : const Color(0xFFB0B0B8))
+            ? (dark
+                ? (kWallpaperEdition
+                    ? const Color(0xFF55555B)
+                    : CyberColors.idleGray)
+                : const Color(0xFFB0B0B8))
             : (isRunning ? const Color(0xFFFF3D00) : accent);
     final IconData icon = isRunning ? Icons.stop : Icons.play_arrow;
     final String label = isRunning ? '停止' : '运行';
@@ -1620,7 +1798,7 @@ class TaskItemCell extends StatelessWidget {
             const SizedBox(width: 3),
             Text(
               label,
-              style: TextStyle(fontSize: 12, fontWeight: fontWeight, color: c),
+              style: TextStyle(fontSize: 12, fontWeight: fw, color: c),
             ),
           ],
         ),
@@ -1655,7 +1833,8 @@ class TaskItemCell extends StatelessWidget {
   logCron(BuildContext context, WidgetRef ref) {
     Navigator.of(context)
         .push(
-          ContainerPageRoute(
+          appPageRoute(
+            blurred: true,
             builder:
                 (context) => InTimeLogPage(
                   bean.sId!,
@@ -1666,6 +1845,7 @@ class TaskItemCell extends StatelessWidget {
           ),
         )
         .then((value) {
+          if (!context.mounted) return;
           Future.delayed(const Duration(milliseconds: 500), () {
             if (!context.mounted) return;
             ref

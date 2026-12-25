@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/base_viewmodel.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -332,6 +333,7 @@ class HomePageState extends ConsumerState<HomePage> {
                   allowSelfSigned: userInfo.allowSelfSigned,
                 );
                 var response = await loginHelper.login(context);
+                if (!mounted) return;
 
                 EasyLoading.dismiss();
 
@@ -657,7 +659,28 @@ class HomePageState extends ConsumerState<HomePage> {
     });
   }
 
+  /// 两步验证（壁纸包）：壁纸版写法，公共 showInputDialog + mounted 守卫
+  Future<void> _twoFactInputDialog(LoginHelper helper) async {
+    final String? code = await showInputDialog(
+      context,
+      title: "两步验证",
+      hintText: "请输入code",
+      keyboardType: TextInputType.number,
+    );
+    if (code == null || !mounted) return;
+    final int response = await helper.loginTwice(context, code);
+    if (!mounted) return;
+    dealLoginResponse(helper, response);
+  }
+
+  /// 两步验证：壁纸包走公共 showInputDialog（壁纸版写法）；主题包保留主题版的
+  /// CupertinoAlertDialog——它的输入框带可复制菜单，两版的 showInputDialog 都没有，
+  /// 换掉会丢功能（票 01 疑点）。两边都带 mounted 守卫。
   void twoFact(LoginHelper helper) {
+    if (kWallpaperEdition) {
+      _twoFactInputDialog(helper);
+      return;
+    }
     String twoFact = "";
     showCupertinoDialog(
       useRootNavigator: false,
@@ -704,8 +727,10 @@ class HomePageState extends ConsumerState<HomePage> {
                   ),
                 ),
                 onPressed: () async {
+                  if (!mounted) return;
                   Navigator.of(context).pop(true);
                   var response = await helper.loginTwice(context, twoFact);
+                  if (!mounted) return;
                   dealLoginResponse(helper, response);
                 },
               ),
