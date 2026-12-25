@@ -1,7 +1,7 @@
 # 外壳差异·16 个基础设施文件：功能点与可封装性
 
 Type: research
-Status: open
+Status: claimed
 Blocked by: —
 
 ## Question
