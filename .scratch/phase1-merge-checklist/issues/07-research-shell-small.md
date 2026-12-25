@@ -1,7 +1,7 @@
 # 外壳差异·其余 32 个小页面：功能点与可封装性
 
 Type: research
-Status: claimed
+Status: resolved
 Blocked by: —
 
 ## Question
@@ -46,3 +46,16 @@ Blocked by: —
 | agent/agent_page.dart | 12 | D | 1 | 4 |
 | module/backup/backup_hub_page.dart | 12 | E | 5 | 5 |
 | base/ui/script_image_preview_page.dart | 7 | C | 3 | 4 |
+
+## Answer
+
+2026-12-26 由子代理只读两版源码与 git 历史得出，未运行任何构建。完整结论（32 个文件逐条带 `文件:行号` 证据）见 [research/07-research-shell-small.md](../research/07-research-shell-small.md)。
+
+决定分布：外壳合并 29（其中以主题版为底 10、文案按包分开 3）、两边合并 2（`client_ip_page`、`add_dependency_page`）、取壁纸版 1（`script_image_preview_page`，连续曲率圆角）。封装覆盖：能 13、部分 17、不能 2（`in_app_purchase_page`、`app_config_backup_page`，都是页面内容随版别不同）。风险：中 14、低 18，没有高。
+
+要点：
+
+- **漂移几乎全是主题版没回流到壁纸版，所以这 32 个里有 10 个不能整体取壁纸版、要以主题版为底。** 主题版一侧要保的：`dispose` 释放控制器 4 处（`add_dependency`、`script_upload`、`folder_add`、`update_max_account`）；三个实时日志页的悬浮按钮 `LogScrollButton`（壁纸版仓库里有这个组件，页面用的却是裸按钮）；`task_detail` 删除后返回上一页（`M:545-546`）；`intime_subscribe_log` 的空态落地；`dependency_setting` 的 needRelogin 中止（`M:180-250`，5f02667）；`LanguageUtils.fromFileName` 公共化。壁纸版一侧只有三处小修复（`client_ip` 的可编辑 / 锁定二态、`add_dependency` 的 `mounted`、`dashboard_task_result` 的 `id <= 0` 守卫）和两处按钮文案。
+- **差异行数过半是虚的**：Scaffold 底色 13 个文件、body 多包一层 `GlassPageBackground` 13 个、卡片换类 17 个、路由换类 14 个文件 21 处 push（12 处带 `blurSigma: 6`）；其余是整段缩进和 dart format（如 `login_log_page` 172 行里约 165 行无语义）。弹层蒙版没有差异。
+- **两层封装的缺口集中在三处**：转场路由（另有 `config_page` 的 `CardTransitionSource` 与卡片嵌套顺序两版相反）；`config_page`、`dashboard_page` 直写 `OptimizedFrostedGlass` 并读 `spCardBlurSigma`；壁纸版 `GlassTextField` 没有字重参数，`client_ip`、`storage_retention` 的全局字重换容器后会丢，要在组件层补。
+- **留给票 09 请用户确认**：`client_ip` 的标题与锁定态显示；三个日志页的悬浮按钮；`task_detail` 删除后是否返回；两处按钮文案；内购页功能清单按包分开还是重写；备份说明文案（跟随备份范围那条）；`dependency_setting` 多出的一行字体指定。详见结论文件第 5 节和清单第 6 节。
