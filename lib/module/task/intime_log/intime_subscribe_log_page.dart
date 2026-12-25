@@ -2,11 +2,13 @@
 import 'package:qinglong_app/utils/share_utils.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/base/sp_const.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/log_scroll_button.dart';
@@ -125,26 +127,32 @@ class _InTimeSubscribeLogPageState extends State<InTimeSubscribeLogPage>
             title: widget.title,
           ),
           body:
-              (content == null)
-                  ? const Center(child: LoadingWidget())
-                  : CupertinoScrollbar(
-                    child: SingleChildScrollView(
-                      controller: controller,
-                      primary: true,
-                      padding: EdgeInsets.only(
-                        left: 15,
-                        right: 15,
-                        bottom: MediaQuery.of(context).viewPadding.bottom + 20,
-                      ),
-                      child: Text(
-                        content!,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ),
+              kWallpaperEdition
+                  ? GlassPageBackground(child: _buildBody(context))
+                  : _buildBody(context),
         );
       },
     );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    return (content == null)
+        ? const Center(child: LoadingWidget())
+        : CupertinoScrollbar(
+          child: SingleChildScrollView(
+            controller: controller,
+            primary: true,
+            padding: EdgeInsets.only(
+              left: 15,
+              right: 15,
+              bottom: MediaQuery.of(context).viewPadding.bottom + 20,
+            ),
+            child: Text(
+              content!,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        );
   }
 
   @override

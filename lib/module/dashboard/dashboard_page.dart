@@ -7,12 +7,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/http/api.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
-import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/sp_const.dart';
+import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
+import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
+import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
@@ -22,9 +27,9 @@ import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/module/home/system_bean.dart';
 import 'package:qinglong_app/module/task/intime_log/intime_log_page.dart';
 import 'package:qinglong_app/utils/utils.dart';
+import 'package:qinglong_app/utils/sp_utils.dart';
 
 import '../../main.dart';
-import '../../base/ui/container_page_route.dart';
 import 'schedule_anomalies_page.dart';
 
 class DashboardPage extends ConsumerStatefulWidget {
@@ -291,8 +296,12 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     }
 
     return Scaffold(
+      // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
+      // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
       backgroundColor:
-          isCyber
+          kWallpaperEdition
+              ? Colors.transparent
+              : isCyber
               ? CyberColors.bg
               : ref.watch(themeProvider).themeColor.bg2Color(),
       appBar: QlAppBar(
@@ -552,7 +561,8 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   void _openAnomalies(String source, String kind, int count, int through) {
     if (count <= 0) return;
     Navigator.of(context).push(
-      ContainerPageRoute(
+      appPageRoute(
+        blurred: true,
         builder:
             (_) => ScheduleAnomaliesPage(
               source: source,
@@ -1492,7 +1502,8 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   void _openLog(int id, String name) {
     if (id <= 0) return;
     Navigator.of(context).push(
-      ContainerPageRoute(
+      appPageRoute(
+        blurred: true,
         builder: (context) => InTimeLogPage('$id', true, name),
       ),
     );
@@ -1892,8 +1903,32 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     );
   }
 
-  // 基础卡片容器（高光内发光样式，统一走 CapsuleGlowCard）
+  // 基础卡片容器
   Widget _buildCard({required bool isCyber, required Widget child}) {
+    if (kWallpaperEdition) {
+      // 统一毛玻璃封装：sigma<=0 时自动退化为纯色（无 BackdropFilter）
+      return OptimizedFrostedGlass(
+        sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+        // 与 GlassCard/GlassListItemCard 一致：全透明仅模糊，
+        // 不叠加默认 15% 白膜
+        tintColor: Colors.transparent,
+        borderRadius: BorderRadius.circular(AppleColors.radiusCard),
+        child: Container(
+          width: double.infinity,
+          clipBehavior: isCyber ? Clip.antiAlias : Clip.none,
+          decoration: ShapeDecoration(
+            color: Colors.transparent,
+            shape: appCornerBorder(
+              radius: AppleColors.radiusCard,
+              side: BorderSide(color: CyberColors.cardStroke, width: 1),
+            ),
+          ),
+          padding: const EdgeInsets.all(16),
+          child: child,
+        ),
+      );
+    }
+    // 主题包：高光内发光样式，统一走 CapsuleGlowCard（主题版原写法）
     return SizedBox(
       width: double.infinity,
       child: CapsuleGlowCard.continuous(

@@ -4,10 +4,13 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/module/task/intime_log/intime_log_page.dart';
@@ -193,6 +196,23 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
     final String trigger = row['trigger']?.toString() ?? '';
     if (task.isEmpty || trigger.isEmpty) return;
     final String name = row['name']?.toString() ?? '任务 #$task';
+    // 路由按包分流：壁纸包走统一出口（二级页带背景模糊）；
+    // 主题包保持主题版原来的 MaterialPageRoute（转场不变）
+    if (kWallpaperEdition) {
+      Navigator.of(context).push(
+        appPageRoute(
+          blurred: true,
+          builder:
+              (_) => InTimeLogPage(
+                task,
+                false,
+                name,
+                triggerId: trigger,
+              ),
+        ),
+      );
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder:
@@ -218,8 +238,12 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
     }
 
     return Scaffold(
+      // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
+      // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
       backgroundColor:
-          isCyber
+          kWallpaperEdition
+              ? Colors.transparent
+              : isCyber
               ? CyberColors.bg
               : ref.watch(themeProvider).themeColor.bg2Color(),
       appBar: QlAppBar(
@@ -419,72 +443,81 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
     final String trigger = row['trigger']?.toString() ?? '';
     final bool canViewLog = hasLog && trigger.isNotEmpty;
 
+    // 卡片外壳按包分流：壁纸包 GlassCard；主题包 CapsuleGlowCard（高光内发光，主题版原写法）
+    final Widget content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: isCyber ? 14 : 15,
+                  fontWeight: _globalFw,
+                  color: titleColor,
+                ),
+              ),
+            ),
+            if (canViewLog)
+              GestureDetector(
+                onTap: () => _openLog(row),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    '查看日志',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: ref.watch(themeProvider).primaryColor,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        if (rule != null && rule.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            rule,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              color: descColor,
+              fontFamily: 'monospace',
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        _buildInfoLine(
+          '计划时间',
+          time != null
+              ? Utils.formatTimestampMs(time)
+              : '无法确定${observed != null ? '（收到于 ${Utils.formatTimestampMs(observed)}）' : ''}',
+        ),
+        const SizedBox(height: 4),
+        _buildInfoLine('调度来源', _sourceLabel(row['source']?.toString() ?? '')),
+        const SizedBox(height: 4),
+        _buildInfoLine('判断原因', _explanation(row)),
+      ],
+    );
+    if (kWallpaperEdition) {
+      return GlassCard(
+        margin: EdgeInsets.zero,
+        padding: const EdgeInsets.all(14),
+        child: content,
+      );
+    }
     return CapsuleGlowCard.continuous(
       isCyber: isCyber,
       isPinned: false,
       padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: isCyber ? 14 : 15,
-                    fontWeight: _globalFw,
-                    color: titleColor,
-                  ),
-                ),
-              ),
-              if (canViewLog)
-                GestureDetector(
-                  onTap: () => _openLog(row),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 2,
-                    ),
-                    child: Text(
-                      '查看日志',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: ref.watch(themeProvider).primaryColor,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          if (rule != null && rule.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              rule,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                color: descColor,
-                fontFamily: 'monospace',
-              ),
-            ),
-          ],
-          const SizedBox(height: 8),
-          _buildInfoLine(
-            '计划时间',
-            time != null
-                ? Utils.formatTimestampMs(time)
-                : '无法确定${observed != null ? '（收到于 ${Utils.formatTimestampMs(observed)}）' : ''}',
-          ),
-          const SizedBox(height: 4),
-          _buildInfoLine('调度来源', _sourceLabel(row['source']?.toString() ?? '')),
-          const SizedBox(height: 4),
-          _buildInfoLine('判断原因', _explanation(row)),
-        ],
-      ),
+      child: content,
     );
   }
 

@@ -4,15 +4,17 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/log_entry_button.dart';
 import 'package:qinglong_app/module/task/intime_log/intime_log_page.dart';
-import '../../base/ui/container_page_route.dart';
 
 /// 今日成功 / 今日失败 任务明细页
 ///
@@ -82,8 +84,10 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
 
   /// 打开该任务的最新日志（复用实时日志页）
   void _openLog(int id, String name, String command) {
+    if (id <= 0) return;
     Navigator.of(context).push(
-      ContainerPageRoute(
+      appPageRoute(
+        blurred: true,
         builder: (context) => InTimeLogPage('$id', true, name, command: command),
       ),
     );
@@ -97,7 +101,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
 
     Widget body;
     if (_loading) {
-      body = _buildLoading();
+      body = _buildLoading(isCyber);
     } else if (_items.isEmpty) {
       body = _buildEmpty(isCyber);
     } else {
@@ -109,8 +113,12 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
     }
 
     return Scaffold(
+      // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
+      // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
       backgroundColor:
-          isCyber
+          kWallpaperEdition
+              ? Colors.transparent
+              : isCyber
               ? CyberColors.bg
               : ref.watch(themeProvider).themeColor.bg2Color(),
       appBar: QlAppBar(
@@ -123,7 +131,12 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
             onPressed: _loadData,
             child: Icon(
               CupertinoIcons.refresh,
-              color: ref.watch(themeProvider).primaryColor,
+              color:
+                  kWallpaperEdition
+                      ? isCyber
+                          ? CyberColors.cyan
+                          : AppleColors.accent
+                      : ref.watch(themeProvider).primaryColor,
               size: 22,
             ),
           ),
@@ -133,10 +146,15 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
     );
   }
 
-  Widget _buildLoading() {
+  Widget _buildLoading(bool isCyber) {
     return Center(
       child: LoadingWidget(
-        color: ref.watch(themeProvider).primaryColor,
+        color:
+            kWallpaperEdition
+                ? isCyber
+                    ? CyberColors.cyan
+                    : AppleColors.accent
+                : ref.watch(themeProvider).primaryColor,
         size: 30,
       ),
     );
@@ -153,7 +171,12 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
           text,
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: ref.watch(themeProvider).themeColor.descColor(),
+            color:
+                kWallpaperEdition
+                    ? isCyber
+                        ? CyberColors.descColor
+                        : AppleColors.textSecondary
+                    : ref.watch(themeProvider).themeColor.descColor(),
             fontSize: 14,
           ),
         ),
@@ -194,112 +217,142 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
     final Color countColor =
         widget.isSuccess ? CyberColors.neonGreen : CyberColors.neonRed;
 
+    // 卡片外壳按包分流：壁纸包 GlassCard；主题包 CapsuleGlowCard（高光内发光，主题版原写法）
+    final Widget content = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 排名序号
+        SizedBox(
+          width: 24,
+          child: Text(
+            '${index + 1}',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: _globalFw,
+              color:
+                  kWallpaperEdition
+                      ? isCyber
+                          ? CyberColors.descColor
+                          : AppleColors.textSecondary
+                      : ref.watch(themeProvider).themeColor.descColor(),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: isCyber ? 14 : 15,
+                        fontWeight: _globalFw,
+                        color:
+                            kWallpaperEdition
+                                ? isCyber
+                                    ? CyberColors.titleWhite
+                                    : AppleColors.textPrimary
+                                : ref.watch(themeProvider).themeColor.titleColor(),
+                      ),
+                    ),
+                  ),
+                  if (deleted) ...[
+                    const SizedBox(width: 6),
+                    _buildDeletedTag(isCyber),
+                  ],
+                ],
+              ),
+              if (command.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  command,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color:
+                        kWallpaperEdition
+                            ? isCyber
+                                ? CyberColors.descColor
+                                : AppleColors.textSecondary
+                            : ref.watch(themeProvider).themeColor.descColor(),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              LogEntryButton(
+                enabled: !deleted,
+                onTap: () => _openLog(id, name, command),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        // 次数
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: isCyber ? 20 : 18,
+                fontWeight: _globalFw,
+                color:
+                    isCyber ? countColor : AppleColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '次',
+              style: TextStyle(
+                fontSize: 12,
+                color:
+                    kWallpaperEdition
+                        ? isCyber
+                            ? CyberColors.descColor
+                            : AppleColors.textSecondary
+                        : ref.watch(themeProvider).themeColor.descColor(),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    if (kWallpaperEdition) {
+      return GlassCard(
+        padding: const EdgeInsets.all(14),
+        child: content,
+      );
+    }
     return CapsuleGlowCard.continuous(
       isCyber: isCyber,
       isPinned: false,
       padding: const EdgeInsets.all(14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 排名序号
-          SizedBox(
-            width: 24,
-            child: Text(
-              '${index + 1}',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: _globalFw,
-                color: ref.watch(themeProvider).themeColor.descColor(),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: isCyber ? 14 : 15,
-                          fontWeight: _globalFw,
-                          color:
-                              ref.watch(themeProvider).themeColor.titleColor(),
-                        ),
-                      ),
-                    ),
-                    if (deleted) ...[
-                      const SizedBox(width: 6),
-                      _buildDeletedTag(isCyber),
-                    ],
-                  ],
-                ),
-                if (command.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    command,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: ref.watch(themeProvider).themeColor.descColor(),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                LogEntryButton(
-                  enabled: !deleted,
-                  onTap: () => _openLog(id, name, command),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          // 次数
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '$count',
-                style: TextStyle(
-                  fontSize: isCyber ? 20 : 18,
-                  fontWeight: _globalFw,
-                  color: isCyber ? countColor : AppleColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '次',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: ref.watch(themeProvider).themeColor.descColor(),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+      child: content,
     );
   }
 
   // 已删除任务标记
   Widget _buildDeletedTag(bool isCyber) {
-    final Color color = ref.watch(themeProvider).themeColor.descColor();
+    final Color color =
+        kWallpaperEdition
+            ? isCyber
+                ? CyberColors.descColor
+                : AppleColors.textSecondary
+            : ref.watch(themeProvider).themeColor.descColor();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: color.withValues(alpha: 0.5), width: 0.5),
       ),
-      child: Text(
-        '已删除',
-        style: TextStyle(fontSize: 10, color: color),
-      ),
+      child: Text('已删除', style: TextStyle(fontSize: 10, color: color)),
     );
   }
 }

@@ -2,9 +2,12 @@ import 'package:qinglong_app/utils/share_utils.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/pauseable_timer_mixin.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
@@ -240,17 +243,21 @@ class _InTimeLogPageState extends ConsumerState<InTimeLogPage>
       "暂无日志".toast();
       return;
     }
+    final Widget fullLogBody = CupertinoScrollbar(
+      child: LogTextView(
+        content: full,
+        accountIndex: SingleAccountPageState.of(context)?.index ?? 0,
+      ),
+    );
     Navigator.of(context).push(
-      MaterialPageRoute(
+      appPageRoute(
         builder:
             (_) => Scaffold(
               appBar: QlAppBar(canBack: true, title: "${widget.title} · 完整日志"),
-              body: CupertinoScrollbar(
-                child: LogTextView(
-                  content: full,
-                  accountIndex: SingleAccountPageState.of(context)?.index ?? 0,
-                ),
-              ),
+              body:
+                  kWallpaperEdition
+                      ? GlassPageBackground(child: fullLogBody)
+                      : fullLogBody,
             ),
       ),
     );
@@ -294,34 +301,41 @@ class _InTimeLogPageState extends ConsumerState<InTimeLogPage>
             ],
             title: widget.title,
           ),
-          body:
-              (content == null)
-                  ? const Center(child: LoadingWidget())
-                  : (content!.isEmpty && !canRequest)
-                  // 轮询已停且无内容：多半是脚本还没开始写日志，
-                  // 给个手动重开的入口，不然这页永远停在"暂无日志"
-                  ? _buildEmptyReload(context)
-                  : CupertinoScrollbar(
-                    child: LogTextView(
-                      content: _renderContent ?? content,
-                      accountIndex:
-                          SingleAccountPageState.of(context)?.index ?? 0,
-                      scrollController: controller,
-                      // 超过渲染上限时，顶部给「查看完整日志」入口。
-                      // 原来只看最后 96KB 且没有任何提示，
-                      // 长日志用户会以为前面内容丢了（"日志显示不全"）
-                      truncatedHint:
-                          (content?.length ?? 0) > _maxRenderChars
-                              ? "仅显示最后 ${(_maxRenderChars / 1024).round()}KB"
-                                  "（共 ${((content?.length ?? 0) / 1024).round()}KB），"
-                                  "点击查看完整日志"
-                              : null,
-                      onShowFull: () => _openFullLog(content ?? ""),
-                    ),
-                  ),
+          body: _buildPageBody(context),
         );
       },
     );
+  }
+
+  Widget _buildPageBody(BuildContext context) {
+    final Widget bodyContent =
+        (content == null)
+            ? const Center(child: LoadingWidget())
+            : (content!.isEmpty && !canRequest)
+            // 轮询已停且无内容：多半是脚本还没开始写日志，
+            // 给个手动重开的入口，不然这页永远停在"暂无日志"
+            ? _buildEmptyReload(context)
+            : CupertinoScrollbar(
+              child: LogTextView(
+                content: _renderContent ?? content,
+                accountIndex:
+                    SingleAccountPageState.of(context)?.index ?? 0,
+                scrollController: controller,
+                // 超过渲染上限时，顶部给「查看完整日志」入口。
+                // 原来只看最后 96KB 且没有任何提示，
+                // 长日志用户会以为前面内容丢了（"日志显示不全"）
+                truncatedHint:
+                    (content?.length ?? 0) > _maxRenderChars
+                        ? "仅显示最后 ${(_maxRenderChars / 1024).round()}KB"
+                            "（共 ${((content?.length ?? 0) / 1024).round()}KB），"
+                            "点击查看完整日志"
+                        : null,
+                onShowFull: () => _openFullLog(content ?? ""),
+              ),
+            );
+    return kWallpaperEdition
+        ? GlassPageBackground(child: bodyContent)
+        : bodyContent;
   }
 
   @override
