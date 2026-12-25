@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -46,7 +47,10 @@ class _ConfigDetailPageState extends ConsumerState<ConfigDetailPage> {
     final _ = ref.watch(themeProvider);
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: ref.watch(themeProvider).themeColor.codeBgColor(),
+      backgroundColor:
+          kWallpaperEdition
+              ? Colors.transparent
+              : ref.watch(themeProvider).themeColor.codeBgColor(),
       appBar: QlAppBar(
         canBack: true,
         title: widget.bean.title ?? "",

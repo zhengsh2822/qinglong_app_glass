@@ -204,11 +204,11 @@ Future<bool> _deleteByTempTask(BuildContext context, String name) async {
 
   // 清理临时任务，避免残留在任务列表（放在复核之后，防止提前删除打断正在执行的 rm）
   await api.delTask([id]);
+  if (!context.mounted) return false;
 
   // 兜底：任务机制在本面板不可用时，改用纯 HTTP 的"另存为"链路删除
   // （借面板自身的 rmPath 删掉 origin，完全不依赖调度器）
   if (!removed) {
-    if (!context.mounted) return false;
     await _deleteBySaveAs(context, name);
     removed = await _pollRemoved(api, accountIndex, name, 4);
   }

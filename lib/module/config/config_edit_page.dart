@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/utils/webdav_backup_utils.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
@@ -99,7 +100,10 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: ref.watch(themeProvider).themeColor.codeBgColor(),
+      backgroundColor:
+          kWallpaperEdition
+              ? Colors.transparent
+              : ref.watch(themeProvider).themeColor.codeBgColor(),
       appBar: QlAppBar(
         canBack: true,
         backCall: () {
@@ -108,43 +112,16 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
           if (preResult == result) {
             Navigator.of(context).pop(result);
           } else {
-            showCupertinoDialog(
-              context: context,
-              useRootNavigator: false,
-              builder:
-                  (childContext) => AlertDialog(
-                    contentPadding: const EdgeInsets.symmetric(
-                      vertical: 10,
-                      horizontal: 15,
-                    ),
-                    elevation: 0,
-                    title: const Text("温馨提示"),
-                    content: const Text("你编辑的内容还没用提：确定退出吗?"),
-                    actions: [
-                      TextButton(
-                        child: const Text(
-                          "取消",
-                          style: TextStyle(color: Color(0xff999999)),
-                        ),
-                        onPressed: () {
-                          Navigator.of(childContext).pop();
-                        },
-                      ),
-                      TextButton(
-                        child: Text(
-                          "确定",
-                          style: TextStyle(
-                            color: ref.watch(themeProvider).primaryColor,
-                          ),
-                        ),
-                        onPressed: () {
-                          Navigator.of(childContext).pop();
-                          Navigator.of(context).pop();
-                        },
-                      ),
-                    ],
-                  ),
-            );
+            // 退出确认弹窗两个包统一用公共 showConfirmDialog（壁纸版写法）
+            showConfirmDialog(
+              context,
+              title: "温馨提示",
+              content: "你编辑的内容还没用提交,确定退出吗?",
+            ).then((confirmed) {
+              if (!context.mounted) return;
+              if (confirmed != true) return;
+              Navigator.of(context).pop();
+            });
           }
         },
         title: '编辑${widget.title}',
@@ -317,6 +294,7 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
     String defaultValue = "";
     try {
       var clipBoard = await Clipboard.getData(Clipboard.kTextPlain);
+      if (!mounted) return;
 
       if (clipBoard != null && clipBoard.text != null) {
         String tempText = clipBoard.text!;

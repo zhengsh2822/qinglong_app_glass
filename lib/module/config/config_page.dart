@@ -6,23 +6,27 @@ import 'package:qinglong_app/base/base_state_widget.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/routes.dart';
-import 'package:qinglong_app/base/ui/card_transition_source.dart';
-import 'package:qinglong_app/module/config/config_detail_page.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
-import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
+import 'package:qinglong_app/base/ui/card_transition_source.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/empty_widget.dart';
+import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/module/config/add_config_page.dart';
 import 'package:qinglong_app/module/config/config_actions.dart';
 import 'package:qinglong_app/module/config/config_bean.dart';
+import 'package:qinglong_app/module/config/config_detail_page.dart';
+import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/utils/utils.dart';
 
 import 'config_viewmodel.dart';
-import '../../base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
+import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 
 class ConfigPage extends ConsumerStatefulWidget {
   const ConfigPage({super.key});
@@ -32,12 +36,13 @@ class ConfigPage extends ConsumerStatefulWidget {
 }
 
 class ConfigPageState extends ConsumerState<ConfigPage>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver,
+    with
+        SingleTickerProviderStateMixin,
+        WidgetsBindingObserver,
         AutomaticKeepAliveClientMixin {
   // PageView 底部 tab 场景保活：切走不销毁，保留页内状态
   @override
   bool get wantKeepAlive => true;
-
   BuildContext? childContext;
   String? configContent;
   bool gotoConfigDetailed = false;
@@ -73,25 +78,6 @@ class ConfigPageState extends ConsumerState<ConfigPage>
     }
   }
 
-  /// 重新拉取配置文件列表（删除成功后刷新；列表页 keepAlive 需主动刷新）
-  void refreshConfigList() {
-    ref
-        .read(
-          SingleAccountPageState.ofConfigProvider(context)(
-            getProviderName(context),
-          ).notifier,
-        )
-        .loadData(context, false);
-  }
-
-  /// 长按配置文件卡片 → 更多操作弹层（编辑/分享/下载/删除）
-  ///
-  /// 自带文件不显示删除项，仅自建文件可删；删除成功后刷新列表。
-  void _showActions(BuildContext context, ConfigBean bean) {
-    HapticFeedback.mediumImpact();
-    showConfigActions(context, bean: bean, onDeleted: refreshConfigList);
-  }
-
   Future<void> loadConfigData(BuildContext context) async {
     HttpResponse<String> result = await SingleAccountPageState.ofApi(
       context,
@@ -117,6 +103,25 @@ class ConfigPageState extends ConsumerState<ConfigPage>
     }
   }
 
+  /// 重新拉取配置文件列表（删除成功后刷新；列表页 keepAlive 需主动刷新）
+  void refreshConfigList() {
+    ref
+        .read(
+          SingleAccountPageState.ofConfigProvider(context)(
+            getProviderName(context),
+          ).notifier,
+        )
+        .loadData(context, false);
+  }
+
+  /// 长按配置文件卡片 → 更多操作弹层（编辑/分享/下载/删除）
+  ///
+  /// 自带文件不显示删除项，仅自建文件可删；删除成功后刷新列表。
+  void _showActions(BuildContext context, ConfigBean bean) {
+    HapticFeedback.mediumImpact();
+    showConfigActions(context, bean: bean, onDeleted: refreshConfigList);
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context); // keepAlive 保活（AutomaticKeepAliveClientMixin）
@@ -133,7 +138,7 @@ class ConfigPageState extends ConsumerState<ConfigPage>
             onPressed: () {
               Navigator.of(context)
                   .push(
-                    ContainerPageRoute(
+                    appPageRoute(
                       builder: (context) => const AddConfigPage(),
                     ),
                   )
@@ -243,8 +248,8 @@ class ConfigPageState extends ConsumerState<ConfigPage>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 }
@@ -271,11 +276,20 @@ class ConfigCell extends ConsumerWidget {
               maxLines: 1,
               style: TextStyle(
                 overflow: TextOverflow.ellipsis,
+                // 取色、字重、字体按包分流：壁纸包读壁纸版自定义字色（MiSans），
+                // 主题包跟随主题取色和全局字重（四档 400/500/600/700），统一三个模式
                 color:
-                ref.watch(themeProvider).themeColor.titleColor(),
+                    kWallpaperEdition
+                        ? (isCyber
+                            ? CyberColors.titleWhite
+                            : AppleColors.textPrimary)
+                        : ref.watch(themeProvider).themeColor.titleColor(),
                 fontSize: 17,
-                // 跟随全局字重（四档 400/500/600/700），统一三个模式
-                fontWeight: FontWeight(ref.watch(textWeightProvider)),
+                fontWeight:
+                    kWallpaperEdition
+                        ? (isCyber ? null : FontWeight.w600)
+                        : FontWeight(ref.watch(textWeightProvider)),
+                fontFamily: kWallpaperEdition ? 'MiSans' : null,
               ),
             ),
           ),
@@ -288,40 +302,85 @@ class ConfigCell extends ConsumerWidget {
       ),
     );
 
-    // 卡片共享展开：点击 → 内容隐藏 → 容器从卡片矩形展开配置详情；
-    // 卡片外壳（CapsuleGlowCard）保持可见，收回时无缝衔接。
-    // configContent 为无状态配置（无 GlobalKey），child 与 source 复用安全
     return SizedBox(
       width: MediaQuery.of(context).size.width,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CapsuleGlowCard.continuous(
-            isCyber: isCyber,
-            isPinned: false,
-            margin: EdgeInsets.symmetric(
-              horizontal: AppleColors.spaceMd,
-              vertical: 6,
-            ),
-            child: ClipPath(
-              clipper: ShapeBorderClipper(
-                shape: appCornerBorder(radius: AppleColors.radiusCard),
+          // 卡片外壳按包分流：两版 CardTransitionSource 与卡片的嵌套顺序相反，不能并成一份。
+          // 壁纸包 = 转场源包住毛玻璃卡片；主题包 = CapsuleGlowCard 包住转场源（四种外观都在这条分支）
+          if (kWallpaperEdition)
+            Container(
+              margin: EdgeInsets.symmetric(
+                horizontal: isCyber ? 12 : AppleColors.spaceMd,
+                vertical: 6,
               ),
-              child: Material(
-                color: Colors.transparent,
-                child: CardTransitionSource(
-                  child: configContent,
-                  sourceBuilder: (_) => configContent,
-                  pageBuilder: (context) => ConfigDetailPage(bean: bean),
+              // 卡片共享展开：点击卡片 → 卡片隐藏 → 容器从卡片矩形展开详情页
+              child: CardTransitionSource(
+                sourceBuilder: (ctx) => configContent,
+                pageBuilder: (context) => ConfigDetailPage(bean: bean),
+                blurSigma: 6,
+                blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
+                onResult: (value) {
                   // 详情页里删除成功会 pop(true)：回到列表时同步刷新
-                  onResult: (value) {
-                    if (value == true) onDeleted?.call();
-                  },
+                  if (value == true) onDeleted?.call();
+                },
+                child: OptimizedFrostedGlass(
+                  sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+                  // 与 GlassCard/GlassListItemCard 一致：全透明仅模糊，
+                  // 不叠加默认 15% 白膜
+                  tintColor: Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppleColors.radiusCard),
+                  child: Container(
+                    decoration: ShapeDecoration(
+                      color: Colors.transparent,
+                      // 单层描边：统一明显青色描边（cardStroke），
+                      // 形状走连续曲率，与毛玻璃裁剪轮廓完全重合
+                      shape: appCornerBorder(
+                        radius: AppleColors.radiusCard,
+                        side: BorderSide(color: CyberColors.cardStroke, width: 1),
+                      ),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(AppleColors.radiusCard),
+                      child: configContent,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            // 卡片共享展开：点击 → 内容隐藏 → 容器从卡片矩形展开配置详情；
+            // 卡片外壳（CapsuleGlowCard）保持可见，收回时无缝衔接。
+            // configContent 为无状态配置（无 GlobalKey），child 与 source 复用安全
+            CapsuleGlowCard.continuous(
+              isCyber: isCyber,
+              isPinned: false,
+              margin: EdgeInsets.symmetric(
+                horizontal: AppleColors.spaceMd,
+                vertical: 6,
+              ),
+              child: ClipPath(
+                clipper: ShapeBorderClipper(
+                  shape: appCornerBorder(radius: AppleColors.radiusCard),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: CardTransitionSource(
+                    child: configContent,
+                    sourceBuilder: (_) => configContent,
+                    pageBuilder: (context) => ConfigDetailPage(bean: bean),
+                    // 详情页里删除成功会 pop(true)：回到列表时同步刷新
+                    onResult: (value) {
+                      if (value == true) onDeleted?.call();
+                    },
+                  ),
                 ),
               ),
             ),
-          ),
+          isCyber ? const SizedBox.shrink() : const SizedBox.shrink(),
         ],
       ),
     );
