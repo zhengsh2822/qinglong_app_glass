@@ -23,7 +23,7 @@ Created: 2026-12-26
 
 ## Decisions so far
 
-（尚无）
+- [实测壁纸版独有测试在主题版代码上能否通过](issues/08-task-run-wallpaper-only-tests.md)：两个文件共 7 个用例全部通过，阶段 2 并入，并入后基线 250 例；顺带确认两个 `.frag` 应取壁纸版（消除 Flutter 的着色器告警）。
 
 ## Not yet specified
 
