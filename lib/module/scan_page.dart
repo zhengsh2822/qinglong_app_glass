@@ -1,17 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/http/api.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/radar_scan_view.dart';
 import 'package:qinglong_app/module/home/system_bean.dart';
 import 'package:qinglong_app/module/others/dependencies/dependency_bean.dart';
 import 'package:qinglong_app/module/task/task_bean2.dart';
 import 'package:qinglong_app/module/task/task_bean.dart';
 import 'package:qinglong_app/utils/extension.dart';
+import 'package:qinglong_app/utils/utils.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 
 import '../../main.dart';
@@ -36,13 +39,20 @@ class ScanPageState extends ConsumerState<ScanPage> {
   // 只扫描定时任务引用的脚本（默认开启），跳过未被任何定时任务引用的脚本
   bool _onlyTaskScripts = true;
 
+  /// 扫描轮次令牌：每启动新一轮扫描自增。
+  /// 旧轮次循环发现令牌不匹配时立即退出，且不再触碰任何状态，
+  /// 防止旧循环结束时把新一轮的状态覆盖回"扫描完成"。
+  int _scanGeneration = 0;
+
   var textProvider = StateProvider<String>((ref) => "");
 
   @override
   Widget build(BuildContext context) {
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
     final Widget scaffold = Scaffold(
-      backgroundColor: isCyber ? Colors.transparent : null,
+      backgroundColor: kWallpaperEdition
+          ? Colors.transparent
+          : (isCyber ? Colors.transparent : null),
       appBar: QlAppBar(
         title: "扫描缺失的依赖",
         backCall: () {
@@ -53,7 +63,8 @@ class ScanPageState extends ConsumerState<ScanPage> {
               context,
               title: '温馨提示',
               content: '当前正在扫描文件,确定退出吗?',
-              danger: false,
+              // 壁纸版这个确认框是 danger 样式，主题版不是
+              danger: kWallpaperEdition,
             ).then((confirmed) {
               if (confirmed != true) return;
               if (!context.mounted) return;
@@ -62,67 +73,91 @@ class ScanPageState extends ConsumerState<ScanPage> {
           }
         },
       ),
-      body: scanWidget(),
+      body: kWallpaperEdition
+          ? GlassPageBackground(child: scanWidget())
+          : scanWidget(),
     );
     return isCyber ? CyberBackground(child: scaffold) : scaffold;
   }
 
   void _startScan() async {
+    // 本轮令牌：启动新一轮时自增，旧轮次据此退出
+    // （来自壁纸版的防重入保护，两个包都要有：连续点击扫描不会串结果）
+    final int generation = ++_scanGeneration;
     try {
       List<String> jsInstalled = [];
       List<String> pyInstalled = [];
       Api api = Api(SingleAccountPageState.of(context)?.index ?? 0);
-
-      // 获取脚本目录树
-      HttpResponse<List<ScriptData>> scriptResponse =
-          await SingleAccountPageState.ofApi(context).scripts();
-      if (!scriptResponse.success || scriptResponse.bean == null) {
-        scaning = false;
-        setState(() {});
-        "获取脚本列表失败".toast();
-        return;
-      }
-      List<ScriptData> scripts = scriptResponse.bean!;
-
-      // 若开启"只扫定时任务脚本"，则按 task 命令的脚本路径过滤掉未被任务引用的脚本
-      if (_onlyTaskScripts) {
-        Set<String> taskScriptPaths = await _fetchTaskScriptPaths(api);
-        if (taskScriptPaths.isNotEmpty) {
-          int before = _countScriptFiles(scripts);
-          _filterUntrackedScripts(scripts, taskScriptPaths);
-          scripts.removeWhere(
-            (element) =>
-                element.title == "node_modules" ||
-                element.title == "__pycache__" ||
-                element.title == ".git" ||
-                element.title.endsWith(".pyc"),
-          );
-          int after = _countScriptFiles(scripts);
-          // 兜底：task command 路径与 ScriptData.key 形态不一致（如 ql repo 拉取的仓库）
-          // 会导致过滤后仍有大量脚本被扫描，此时打印提示并保留全量扫，避免漏扫
-          if (after == before) {
-            logger.w(
-              "扫描过滤未匹配到任何脚本：定时任务 command 路径与 ScriptData.key 不一致，回退为全量扫描",
-            );
-          }
-        } else {
-          logger.w("未找到任何定时任务脚本，回退为全量扫描");
+      if (kWallpaperEdition) {
+        // 壁纸包：壁纸版算法——遍历定时任务、读运行日志、正则出缺失模块（只对跑过的任务有效）
+        await _scanByTaskLog(api, generation, jsInstalled, pyInstalled);
+      } else {
+        // 主题包：主题版算法——静态读脚本源码，能查出还没运行过的任务缺哪些依赖
+        // 获取脚本目录树
+        HttpResponse<List<ScriptData>> scriptResponse =
+            await SingleAccountPageState.ofApi(context).scripts();
+        // 网络请求期间可能已启动新一轮扫描，旧轮次立即废弃
+        if (generation != _scanGeneration) return;
+        if (!scriptResponse.success || scriptResponse.bean == null) {
+          scaning = false;
+          if (mounted) setState(() {});
+          "获取脚本列表失败".toast();
+          return;
         }
+        List<ScriptData> scripts = scriptResponse.bean!;
+
+        // 若开启"只扫定时任务脚本"，则按 task 命令的脚本路径过滤掉未被任务引用的脚本
+        if (_onlyTaskScripts) {
+          Set<String> taskScriptPaths = await _fetchTaskScriptPaths(api);
+          if (generation != _scanGeneration) return;
+          if (taskScriptPaths.isNotEmpty) {
+            int before = _countScriptFiles(scripts);
+            _filterUntrackedScripts(scripts, taskScriptPaths);
+            scripts.removeWhere(
+              (element) =>
+                  element.title == "node_modules" ||
+                  element.title == "__pycache__" ||
+                  element.title == ".git" ||
+                  element.title.endsWith(".pyc"),
+            );
+            int after = _countScriptFiles(scripts);
+            // 兜底：task command 路径与 ScriptData.key 形态不一致（如 ql repo 拉取的仓库）
+            // 会导致过滤后仍有大量脚本被扫描，此时打印提示并保留全量扫，避免漏扫
+            if (after == before) {
+              logger.w(
+                "扫描过滤未匹配到任何脚本：定时任务 command 路径与 ScriptData.key 不一致，回退为全量扫描",
+              );
+            }
+          } else {
+            logger.w("未找到任何定时任务脚本，回退为全量扫描");
+          }
+        }
+
+        // 先统计脚本源码总文件数，作为雷达进度总数
+        _totalCount = _countScriptFiles(scripts);
+        _currentIndex = 0;
+        if (mounted) setState(() {});
+
+        // 递归扫描所有脚本源码，提取并自动安装缺失依赖
+        await _scanScripts(
+          scripts,
+          "",
+          api,
+          jsInstalled,
+          pyInstalled,
+          generation,
+        );
       }
 
-      // 先统计脚本源码总文件数，作为雷达进度总数
-      _totalCount = _countScriptFiles(scripts);
-      _currentIndex = 0;
-      if (mounted) setState(() {});
-
-      // 递归扫描所有脚本源码，提取并自动安装缺失依赖
-      await _scanScripts(scripts, "", api, jsInstalled, pyInstalled);
+      // 收尾前再次确认本轮次仍是最新（防止 await 期间被新一轮取代 / 被停止）
+      if (generation != _scanGeneration) return;
 
       // 扫描完成：进度条收尾到 100%
       _currentIndex = _totalCount;
       if (mounted) setState(() {});
       scaning = false;
       WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
+        if (!mounted) return;
         if (jsInstalled.isNotEmpty || pyInstalled.isNotEmpty) {
           showConfirmDialog(
             context,
@@ -136,13 +171,109 @@ class ScanPageState extends ConsumerState<ScanPage> {
           "暂未发现缺失的依赖".toast();
         }
       });
-      setState(() {});
+      if (mounted) setState(() {});
     } catch (e) {
+      // 异常也只由最新轮次处理
+      if (generation != _scanGeneration) return;
       scaning = false;
       _totalCount = 0;
       _currentIndex = 0;
-      setState(() {});
+      if (mounted) setState(() {});
       "扫描失败: $e".toast();
+    }
+  }
+
+  /// 壁纸包专用：壁纸版扫描算法——遍历定时任务、逐个取运行日志，
+  /// 用 [foundReg] 从日志里正则出缺失模块并安装（只对跑过的任务有效）。
+  /// [generation] 为本轮令牌：旧轮次在 await 之后发现令牌不符就退出，不再回写状态。
+  Future<void> _scanByTaskLog(
+    Api api,
+    int generation,
+    List<String> jsInstalled,
+    List<String> pyInstalled,
+  ) async {
+    List<TaskBean> list =
+        ref
+            .read(
+              SingleAccountPageState.ofTaskProvider(context)(
+                getProviderName(context),
+              ).notifier,
+            )
+            .list;
+    List<DependencyBean> jsList = [];
+    List<DependencyBean> pyList = [];
+    var jsDep = await api.dependencies("nodejs");
+
+    // 网络请求期间可能已启动新一轮扫描，旧轮次立即废弃
+    if (generation != _scanGeneration) return;
+
+    if (jsDep.success) {
+      jsList.addAll(jsDep.bean ?? []);
+    }
+    var pyDep = await api.dependencies("python3");
+    if (generation != _scanGeneration) return;
+    if (pyDep.success) {
+      pyList.addAll(pyDep.bean ?? []);
+    }
+
+    // 在网络请求之后才计算需要扫描的有效任务数，确保进度条数字和"实际扫描"严格对齐
+    int totalCount = 0;
+    for (TaskBean bean in list) {
+      if (bean.command == null || bean.command!.isEmpty) continue;
+      String command = bean.command!.trim().split(" ").last;
+      if (!command.endsWith(".js") &&
+          !command.endsWith(".ts") &&
+          !command.endsWith(".py")) {
+        continue;
+      }
+      totalCount++;
+    }
+
+    _totalCount = totalCount;
+    _currentIndex = 0;
+    if (mounted) setState(() {});
+
+    for (TaskBean bean in list) {
+      // 旧轮次（被新一轮取代 / 被停止）直接退出，不再触碰状态
+      if (scaning == false || generation != _scanGeneration) return;
+      if (bean.command == null || bean.command!.isEmpty) continue;
+      String command = bean.command!.trim().split(" ").last;
+      if (!command.endsWith(".js") &&
+          !command.endsWith(".ts") &&
+          !command.endsWith(".py")) {
+        continue;
+      }
+
+      _currentIndex++;
+      if (mounted) setState(() {});
+      _updateDescText("正在扫描: $command");
+      if (!mounted) return;
+      HttpResponse<String> response = await SingleAccountPageState.ofApi(
+        context,
+      ).inTimeLog(bean.sId!);
+
+      String text = "";
+
+      if (response.success &&
+          response.bean != null &&
+          response.bean!.isNotEmpty) {
+        text = response.bean ?? "";
+        String? found = foundReg(command, text);
+        if (found != null && found.isNotEmpty) {
+          var result = await autoInstallFounded(
+            api,
+            found,
+            command.endsWith(".py"),
+          );
+          if (result == true) {
+            if (command.endsWith(".py")) {
+              pyInstalled.add(found);
+            } else {
+              jsInstalled.add(found);
+            }
+          }
+        }
+      }
     }
   }
 
@@ -165,15 +296,18 @@ class ScanPageState extends ConsumerState<ScanPage> {
   }
 
   /// 递归历遍脚本树，读取脚本源码并提取/安装缺失依赖
+  ///
+  /// [generation] 为本轮扫描令牌：await 之后发现令牌不符（被新一轮取代）立即退出，不再回写状态
   Future<void> _scanScripts(
     List<ScriptData> scripts,
     String path,
     Api api,
     List<String> jsInstalled,
     List<String> pyInstalled,
+    int generation,
   ) async {
     for (var script in scripts) {
-      if (scaning == false) break;
+      if (scaning == false || generation != _scanGeneration) break;
       if (script.type == "directory") {
         // 目录的 path 用 title 拼接（与 ScriptData.key 形式一致）
         String childPath =
@@ -184,6 +318,7 @@ class ScanPageState extends ConsumerState<ScanPage> {
           api,
           jsInstalled,
           pyInstalled,
+          generation,
         );
       } else if (_isScriptFile(script.title)) {
         _currentIndex++;
@@ -206,6 +341,8 @@ class ScanPageState extends ConsumerState<ScanPage> {
           // 提取脚本源码中 require/import 的依赖，并比对自动安装缺失项
           List<String> deps = extractScriptDeps(content, isPy);
           for (String dep in deps) {
+            // 旧轮次（被新一轮取代）立即退出，不再继续安装
+            if (generation != _scanGeneration) return;
             if (dep.isEmpty) continue;
             var installed = await autoInstallFounded(api, dep, isPy);
             if (installed == true) {
@@ -399,25 +536,37 @@ class ScanPageState extends ConsumerState<ScanPage> {
                 ),
               ),
               const SizedBox(height: 20),
-              SizedBox(
-                width: MediaQuery.of(context).size.width * 0.8,
-                child: SettingsSwitchRow(
-                  title: "只扫描定时任务的脚本",
-                  value: _onlyTaskScripts,
-                  onChanged: (v) {
-                    if (scaning) return;
-                    setState(() => _onlyTaskScripts = v);
-                  },
+              // 主题包：开关行「只扫描定时任务的脚本」；壁纸包用壁纸版算法，没有这个开关
+              if (!kWallpaperEdition) ...[
+                SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.8,
+                  child: SettingsSwitchRow(
+                    title: "只扫描定时任务的脚本",
+                    value: _onlyTaskScripts,
+                    onChanged: (v) {
+                      if (scaning) return;
+                      setState(() => _onlyTaskScripts = v);
+                    },
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 20),
+              ],
               SizedBox(
                 width: MediaQuery.of(context).size.width / 2,
                 child: ButtonWidget(
-                  title: !scaning ? "开始扫描" : "停止扫描",
+                  // 壁纸包：扫描完成后按钮显示「再次扫描」（壁纸版写法）
+                  title:
+                      !scaning
+                          ? (kWallpaperEdition && _totalCount > 0
+                              ? "再次扫描"
+                              : "开始扫描")
+                          : "停止扫描",
                   onTap: () {
                     if (scaning == true) {
                       scaning = false;
+                      // 壁纸包：令牌失效，让仍在 await 的旧轮次循环彻底退出（壁纸版写法）；
+                      // 主题包保持主题版行为（停止后仍走收尾），新一轮启动时令牌自会失效
+                      if (kWallpaperEdition) _scanGeneration++;
                       setState(() {});
                       ref.read(textProvider.notifier).state = "";
                     } else {
@@ -520,6 +669,64 @@ class ScanPageState extends ConsumerState<ScanPage> {
       }
     }
     return false;
+  }
+
+  /// 壁纸包专用：从单个任务的运行日志里找出第一个缺失的模块名（壁纸版算法）
+  static String? foundReg(String command, String text) {
+    if (text.isEmpty) return null;
+
+    if (command.isEmpty) return null;
+
+    String? founded;
+    if (command.endsWith(".py")) {
+      RegExp firstReg = RegExp(r"No module named '(.*)'");
+
+      var firstMatch = firstReg.firstMatch(text);
+      int firstStart = firstMatch?.start ?? -1;
+      int firstEnd = firstMatch?.end ?? -1;
+
+      if (firstStart >= 0 && firstEnd >= 0) {
+        founded = text.substring(firstStart + 17, firstEnd - 1);
+      } else {
+        RegExp secondReg = RegExp(r'No module named "(.*)"');
+
+        var secondMatch = secondReg.firstMatch(text);
+        int secondStart = secondMatch?.start ?? -1;
+        int secondEnd = secondMatch?.end ?? -1;
+        if (secondStart >= 0 && secondEnd >= 0) {
+          founded = text.substring(secondStart + 17, secondEnd - 1);
+        }
+      }
+    } else {
+      RegExp firstReg = RegExp(r"Cannot find module '(.*)'");
+
+      var firstMatch = firstReg.firstMatch(text);
+      int firstStart = firstMatch?.start ?? -1;
+      int firstEnd = firstMatch?.end ?? -1;
+
+      if (firstStart >= 0 && firstEnd >= 0) {
+        founded = text.substring(firstStart + 20, firstEnd - 1);
+      } else {
+        RegExp secondReg = RegExp(r'Cannot find module "(.*)"');
+
+        var secondMatch = secondReg.firstMatch(text);
+        int secondStart = secondMatch?.start ?? -1;
+        int secondEnd = secondMatch?.end ?? -1;
+        if (secondStart >= 0 && secondEnd >= 0) {
+          founded = text.substring(secondStart + 20, secondEnd - 1);
+        }
+      }
+    }
+
+    if (founded != null && founded.isNotEmpty) {
+      if (founded.contains((".")) || founded.contains("/")) {
+        return null;
+      } else {
+        return founded;
+      }
+    }
+
+    return null;
   }
 
   /// 同时搜索 NodeJS 和 Python 缺失依赖错误，返回所有找到的依赖名

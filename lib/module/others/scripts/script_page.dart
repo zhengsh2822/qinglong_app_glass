@@ -12,6 +12,7 @@ import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/floating_search_bar_area.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/tree/models/script_data.dart';
@@ -24,7 +25,8 @@ import '../../../base/ui/tree/tree_view.dart';
 import '../../../base/ui/tree/tree_view_controller.dart';
 import '../../../main.dart';
 import '../../home/system_bean.dart';
-import '../../../base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 import 'package:qinglong_app/base/ui/content_entrance.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
@@ -93,14 +95,102 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
   @override
   Widget build(BuildContext context) {
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    // 页面主体：壁纸包垫 GlassPageBackground（壁纸版写法）；主题包不垫（主题版写法）
+    final Widget body =
+        list.isEmpty
+            ? const Center(child: LoadingWidget())
+            // 数据到位后内容柔和进场（首次挂载播放一次）：淡入 + 轻微上移
+            : ContentEntrance(
+              child: FloatingSearchBarArea(
+                controller: searchText,
+                listView: RefreshIndicator(
+                  color: Theme.of(context).primaryColor,
+                  onRefresh: () async {
+                    await loadData();
+                    return Future.value();
+                  },
+                  child: TreeView(
+                    // 顶部间距 64 = 搜索框区域(10+44) + 间距10，放在列表内部（滚动时被内容填充，无背景色块）
+                    padding: const EdgeInsets.only(top: 64),
+                    controller: _treeViewController,
+                    onExpansionChanged: (key, state) {
+                      ScriptData? node = _treeViewController.getNode(key);
+                      if (node != null) {
+                        List<ScriptData> updated = _treeViewController
+                            .updateNode(
+                              key,
+                              node.copyWith(expanded: !node.expanded),
+                            );
+                        setState(() {
+                          _treeViewController = _treeViewController
+                              .copyWith(children: updated);
+                        });
+                        // 2.25+：目录子项按需懒加载（entries 分页）
+                        if (!node.expanded &&
+                            _is25 &&
+                            node.isParent &&
+                            node.children.isEmpty &&
+                            !_loadedScriptDirs.contains(key)) {
+                          _loadScriptChildren(key);
+                        }
+                      }
+                    },
+                    onDeleteSelfClick: (ScriptData data) {
+                      showConfirmDialog(
+                        context,
+                        title: '确认删除',
+                        content: '确认删除吗',
+                        danger: true,
+                      ).then((confirmed) {
+                        if (confirmed != true) return;
+                        deleteFold(data);
+                      });
+                    },
+                    onNodeTap: (key) {
+                      ScriptData? selectedNode = _treeViewController
+                          .getNode(key);
+                      String? path = selectedNode?.parent;
+                      if (path == null || path.isEmpty) {
+                        // For root-level files, extract path from key (e.g., "repo/file.js" -> "repo")
+                        String nodeKey = selectedNode?.key ?? "";
+                        int lastSlash = nodeKey.lastIndexOf('/');
+                        if (lastSlash > 0) {
+                          path = nodeKey.substring(0, lastSlash);
+                        }
+                      }
+                      Navigator.of(context)
+                          .pushNamed(
+                            Routes.routeScriptDetail,
+                            arguments: {
+                              "title": selectedNode?.title,
+                              "path": path,
+                            },
+                          )
+                          .then((value) {
+                            if (value != null && value == true) {
+                              loadData();
+                            }
+                          });
+                    },
+                  ),
+                ),
+              ),
+            );
+
     final scaffold = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onPanDown: (_) {
         FocusManager.instance.primaryFocus?.unfocus();
       },
       child: Scaffold(
-        // 赛博模式下背景设为透明，让 CyberBackground 的渐变透出；苹果模式用主题默认背景
-        backgroundColor: isCyber ? Colors.transparent : null,
+        // 壁纸包：透明底，透出全局壁纸（壁纸版写法）
+        // 主题包：赛博模式透明让 CyberBackground 的渐变透出；其余外观用主题默认背景
+        backgroundColor:
+            kWallpaperEdition
+                ? Colors.transparent
+                : isCyber
+                ? Colors.transparent
+                : null,
         floatingActionButton: Visibility(
           visible: buttonshow,
           child: FloatingActionButton(
@@ -162,86 +252,7 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
             ),
           ],
         ),
-        body:
-            list.isEmpty
-                ? const Center(child: LoadingWidget())
-                // 数据到位后内容柔和进场（首次挂载播放一次）：淡入 + 轻微上移
-                : ContentEntrance(
-                  child: FloatingSearchBarArea(
-                    controller: searchText,
-                    listView: RefreshIndicator(
-                      color: Theme.of(context).primaryColor,
-                      onRefresh: () async {
-                        await loadData();
-                        return Future.value();
-                      },
-                      child: TreeView(
-                        // 顶部间距 64 = 搜索框区域(10+44) + 间距10，放在列表内部（滚动时被内容填充，无背景色块）
-                        padding: const EdgeInsets.only(top: 64),
-                        controller: _treeViewController,
-                        onExpansionChanged: (key, state) {
-                          ScriptData? node = _treeViewController.getNode(key);
-                          if (node != null) {
-                            List<ScriptData> updated = _treeViewController
-                                .updateNode(
-                                  key,
-                                  node.copyWith(expanded: !node.expanded),
-                                );
-                            setState(() {
-                              _treeViewController = _treeViewController
-                                  .copyWith(children: updated);
-                            });
-                            // 2.25+：目录子项按需懒加载（entries 分页）
-                            if (!node.expanded &&
-                                _is25 &&
-                                node.isParent &&
-                                node.children.isEmpty &&
-                                !_loadedScriptDirs.contains(key)) {
-                              _loadScriptChildren(key);
-                            }
-                          }
-                        },
-                        onDeleteSelfClick: (ScriptData data) {
-                          showConfirmDialog(
-                            context,
-                            title: '确认删除',
-                            content: '确认删除吗',
-                            danger: true,
-                          ).then((confirmed) {
-                            if (confirmed != true) return;
-                            deleteFold(data);
-                          });
-                        },
-                        onNodeTap: (key) {
-                          ScriptData? selectedNode = _treeViewController
-                              .getNode(key);
-                          String? path = selectedNode?.parent;
-                          if (path == null || path.isEmpty) {
-                            // For root-level files, extract path from key (e.g., "repo/file.js" -> "repo")
-                            String nodeKey = selectedNode?.key ?? "";
-                            int lastSlash = nodeKey.lastIndexOf('/');
-                            if (lastSlash > 0) {
-                              path = nodeKey.substring(0, lastSlash);
-                            }
-                          }
-                          Navigator.of(context)
-                              .pushNamed(
-                                Routes.routeScriptDetail,
-                                arguments: {
-                                  "title": selectedNode?.title,
-                                  "path": path,
-                                },
-                              )
-                              .then((value) {
-                                if (value != null && value == true) {
-                                  loadData();
-                                }
-                              });
-                        },
-                      ),
-                    ),
-                  ),
-                ),
+        body: kWallpaperEdition ? GlassPageBackground(child: body) : body,
       ),
     );
     return isCyber ? CyberBackground(child: scaffold) : scaffold;
@@ -387,7 +398,7 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
   void addScript() {
     Navigator.of(context)
         .push(
-          ContainerPageRoute(builder: (context) => const ScriptUploadPage()),
+          appPageRoute(builder: (context) => const ScriptUploadPage()),
         )
         .then((value) {
           if (value != null && value == true) {
@@ -398,7 +409,7 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
 
   void addFloder() {
     Navigator.of(context)
-        .push(ContainerPageRoute(builder: (context) => const FloderAddPage()))
+        .push(appPageRoute(builder: (context) => const FloderAddPage()))
         .then((value) {
           if (value != null && value == true) {
             loadData();
@@ -423,22 +434,14 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
     }
 
     EasyLoading.show(status: "删除中...");
-    HttpResponse<NullResponse> temp;
-    if (item.type == "directory") {
-      temp = await SingleAccountPageState.ofApi(
-        context,
-      ).delScriptFold(item.title, item.parent);
-    } else {
-      if (!context.mounted) return;
-      temp =
-          systemBean.isUpperVersion2_14_5()
-              ? await SingleAccountPageState.ofApi(
-                context,
-              ).delScriptNewVersion(item.title, item.parent)
-              : await SingleAccountPageState.ofApi(
-                context,
-              ).delScript(item.title, item.parent);
-    }
+    if (!mounted) return;
+    final api = SingleAccountPageState.ofApi(context);
+    var temp =
+        (item.type == "directory")
+            ? await api.delScriptFold(item.title, item.parent)
+            : (systemBean.isUpperVersion2_14_5()
+                ? await api.delScriptNewVersion(item.title, item.parent)
+                : await api.delScript(item.title, item.parent));
     EasyLoading.dismiss();
     if (temp.success) {
       "已删除".toast();

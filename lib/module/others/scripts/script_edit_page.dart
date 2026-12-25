@@ -15,7 +15,8 @@ import 'package:qinglong_app/base/ui/search_cell.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/language_utils.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import 'package:qinglong_app/base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 import '../../../main.dart';
 import '../../code_editor/codemirror/io.dart';
@@ -157,11 +158,14 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
 
     // 【CyberBackground套用位置】赛博模式下，CyberBackground作为根布局包裹Scaffold
-    // Scaffold的backgroundColor设为Colors.transparent，让底层光影渐变透出来
+    // Scaffold的backgroundColor：赛博下设为Colors.transparent，让底层光影渐变透出来；
+    // 壁纸包恒为透明（透出全局壁纸，壁纸版写法）；主题包非赛博跟随主题色（主题版写法）
     final Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor:
-          isCyber
+          kWallpaperEdition
+              ? Colors.transparent
+              : isCyber
               ? Colors.transparent
               : ref.watch(themeProvider).themeColor.codeBgColor(),
       appBar: QlAppBar(
@@ -390,13 +394,15 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
   /// 打开历史版本页；有未提交草稿时禁止恢复（与面板网页端一致）
   Future<void> _openHistory() async {
     final dynamic value = await Navigator.of(context).push(
-      ContainerPageRoute(
+      appPageRoute(
         builder:
             (context) => ScriptHistoryPage(
               title: widget.title,
               path: widget.path,
               hasUnsavedChanges: preResult != result,
             ),
+        // 壁纸包：二级页背景模糊加深（壁纸版写法 blurSigma: 6）；主题包不生效
+        blurred: true,
       ),
     );
     if (!mounted) return;

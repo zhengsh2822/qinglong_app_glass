@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -61,7 +62,11 @@ class _ScriptAddPageState extends ConsumerState<ScriptAddPage> {
             showConfirmDialog(
               context,
               title: '温馨提示',
-              content: '你新增的内容还没用提交确定退出吗?',
+              // 文案：壁纸包多一个逗号（壁纸版原文）；主题包保持主题版原文
+              content:
+                  kWallpaperEdition
+                      ? "你新增的内容还没用提交,确定退出吗?"
+                      : '你新增的内容还没用提交确定退出吗?',
               danger: false,
             ).then((confirmed) {
               if (confirmed != true) return;

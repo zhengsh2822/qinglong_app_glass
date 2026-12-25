@@ -8,8 +8,10 @@ import 'package:qinglong_app/base/base_state_widget.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
 import 'package:qinglong_app/base/ui/add_select_all_button.dart';
 import 'package:qinglong_app/base/ui/animated_edit_mode_overlay.dart';
@@ -22,6 +24,7 @@ import 'package:qinglong_app/base/ui/search_cell.dart';
 import 'package:qinglong_app/base/ui/card_transition_source.dart';
 import 'package:qinglong_app/module/env/env_detail_page.dart';
 import 'package:qinglong_app/base/ui/slidable_close_notifier.dart';
+import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
 import 'package:qinglong_app/base/ui/sort_nav_button.dart';
 import 'package:qinglong_app/base/ui/sort_triangle.dart';
 import 'package:qinglong_app/base/ui/spring_depth_page_track.dart';
@@ -33,7 +36,6 @@ import 'package:qinglong_app/utils/utils.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 
 import '../../base/ui/enable_widget.dart';
-import '../../base/ui/container_page_route.dart';
 
 class EnvPage extends ConsumerStatefulWidget {
   const EnvPage({super.key});
@@ -86,9 +88,6 @@ class EnvPageState extends ConsumerState<EnvPage>
       if (_timeSort != SortState.none) _nameSort = SortState.none;
     });
   }
-
-  /// Slidable 关闭信号值（用于生成 Key 重置卡片状态）
-  int _slidableResetKey = 0;
 
   Future<void> scrollToTop() async {
     _scrollController.animateTo(
@@ -158,9 +157,9 @@ class EnvPageState extends ConsumerState<EnvPage>
   }
 
   void _onSlidableClose() {
-    setState(() {
-      _slidableResetKey = SlidableCloseNotifier.value;
-    });
+    // 关闭滑动后只刷新列表状态，不再通过 key 重建子树
+    // （来自壁纸版的修复，两个包都要有：换 key 会让整棵列表子树重建、丢失滚动位置）
+    setState(() {});
   }
 
   @override
@@ -330,7 +329,7 @@ class EnvPageState extends ConsumerState<EnvPage>
                 }
                 Navigator.of(context)
                     .push(
-                      ContainerPageRoute(
+                      appPageRoute(
                         builder: (context) => const AddEnvPage(),
                       ),
                     )
@@ -390,8 +389,8 @@ class EnvPageState extends ConsumerState<EnvPage>
                   return model.loadData(context, false);
                 },
                 child: SlidableAutoCloseBehavior(
-                  key: ValueKey('env_slidable_$_slidableResetKey'),
-                  // 弹簧景深轨道（B 方案）：页面跟随顶部滑块弹簧
+                  // 弹簧景深轨道（B 方案）：页面跟随顶部滑块弹簧；
+                  // Slidable 关闭走 SlidableCloseNotifier，不再用 key 重建子树
                   child: SpringDepthPageTrack(
                     position: _tabTravel,
                     current: _tabController!.index,
@@ -467,7 +466,17 @@ class EnvPageState extends ConsumerState<EnvPage>
   }
 
   Widget searchCell(BuildContext context, WidgetRef ref, EnvViewModel model) {
-    // 用 SizedBox 强制锁高，与 task_page 一致：搜索框完整 44 高、底部无缝贴合 tab
+    // 壁纸包：壁纸版写法（Container 自带高度，只留顶部留白）
+    if (kWallpaperEdition) {
+      return Container(
+        color: Colors.transparent,
+        // 只保留顶部留白；底部不设留白，避免与顶部 tab 顶部 padding 拼成宽缝（对齐主题版间距优化）
+        padding: const EdgeInsets.only(left: 15, right: 15, top: 10, bottom: 0),
+        height: searchCellHeight.toDouble(),
+        child: SearchCell(controller: searchText),
+      );
+    }
+    // 主题包：用 SizedBox 强制锁高，与 task_page 一致：搜索框完整 44 高、底部无缝贴合 tab
     return SizedBox(
       height: searchCellHeight.toDouble(),
       child: Container(
@@ -751,10 +760,12 @@ class EnvItemCell extends StatelessWidget {
                                     fontFamily: 'MiSans',
                                     overflow: TextOverflow.ellipsis,
                                     color:
-                                        ref
-                                            .watch(themeProvider)
-                                            .themeColor
-                                            .titleColor(),
+                                        kWallpaperEdition
+                                            ? CyberColors.titleWhite
+                                            : ref
+                                                .watch(themeProvider)
+                                                .themeColor
+                                                .titleColor(),
                                     fontSize: isCyber ? 16 : 17,
                                     // 三个模式统一跟随全局字重（四档 400/500/600/700）
                                     fontWeight: FontWeight(
@@ -840,8 +851,11 @@ class EnvItemCell extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: 'MiSans',
                         overflow: TextOverflow.ellipsis,
-                        color: ref.watch(themeProvider).themeColor.descColor(),
-                        fontSize: 12,
+                      color:
+                          kWallpaperEdition
+                              ? CyberColors.descColor
+                              : ref.watch(themeProvider).themeColor.descColor(),
+                      fontSize: 12,
                       ),
                     ),
                   ),
@@ -880,6 +894,80 @@ class EnvItemCell extends StatelessWidget {
         ],
       ),
     );
+    if (kWallpaperEdition) {
+      // 壁纸包：滑动卡（卡片容器 + 滑出操作做成一个组件），壁纸版写法
+      return SwipeGlassCard(
+        slidableKey: ValueKey(bean.sId),
+        enabled: !editMode,
+        margin: EdgeInsets.symmetric(
+          horizontal: isCyber ? 12 : AppleColors.spaceMd,
+        ),
+        startActions: [
+          SwipeActionSpec(
+            label: '复制',
+            icon: CupertinoIcons.doc_on_doc,
+            color: const Color(0xFF00C8FF),
+            normalColor: const Color(0xff2F9BD8),
+            onTap: () => _copyEnv(bean, context),
+          ),
+        ],
+        endActions: [
+          SwipeActionSpec(
+            label: '编辑',
+            icon: CupertinoIcons.pencil_outline,
+            color: const Color(0xFF00F0FF),
+            normalColor: const Color(0xff5D5E70),
+            onTap: () {
+              Navigator.of(context)
+                  .push(
+                    appPageRoute(
+                      builder: (context) => AddEnvPage(envBean: bean),
+                    ),
+                  )
+                  .then((value) {
+                    if (!context.mounted) return;
+                    ref
+                        .read(
+                          SingleAccountPageState.ofEnvProvider(context)(
+                            getProviderName(context),
+                          ).notifier,
+                        )
+                        .loadData(context, false);
+                  });
+            },
+          ),
+          SwipeActionSpec(
+            label: bean.status == 0 ? '禁用' : '启用',
+            icon:
+                bean.status == 0
+                    ? Icons.dnd_forwardslash
+                    : Icons.check_circle_outline_sharp,
+            color: const Color(0xFF333333),
+            normalColor: const Color(0xffA356D6),
+            onTap: () => enableEnv(context),
+          ),
+          SwipeActionSpec(
+            label: '删除',
+            icon: CupertinoIcons.delete,
+            color: const Color(0xFFFF3D00),
+            normalColor: const Color(0xffEA4D3E),
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              delEnv(context, ref);
+            },
+          ),
+        ],
+        child: CardTransitionSource(
+          sourceBuilder: (ctx) => cardContent,
+          pageBuilder: (context) => EnvDetailPage(bean),
+          // 壁纸版写法：展开详情页时加深底层模糊
+          blurSigma: 6,
+          blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
+          child: _buildCardChild(context, isCyber, cardContent),
+        ),
+      );
+    }
+
     if (isCyber) {
       // 赛博模式：用 CyberSlidable（Material elevation 光晕）
       return CapsuleGlowCard.continuous(
@@ -908,7 +996,7 @@ class EnvItemCell extends StatelessWidget {
               onTap: () {
                 Navigator.of(context)
                     .push(
-                      ContainerPageRoute(
+                      appPageRoute(
                         builder: (context) => AddEnvPage(envBean: bean),
                       ),
                     )
@@ -990,7 +1078,7 @@ class EnvItemCell extends StatelessWidget {
                 onTap: () {
                   Navigator.of(context)
                       .push(
-                        ContainerPageRoute(
+                        appPageRoute(
                           builder: (context) => AddEnvPage(envBean: bean),
                         ),
                       )
@@ -1040,7 +1128,16 @@ class EnvItemCell extends StatelessWidget {
     bool isCyber,
     Widget cardContent,
   ) {
-    // 卡片共享展开：点击 → 内容隐藏 → 容器从卡片矩形展开变量详情页；
+    if (kWallpaperEdition) {
+      // 壁纸包：纯内容——毛玻璃/描边已上移到静态外壳层（SwipeGlassCard），Slidable 只滑内容，
+      // ActionPane 按钮落在卡片底板之上（与定时任务/应用管理统一）
+      return Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(AppleColors.radiusCard),
+        child: cardContent,
+      );
+    }
+    // 主题包：卡片共享展开：点击 → 内容隐藏 → 容器从卡片矩形展开变量详情页；
     // 卡片外壳（CapsuleGlowCard）保持可见，收回时无缝衔接。
     // cardContent 为无状态配置（无 GlobalKey），child 与 source 复用同一实例安全
     return CardTransitionSource(
@@ -1058,7 +1155,7 @@ class EnvItemCell extends StatelessWidget {
     HapticFeedback.mediumImpact();
     Navigator.of(context)
         .push(
-          ContainerPageRoute(
+          appPageRoute(
             builder: (context) => AddEnvPage(envBean: bean, isCopy: true),
           ),
         )

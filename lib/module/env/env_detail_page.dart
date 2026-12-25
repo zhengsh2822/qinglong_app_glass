@@ -6,11 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/module/env/env_bean.dart';
-import 'package:qinglong_app/utils/utils.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
+import 'package:qinglong_app/module/env/env_bean.dart';
+import 'package:qinglong_app/utils/utils.dart';
 
 class EnvDetailPage extends ConsumerStatefulWidget {
   final EnvBean envBean;
@@ -29,6 +31,72 @@ class _TaskDetailPageState extends ConsumerState<EnvDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    // 壁纸包：页面内容垫 GlassPageBackground（壁纸版写法）；主题包不包（主题版写法）
+    final Widget bodyContent = SingleChildScrollView(
+      primary: true,
+      child: Column(
+        children: [
+          Container(
+            margin: const EdgeInsets.only(left: 15, bottom: 15),
+            padding: const EdgeInsets.only(top: 10, bottom: 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                EnvDetailCell(title: "ID", desc: widget.envBean.sId ?? ""),
+                EnvDetailCell(
+                  title: "变量名称",
+                  desc: widget.envBean.name ?? "",
+                ),
+                EnvDetailCell(
+                  title: "创建时间",
+                  desc:
+                      widget.envBean.created == null
+                          ? Utils.formatTime2(widget.envBean.createdAt)
+                          : Utils.formatMessageTime(
+                            widget.envBean.created ?? 0,
+                          ),
+                ),
+                EnvDetailCell(
+                  title: "更新时间",
+                  desc:
+                      widget.envBean.updatedAt == null
+                          ? Utils.formatGMTTime(
+                            widget.envBean.timestamp ?? "",
+                          )
+                          : Utils.formatTime2(widget.envBean.updatedAt),
+                ),
+                EnvDetailCell(title: "值", desc: widget.envBean.value ?? ""),
+                EnvDetailCell(
+                  title: "备注",
+                  desc: widget.envBean.remarks ?? "",
+                ),
+                EnvDetailCell(
+                  title: "变量状态",
+                  desc: widget.envBean.status == 1 ? "已禁用" : "已启用",
+                  hideDivide: true,
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: MediaQuery.of(context).size.width - 80,
+            child: CupertinoButton(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              color: AppColors.danger,
+              child: const Text(
+                "删除",
+                style: TextStyle(fontSize: 16, color: Colors.white),
+              ),
+              onPressed: () {
+                delTask(context, ref);
+              },
+            ),
+          ),
+          const SizedBox(height: 15),
+        ],
+      ),
+    );
     return Scaffold(
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
@@ -38,68 +106,9 @@ class _TaskDetailPageState extends ConsumerState<EnvDetailPage> {
         },
         title: widget.envBean.name ?? "",
       ),
-      body: SingleChildScrollView(
-        primary: true,
-        child: Column(
-          children: [
-            Container(
-              margin: const EdgeInsets.only(left: 15, bottom: 15),
-              padding: const EdgeInsets.only(top: 10, bottom: 10),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  EnvDetailCell(title: "ID", desc: widget.envBean.sId ?? ""),
-                  EnvDetailCell(title: "变量名称", desc: widget.envBean.name ?? ""),
-                  EnvDetailCell(
-                    title: "创建时间",
-                    desc:
-                        widget.envBean.created == null
-                            ? Utils.formatTime2(widget.envBean.createdAt)
-                            : Utils.formatMessageTime(
-                              widget.envBean.created ?? 0,
-                            ),
-                  ),
-                  EnvDetailCell(
-                    title: "更新时间",
-                    desc:
-                        widget.envBean.updatedAt == null
-                            ? Utils.formatGMTTime(
-                              widget.envBean.timestamp ?? "",
-                            )
-                            : Utils.formatTime2(widget.envBean.updatedAt),
-                  ),
-                  EnvDetailCell(title: "值", desc: widget.envBean.value ?? ""),
-                  EnvDetailCell(
-                    title: "备注",
-                    desc: widget.envBean.remarks ?? "",
-                  ),
-                  EnvDetailCell(
-                    title: "变量状态",
-                    desc: widget.envBean.status == 1 ? "已禁用" : "已启用",
-                    hideDivide: true,
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              width: MediaQuery.of(context).size.width - 80,
-              child: CupertinoButton(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                color: AppColors.danger,
-                child: const Text(
-                  "删除",
-                  style: TextStyle(fontSize: 16, color: Colors.white),
-                ),
-                onPressed: () {
-                  delTask(context, ref);
-                },
-              ),
-            ),
-            const SizedBox(height: 15),
-          ],
-        ),
-      ),
+      body: kWallpaperEdition
+          ? GlassPageBackground(child: bodyContent)
+          : bodyContent,
     );
   }
 
@@ -121,7 +130,8 @@ class _TaskDetailPageState extends ConsumerState<EnvDetailPage> {
       content: "确认删除环境变量 ${widget.envBean.name ?? ""} 吗",
       danger: true,
     ).then((confirmed) async {
-      if (confirmed != true || !context1.mounted) return;
+      if (!context1.mounted) return;
+      if (confirmed != true) return;
       await ref
           .read(
             SingleAccountPageState.ofEnvProvider(context1)(
@@ -129,9 +139,8 @@ class _TaskDetailPageState extends ConsumerState<EnvDetailPage> {
             ),
           )
           .delEnv(context1, widget.envBean.sId!);
-      if (context1.mounted) {
-        Navigator.of(context1).pop();
-      }
+      if (!context1.mounted) return;
+      Navigator.of(context1).pop();
     });
   }
 }

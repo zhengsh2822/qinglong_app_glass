@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
@@ -97,19 +99,34 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
                     const SizedBox(height: 15),
                     const TitleWidget("名称", required: true),
                     const SizedBox(height: 10),
-                    TextField(
-                      contextMenuBuilder: copyableEditableTextMenu,
-                      focusNode:
-                          (envBean.sId == null || envBean.sId!.isEmpty)
-                              ? focusNode
-                              : null,
-                      controller: _nameController,
-                      // 固定单行：输入框不随字符数撑高
-                      maxLines: 1,
-                      minLines: 1,
-                      decoration: const InputDecoration(hintText: "请输入名称"),
-                      autofocus: false,
-                    ),
+                    // 壁纸包：GlassTextField（内置可复制菜单）；主题包：主题版的裸 TextField
+                    kWallpaperEdition
+                        ? GlassTextField(
+                            focusNode:
+                                (envBean.sId == null || envBean.sId!.isEmpty)
+                                    ? focusNode
+                                    : null,
+                            controller: _nameController,
+                            hintText: "请输入名称",
+                            // 固定单行：输入框不随字符数撑高
+                            maxLines: 1,
+                            minLines: 1,
+                          )
+                        : TextField(
+                            contextMenuBuilder: copyableEditableTextMenu,
+                            focusNode:
+                                (envBean.sId == null || envBean.sId!.isEmpty)
+                                    ? focusNode
+                                    : null,
+                            controller: _nameController,
+                            // 固定单行：输入框不随字符数撑高
+                            maxLines: 1,
+                            minLines: 1,
+                            decoration: const InputDecoration(
+                              hintText: "请输入名称",
+                            ),
+                            autofocus: false,
+                          ),
                   ],
                 ),
               ),
@@ -147,15 +164,25 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
                     const SizedBox(height: 15),
                     const TitleWidget("备注"),
                     const SizedBox(height: 10),
-                    TextField(
-                      contextMenuBuilder: copyableEditableTextMenu,
-                      // 固定单行：超出内容左右滑动查看
-                      maxLines: 1,
-                      minLines: 1,
-                      controller: _remarkController,
-                      decoration: const InputDecoration(hintText: "请输入备注"),
-                      autofocus: false,
-                    ),
+                    kWallpaperEdition
+                        ? GlassTextField(
+                            // 固定单行：超出内容左右滑动查看
+                            maxLines: 1,
+                            minLines: 1,
+                            controller: _remarkController,
+                            hintText: "请输入备注",
+                          )
+                        : TextField(
+                            contextMenuBuilder: copyableEditableTextMenu,
+                            // 固定单行：超出内容左右滑动查看
+                            maxLines: 1,
+                            minLines: 1,
+                            controller: _remarkController,
+                            decoration: const InputDecoration(
+                              hintText: "请输入备注",
+                            ),
+                            autofocus: false,
+                          ),
                   ],
                 ),
               ),

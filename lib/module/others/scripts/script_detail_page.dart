@@ -31,7 +31,8 @@ import '../../config/config_detail_page.dart';
 import '../../home/system_bean.dart';
 import 'script_upload_page.dart';
 import 'script_history_page.dart';
-import '../../../base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 class ScriptDetailPage extends ConsumerStatefulWidget {
   final String title;
@@ -72,7 +73,7 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
           );
 
           Navigator.of(context).push(
-            ContainerPageRoute(
+            appPageRoute(
               builder:
                   (context) => AddTaskPage(
                     taskBean: TaskBean(
@@ -86,6 +87,8 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
           );
         },
       ),
+      // 壁纸包：这里多一条分隔线（壁纸版写法）；主题包没有
+      if (kWallpaperEdition) addDivider(),
       // 2.23.0+ 面板支持脚本编辑历史（API 密钥方式无该路由，故一并排除）
       if (_supportsHistory()) ...[
         addDivider(),
@@ -181,10 +184,12 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
   /// 打开历史版本页；恢复成功时同步页面内容
   Future<void> _openHistory() async {
     final dynamic value = await Navigator.of(context).push(
-      ContainerPageRoute(
+      appPageRoute(
         builder:
             (context) =>
                 ScriptHistoryPage(title: widget.title, path: widget.path),
+        // 壁纸包：二级页背景模糊加深（壁纸版写法 blurSigma: 6）；主题包不生效
+        blurred: true,
       ),
     );
     if (!mounted) return;
