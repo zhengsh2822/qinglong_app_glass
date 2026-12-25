@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/utils/codeeditor_theme.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
@@ -48,15 +49,23 @@ const Color kCyberPrimaryTextDefault = Color(0xFFF0F0F0);
 /// 赛博次字体默认色
 const Color kCyberSecondaryTextDefault = Color(0xFF8D8D8D);
 
+/// 赛博外观的自定义主字色存储键（ADR-0007）：壁纸包沿用壁纸版自己的键，主题包用主题版的键
+String get _cyberPrimaryTextKey =>
+    kWallpaperEdition ? spPrimaryTextColor : spCyberPrimaryTextColor;
+
+/// 赛博外观的自定义次字色存储键（ADR-0007）：同上
+String get _cyberSecondaryTextKey =>
+    kWallpaperEdition ? spSecondaryTextColor : spCyberSecondaryTextColor;
+
 /// 自定义主字体颜色（赛博模式），未设置（-1）时回退到默认值
 Color _customCyberPrimaryOf(Color fallback) {
-  final custom = SpUtil.getInt(spCyberPrimaryTextColor, defValue: -1);
+  final custom = SpUtil.getInt(_cyberPrimaryTextKey, defValue: -1);
   return custom >= 0 ? Color(custom) : fallback;
 }
 
 /// 自定义次字体颜色（赛博模式），未设置（-1）时回退到默认值
 Color _customCyberSecondaryOf(Color fallback) {
-  final custom = SpUtil.getInt(spCyberSecondaryTextColor, defValue: -1);
+  final custom = SpUtil.getInt(_cyberSecondaryTextKey, defValue: -1);
   return custom >= 0 ? Color(custom) : fallback;
 }
 
@@ -72,10 +81,37 @@ Color _customThemeSecondaryOf(Color fallback) {
   return custom >= 0 ? Color(custom) : fallback;
 }
 
+/// 系统栏（状态栏 + 导航栏）样式：底色一律透明（配合 edgeToEdge），图标明暗按外观取——
+/// 深色底的外观（赛博、旧深色；壁纸包恒为赛博）用浅色图标，浅色、白色外观用深色图标。
+SystemUiOverlayStyle systemUiOverlayStyleFor(int mode) {
+  final bool lightIcons = mode == modeDark || mode == modeCyber;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: lightIcons ? Brightness.light : Brightness.dark,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness: lightIcons
+        ? Brightness.light
+        : Brightness.dark,
+  );
+}
+
+/// 启动瞬间（主题层还没建好）用的外观值：壁纸包恒为壁纸外观；主题包跟随系统时按系统明暗，
+/// 否则读存储里的外观值。只用来先设一次系统栏图标明暗，主题层建好后以 ThemeViewModel 为准。
+int initialThemeMode() {
+  if (kWallpaperEdition) return modeCyber;
+  if (SpUtil.getBool(spThemeFollowSystem, defValue: false)) {
+    return ThemeViewModel.systemThemeModeOf();
+  }
+  return SpUtil.getInt(spThemeStyle, defValue: modeCyber);
+}
+
 class ThemeViewModel extends ChangeNotifier {
   late ThemeData currentTheme;
 
-  int _themeMode = modeLight;
+  // 壁纸包只有壁纸外观：运行时恒为赛博值（阶段 2 两个包都按赛博走，壁纸包再由 kWallpaperEdition
+  // 叠加壁纸层；独立的外观值 modeWallpaper 和迁移函数见 appearance_migration.dart，阶段 3 接线）
+  int _themeMode = kWallpaperEdition ? modeCyber : modeLight;
 
   // ===== 主题切换颜色插值（平滑过渡，对齐 demos/theme_transition_demo）=====
   // 切换时 themeColor / primaryColor 从旧值 _from* 平滑过渡到新值 _to*
@@ -151,14 +187,14 @@ class ThemeViewModel extends ChangeNotifier {
 
   Color get customPrimaryTextColor {
     final custom = SpUtil.getInt(
-          _isCyberNow ? spCyberPrimaryTextColor : spThemePrimaryTextColor,
+          _isCyberNow ? _cyberPrimaryTextKey : spThemePrimaryTextColor,
           defValue: -1,
         );
     return custom >= 0 ? Color(custom) : themeColor.titleColor();
   }
   Color get customSecondaryTextColor {
     final custom = SpUtil.getInt(
-          _isCyberNow ? spCyberSecondaryTextColor : spThemeSecondaryTextColor,
+          _isCyberNow ? _cyberSecondaryTextKey : spThemeSecondaryTextColor,
           defValue: -1,
         );
     return custom >= 0 ? Color(custom) : themeColor.descColor();
@@ -166,22 +202,22 @@ class ThemeViewModel extends ChangeNotifier {
 
   /// 当前自定义主字体色（未设置为 null）
   Color? get primaryTextColor =>
-      _readCustom(_isCyberNow ? spCyberPrimaryTextColor : spThemePrimaryTextColor);
+      _readCustom(_isCyberNow ? _cyberPrimaryTextKey : spThemePrimaryTextColor);
   /// 当前自定义次字体色（未设置为 null）
   Color? get secondaryTextColor =>
-      _readCustom(_isCyberNow ? spCyberSecondaryTextColor : spThemeSecondaryTextColor);
+      _readCustom(_isCyberNow ? _cyberSecondaryTextKey : spThemeSecondaryTextColor);
 
   // —— 赛博模式颜色（供字体设置页独立读写）——
   Color? get cyberPrimaryTextColor =>
-      _readCustom(spCyberPrimaryTextColor);
+      _readCustom(_cyberPrimaryTextKey);
   Color? get cyberSecondaryTextColor =>
-      _readCustom(spCyberSecondaryTextColor);
+      _readCustom(_cyberSecondaryTextKey);
   void setCyberPrimaryTextColor(Color? color) {
-    SpUtil.putInt(spCyberPrimaryTextColor, color?.toARGB32() ?? -1);
+    SpUtil.putInt(_cyberPrimaryTextKey, color?.toARGB32() ?? -1);
     notifyListeners();
   }
   void setCyberSecondaryTextColor(Color? color) {
-    SpUtil.putInt(spCyberSecondaryTextColor, color?.toARGB32() ?? -1);
+    SpUtil.putInt(_cyberSecondaryTextKey, color?.toARGB32() ?? -1);
     notifyListeners();
   }
 
@@ -229,6 +265,11 @@ class ThemeViewModel extends ChangeNotifier {
   }
 
   ThemeViewModel() {
+    // 壁纸包只有壁纸外观：不读也不改存储里的外观值（ADR-0007：不保留壁纸版「启动时强制改写成赛博」）
+    if (kWallpaperEdition) {
+      changeThemeReal(modeCyber, false);
+      return;
+    }
     if (SpUtil.getBool(spThemeFollowSystem, defValue: false)) {
       changeThemeWithSystemStatus();
     } else {
@@ -239,7 +280,10 @@ class ThemeViewModel extends ChangeNotifier {
   }
 
   /// 跟随系统时应使用的主题：暗色 → 赛博；亮色 → VIP 白色 / 普通浅色
-  int get systemThemeMode {
+  int get systemThemeMode => systemThemeModeOf();
+
+  /// 同 [systemThemeMode]，不依赖实例：启动瞬间（主题层还没建好）设系统栏图标明暗时用
+  static int systemThemeModeOf() {
     if (PlatformDispatcher.instance.platformBrightness == Brightness.dark) {
       return modeCyber;
     }
@@ -249,6 +293,10 @@ class ThemeViewModel extends ChangeNotifier {
   }
 
   void changeThemeWithSystemStatus([bool must = true]) {
+    // 壁纸包只有壁纸外观，不跟随系统
+    if (kWallpaperEdition) {
+      return;
+    }
     if (SpUtil.getBool(spThemeFollowSystem, defValue: false) == false) return;
     final int theme = systemThemeMode;
     if (!must && _themeMode == theme) return;
@@ -256,13 +304,21 @@ class ThemeViewModel extends ChangeNotifier {
   }
 
   void changeTheme(int themeMode) {
+    // 壁纸包只有壁纸外观，忽略传入的其他模式
+    if (kWallpaperEdition) {
+      return;
+    }
     if (_themeMode == themeMode) return;
     changeThemeReal(themeMode);
   }
 
   void changeThemeReal(int themeMode, [bool notify = true]) {
-    _themeMode = themeMode;
-    SpUtil.putInt(spThemeStyle, _themeMode);
+    // 壁纸包：无论传入什么都按赛博（即壁纸外观）处理，并且不改写存储里的外观值——
+    // 主题版用户装过壁纸包后，原来的外观选择还在（ADR-0007）
+    _themeMode = kWallpaperEdition ? modeCyber : themeMode;
+    if (!kWallpaperEdition) {
+      SpUtil.putInt(spThemeStyle, _themeMode);
+    }
     ThemeData newTheme;
     ThemeColors newColors;
     Color newPrimary;
@@ -286,19 +342,8 @@ class ThemeViewModel extends ChangeNotifier {
     }
     currentTheme = newTheme;
     if (Platform.isAndroid) {
-      SystemUiOverlayStyle style;
-      if (_themeMode == modeDark || _themeMode == modeCyber) {
-        style = const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          systemNavigationBarColor: Colors.black,
-        );
-      } else {
-        style = const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          systemNavigationBarColor: Colors.white,
-        );
-      }
-      SystemChrome.setSystemUIOverlayStyle(style);
+      // 两个包统一：状态栏和导航栏都透明（edgeToEdge），图标明暗按当前外观取
+      SystemChrome.setSystemUIOverlayStyle(systemUiOverlayStyleFor(_themeMode));
     }
     if (notify) {
       _startTransition(newColors, newPrimary);
@@ -314,6 +359,10 @@ class ThemeViewModel extends ChangeNotifier {
   ///
   /// 与 [changeTheme] 的区别：直接落最终色并通知，视觉过渡交由扩散遮罩完成。
   void changeThemeInstant(int themeMode) {
+    // 壁纸包只有壁纸外观，忽略传入的其他模式
+    if (kWallpaperEdition) {
+      return;
+    }
     if (_themeMode == themeMode) return;
     changeThemeReal(themeMode, false);
     notifyListeners();
@@ -747,7 +796,7 @@ class ThemeViewModel extends ChangeNotifier {
       ),
       splashColor: Colors.transparent,
       dividerColor: CyberColors.borderGlow,
-      canvasColor: CyberColors.bg,
+      canvasColor: kWallpaperEdition ? Colors.transparent : CyberColors.bg,
       dividerTheme: const DividerThemeData(color: CyberColors.borderGlow),
       floatingActionButtonTheme: const FloatingActionButtonThemeData().copyWith(
         backgroundColor: CyberColors.cyan,
@@ -755,15 +804,18 @@ class ThemeViewModel extends ChangeNotifier {
       ),
       brightness: Brightness.dark,
       primaryColor: CyberColors.cyan,
-      scaffoldBackgroundColor: CyberColors.bg,
-      appBarTheme: const AppBarTheme(
+      scaffoldBackgroundColor: kWallpaperEdition
+          ? Colors.transparent
+          : CyberColors.bg,
+      appBarTheme: AppBarTheme(
         elevation: 0,
         backgroundColor: Colors.transparent,
         // 赛博模式顶部大标题：固定纯白（不跟随用户自定义字体色）
         // 三个模式（赛博/浅色/深色）的 title 颜色各自独立，
         // 赛博是深色底，标题必须保持高对比度白色，避免跟随字体色变浅
+        // 壁纸包：标题跟随壁纸版的自定义主字色（CyberColors.titleWhite 在壁纸包里读它）
         titleTextStyle: TextStyle(
-          color: Colors.white,
+          color: kWallpaperEdition ? CyberColors.titleWhite : Colors.white,
           fontSize: 17,
           fontWeight: FontWeight.bold,
         ),
@@ -773,13 +825,20 @@ class ThemeViewModel extends ChangeNotifier {
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         selectedItemColor: CyberColors.cyan,
-        unselectedItemColor: CyberColors.hintGray,
-        backgroundColor: CyberColors.bg.withValues(alpha: 0.7),
+        unselectedItemColor: kWallpaperEdition
+            ? CyberColors.idleGray
+            : CyberColors.hintGray,
+        backgroundColor: kWallpaperEdition
+            ? Colors.transparent
+            : CyberColors.bg.withValues(alpha: 0.7),
         elevation: 0,
       ),
-      hintColor: CyberColors.hintGray,
+      hintColor: kWallpaperEdition ? CyberColors.descColor : CyberColors.hintGray,
       inputDecorationTheme: InputDecorationTheme(
-        hintStyle: const TextStyle(fontSize: 14, color: CyberColors.hintGray),
+        hintStyle: TextStyle(
+          fontSize: 14,
+          color: kWallpaperEdition ? CyberColors.descColor : CyberColors.hintGray,
+        ),
         labelStyle: const TextStyle(color: CyberColors.cyan, fontSize: 14),
         isDense: true,
         // 圆角矩形输入框：圆角 14（与卡片内嵌输入框统一，非胶囊）
@@ -804,11 +863,13 @@ class ThemeViewModel extends ChangeNotifier {
           borderRadius: BorderRadius.circular(14),
         ),
       ),
-      tabBarTheme: const TabBarThemeData(
+      tabBarTheme: TabBarThemeData(
         labelStyle: TextStyle(fontSize: 14),
         unselectedLabelStyle: TextStyle(fontSize: 14),
         labelColor: CyberColors.cyan,
-        unselectedLabelColor: CyberColors.hintGray,
+        unselectedLabelColor: kWallpaperEdition
+            ? CyberColors.idleGray
+            : CyberColors.hintGray,
       ),
       // 只传 primary/secondary 时其余面色会被推导成默认值（error 是偏粉的
       // #CF6679），所以把会用到的几项明确成中性色 + 赛博青
@@ -839,10 +900,12 @@ class ThemeViewModel extends ChangeNotifier {
           return Colors.transparent;
         }),
       ),
-      cupertinoOverrideTheme: const NoDefaultCupertinoThemeData(
+      cupertinoOverrideTheme: NoDefaultCupertinoThemeData(
         brightness: Brightness.dark,
         primaryColor: CyberColors.cyan,
-        scaffoldBackgroundColor: CyberColors.bg,
+        scaffoldBackgroundColor: kWallpaperEdition
+            ? Colors.transparent
+            : CyberColors.bg,
         textTheme: CupertinoTextThemeData(
           actionTextStyle: TextStyle(fontFamily: 'MiSans'),
           actionSmallTextStyle: TextStyle(fontFamily: 'MiSans'),
@@ -1110,22 +1173,34 @@ class DartThemeColors extends ThemeColors {
 /// 赛博终端配色
 class CyberThemeColors extends ThemeColors {
   @override
-  Color titleColor() => _customCyberPrimaryOf(kCyberPrimaryTextDefault);
+  Color titleColor() =>
+      kWallpaperEdition
+          ? CyberColors.titleWhite
+          : _customCyberPrimaryOf(kCyberPrimaryTextDefault);
 
   @override
-  Color title2Color() => CyberColors.titleWhite;
+  Color title2Color() =>
+      kWallpaperEdition ? CyberColors.descColor : CyberColors.titleWhite;
 
   @override
-  Color descColor() => _customCyberSecondaryOf(kCyberSecondaryTextDefault);
+  Color descColor() =>
+      kWallpaperEdition
+          ? CyberColors.descColor
+          : _customCyberSecondaryOf(kCyberSecondaryTextDefault);
 
   @override
-  Color hintColor() => _customCyberSecondaryOf(kCyberSecondaryTextDefault);
+  Color hintColor() =>
+      kWallpaperEdition
+          ? CyberColors.descColor
+          : _customCyberSecondaryOf(kCyberSecondaryTextDefault);
 
   @override
-  Color settingBgColor() => CyberColors.bg;
+  Color settingBgColor() =>
+      kWallpaperEdition ? Colors.transparent : CyberColors.bg;
 
   @override
-  Color bg2Color() => CyberColors.cardBg;
+  Color bg2Color() =>
+      kWallpaperEdition ? Colors.transparent : CyberColors.cardBg;
 
   @override
   Color blackAndWhite() => CyberColors.bg;
@@ -1143,13 +1218,15 @@ class CyberThemeColors extends ThemeColors {
   Color filterColor() => CyberColors.cyan;
 
   @override
-  Color tabBarColor() => CyberColors.bg;
+  Color tabBarColor() =>
+      kWallpaperEdition ? Colors.transparent : CyberColors.bg;
 
   @override
   Color pinColor() => CyberColors.surfaceRaised;
 
   @override
-  Color searchBgColor() => CyberColors.cardBg;
+  Color searchBgColor() =>
+      kWallpaperEdition ? Colors.transparent : CyberColors.cardBg;
 
   @override
   Color buttonBgColor() => CyberColors.cyan;
@@ -1164,7 +1241,9 @@ class CyberThemeColors extends ThemeColors {
   Map<String, TextStyle> codeEditorTheme() => qinglongDarkTheme;
 
   @override
-  List<Color> appBarBg() => [CyberColors.bg, CyberColors.bg];
+  List<Color> appBarBg() => kWallpaperEdition
+      ? [Colors.transparent, Colors.transparent]
+      : [CyberColors.bg, CyberColors.bg];
 }
 
 /// 主题切换过渡用的插值颜色包装器

@@ -32,7 +32,8 @@ import 'package:qinglong_app/module/task/task_bean.dart';
 import 'package:qinglong_app/module/task/task_detail/task_detail_page.dart';
 import 'package:qinglong_app/agent/agent_page.dart';
 import 'package:qinglong_app/agent/agent_settings_page.dart';
-import 'package:qinglong_app/base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
+import 'package:qinglong_app/module/others/wallpaper_setting_page.dart';
 
 class Routes {
   static const String routeHomePage = "/home/homepage";
@@ -70,50 +71,56 @@ class Routes {
 
   static const String routeIcloudFile = "/icloudfile";
 
+  // 壁纸设置（只有壁纸包里有入口）
+  static const String routeWallpaperSetting = "/wallpaper_setting";
+
   static Route<dynamic>? generateRoute(RouteSettings settings) {
     switch (settings.name) {
       case routeHomePage:
-        return ContainerPageRoute(builder: (context) => const HomePage());
+        return appPageRoute(builder: (context) => const HomePage());
       case routeLogin:
-        return ContainerPageRoute(
+        return appPageRoute(
           builder:
               (context) => LoginPage(
                 fromAddNewAccount: (settings.arguments as bool?) ?? false,
               ),
         );
       case routeICloud:
-        return ContainerPageRoute(builder: (context) => const IcloudPage());
+        return appPageRoute(builder: (context) => const IcloudPage());
       case routeSubscribeList:
-        return ContainerPageRoute(builder: (context) => const SubscribePage());
+        return appPageRoute(builder: (context) => const SubscribePage());
       case routeDashboard:
-        return ContainerPageRoute(builder: (context) => const DashboardPage());
+        return appPageRoute(builder: (context) => const DashboardPage());
       case routeDashboardTaskResult:
-        return ContainerPageRoute(
+        return appPageRoute(
+          blurred: true,
           builder:
               (context) => DashboardTaskResultPage(
                 isSuccess: (settings.arguments as bool?) ?? true,
               ),
         );
       case routeSetting:
-        return ContainerPageRoute(builder: (context) => const SettingPage());
+        return appPageRoute(builder: (context) => const SettingPage());
       case routeIcloudFile:
-        return ContainerPageRoute(builder: (context) => const IcloudFilePage());
+        return appPageRoute(builder: (context) => const IcloudFilePage());
 
       case routeAddDependency:
-        return ContainerPageRoute(
+        return appPageRoute(
+          blurred: true,
           builder: (context) => const AddDependencyPage(),
         );
       case routeAddEnv:
         if (settings.arguments != null) {
-          return ContainerPageRoute(
+          return appPageRoute(
             builder:
                 (context) => AddEnvPage(envBean: settings.arguments as EnvBean),
           );
         } else {
-          return ContainerPageRoute(builder: (context) => const AddEnvPage());
+          return appPageRoute(builder: (context) => const AddEnvPage());
         }
       case routeConfigEdit:
-        return ContainerPageRoute(
+        return appPageRoute(
+          blurred: true,
           builder:
               (context) => ConfigEditPage(
                 (settings.arguments as Map)["title"],
@@ -121,7 +128,8 @@ class Routes {
               ),
         );
       case routeConfigDetail:
-        return ContainerPageRoute(
+        return appPageRoute(
+          blurred: true,
           builder:
               (context) => ConfigDetailPage(
                 bean: (settings.arguments as Map)["bean"],
@@ -129,30 +137,50 @@ class Routes {
               ),
         );
       case routeLoginLog:
-        return ContainerPageRoute(builder: (context) => const LoginLogPage());
+        return appPageRoute(
+          blurred: true,
+          builder: (context) => const LoginLogPage(),
+        );
       case routeNotifyLog:
-        return ContainerPageRoute(builder: (context) => const NotifyLogPage());
+        return appPageRoute(
+          blurred: true,
+          builder: (context) => const NotifyLogPage(),
+        );
       case routeFileBackup:
-        return ContainerPageRoute(builder: (context) => const BackupHubPage());
+        return appPageRoute(
+          blurred: true,
+          builder: (context) => const BackupHubPage(),
+        );
       case routeWebDav:
-        return ContainerPageRoute(builder: (context) => const WebDavPage());
+        return appPageRoute(
+          blurred: true,
+          builder: (context) => const WebDavPage(),
+        );
       case routeTaskLog:
         if (settings.arguments != null) {
-          return ContainerPageRoute(
+          return appPageRoute(
+            blurred: true,
             builder:
                 (context) => TaskLogPage(
                   searchText: (settings.arguments as Map)["search"],
                 ),
           );
         } else {
-          return ContainerPageRoute(builder: (context) => TaskLogPage());
+          return appPageRoute(
+          blurred: true,
+          builder: (context) => TaskLogPage(),
+        );
         }
       case routeScript:
-        return ContainerPageRoute(builder: (context) => const ScriptPage());
+        return appPageRoute(
+          blurred: true,
+          builder: (context) => const ScriptPage(),
+        );
       case routeDependency:
-        return ContainerPageRoute(builder: (context) => const DependencyPage());
+        return appPageRoute(builder: (context) => const DependencyPage());
       case routeScriptDetail:
-        return ContainerPageRoute(
+        return appPageRoute(
+          blurred: true,
           builder:
               (context) => ScriptDetailPage(
                 title: (settings.arguments as Map)["title"],
@@ -160,28 +188,32 @@ class Routes {
               ),
         );
       case routeTaskDetail:
-        return ContainerPageRoute(
+        return appPageRoute(
+          blurred: true,
           builder: (context) => TaskDetailPage(settings.arguments as TaskBean),
         );
       case routeSubscribeDetail:
-        return ContainerPageRoute(
+        return appPageRoute(
+          blurred: true,
           builder:
               (context) => SubscribeDetailPage(
                 settings.arguments as Map<String, dynamic>,
               ),
         );
       case routeEnvDetail:
-        return ContainerPageRoute(
+        return appPageRoute(
+          blurred: true,
           builder: (context) => EnvDetailPage(settings.arguments as EnvBean),
         );
       case routeUpdatePassword:
-        return ContainerPageRoute(
+        return appPageRoute(
           builder: (context) => const UpdatePasswordPage(),
         );
       case routeAbout:
-        return ContainerPageRoute(builder: (context) => const AboutPage());
+        return appPageRoute(builder: (context) => const AboutPage());
       case routeScriptUpdate:
-        return ContainerPageRoute(
+        return appPageRoute(
+          blurred: true,
           builder:
               (context) => ScriptEditPage(
                 (settings.arguments as Map)["title"],
@@ -190,7 +222,8 @@ class Routes {
               ),
         );
       case routeScriptAdd:
-        return ContainerPageRoute(
+        return appPageRoute(
+          blurred: true,
           builder:
               (context) => ScriptAddPage(
                 (settings.arguments as Map)["title"],
@@ -198,10 +231,11 @@ class Routes {
               ),
         );
       case routeJdck:
-        return ContainerPageRoute(builder: (context) => const JdckPage());
+        return appPageRoute(builder: (context) => const JdckPage());
       case routeAgent:
         // 入口显式传账号槽位，路由内不再猜「当前是哪个账号」
-        return ContainerPageRoute(
+        return appPageRoute(
+          blurred: true,
           builder:
               (context) => AgentPage(
                 accountIndex:
@@ -211,7 +245,8 @@ class Routes {
               ),
         );
       case routeAgentSettings:
-        return ContainerPageRoute(
+        return appPageRoute(
+          blurred: true,
           builder:
               (context) => AgentSettingsPage(
                 accountIndex:
@@ -220,6 +255,8 @@ class Routes {
                         : null,
               ),
         );
+      case routeWallpaperSetting:
+        return appPageRoute(builder: (context) => const WallpaperSettingPage());
     }
 
     return null;

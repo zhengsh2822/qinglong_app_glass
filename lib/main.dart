@@ -22,7 +22,10 @@ import 'package:qinglong_app/base/ui/page_tap_origin.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/ql_debug_log.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
+import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/services/wallpaper_service.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
+import 'package:qinglong_app/base/ui/wallpaper_background.dart';
 import 'package:local_auth_android/local_auth_android.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
@@ -35,8 +38,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // 调试日志（debug 构建）：错误钩子 + 文件通道（设备 logcat 被 MIUI 禁用）
   QlDebugLog.init();
-  // 临时诊断：release 也放行错误落盘（WebDAV 卡死排查期，定位后移除本行）
-  QlDebugLog.releaseLogging = true;
   // 预编译液态玻璃 shader：首页底部导航 / 顶部 tab 的 LiquidGlassLens 首次
   // 渲染即走完整 shader 路径，避免首帧走 frosted fallback（无折射、无外圈
   // 高光 —— "顶部 tab 外圈高光丢失"的根源之一）。
@@ -46,6 +47,11 @@ void main() async {
     // shader 不可用（异常构建/测试环境）：LiquidGlassLens 自动降级 fallback
   }
   await SpUtil.getInstance();
+  // 壁纸服务：加载用户壁纸配置（与壁纸背景组件配合）。只在壁纸包里初始化——
+  // 它多一次 SharedPreferences 读取，放在 runApp 之前会增加冷启动时间
+  if (kWallpaperEdition) {
+    await WallpaperService.instance.init();
+  }
   getIt.registerSingleton<MultiAccountUserInfoViewModel>(
     MultiAccountUserInfoViewModel(),
   );
@@ -59,6 +65,14 @@ void main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
+  // 安卓小白条 + 状态栏沉浸（通用 edgeToEdge 方案，澎湃OS 亦兼容）：两个包都启用，两栏透明。
+  // 图标明暗先按启动瞬间的外观值设一次，主题层建好后每次切换外观由 ThemeViewModel 再设
+  if (Platform.isAndroid) {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  }
+  SystemChrome.setSystemUIOverlayStyle(
+    systemUiOverlayStyleFor(initialThemeMode()),
+  );
   runApp(ProviderScope(overrides: [themeProvider], child: const QlApp()));
   ErrorWidget.builder = (FlutterErrorDetails flutterErrorDetail) {
     debugPrint('ERRORWIDGET: ${flutterErrorDetail.toString()}');
@@ -72,7 +86,7 @@ void main() async {
                 context,
                 title: '温馨提示',
                 content: '确定要还原App所有配置吗,本次操作不可逆?',
-                danger: false,
+                danger: true,
               ).then((confirmed) {
                 if (confirmed != true) return;
                 if (!context.mounted) return;
@@ -108,12 +122,6 @@ void main() async {
       ),
     );
   };
-  if (Platform.isAndroid) {
-    SystemUiOverlayStyle style = const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-    );
-    SystemChrome.setSystemUIOverlayStyle(style);
-  }
 }
 
 class QlApp extends ConsumerStatefulWidget {
@@ -314,7 +322,17 @@ class QlAppState extends ConsumerState<QlApp> with WidgetsBindingObserver {
                               ? Duration.zero
                               : const Duration(milliseconds: 600),
                       curve: Curves.easeInOutCubic,
-                      child: child ?? Container(),
+                      // 壁纸包在 Navigator 之下垫一层壁纸；主题包不垫（各页面自带底色）
+                      child: kWallpaperEdition
+                          ? Stack(
+                              children: [
+                                const Positioned.fill(
+                                  child: WallpaperBackground(),
+                                ),
+                                if (child != null) child,
+                              ],
+                            )
+                          : child ?? Container(),
                     ),
                   ),
                 ),
