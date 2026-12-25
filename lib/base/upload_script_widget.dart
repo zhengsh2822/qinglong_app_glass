@@ -4,7 +4,10 @@ import 'package:path/path.dart' as ints;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/cupertino_sheet.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
@@ -19,7 +22,6 @@ import 'package:qinglong_app/utils/file_picker_utils.dart';
 import '../module/others/scripts/script_download_page.dart';
 import '../module/subscribe/add_subscribe_page.dart';
 import 'single_account_page.dart';
-import '../base/ui/container_page_route.dart';
 
 typedef StringCallBack = void Function(String? name);
 typedef CronCallBack = void Function(String? name);
@@ -113,42 +115,7 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
         const SizedBox(height: 10),
         isLoading
             ? const Center(child: LoadingWidget())
-            // 改用弹窗选择器（参考 push_setting_page 的"选择通知方式"）
-            // 替代原生的 DropdownButtonFormField，更符合 iOS / 赛博风格
-            : OtherPageCard(
-              margin: EdgeInsets.zero,
-              padding: EdgeInsets.zero,
-              // 统一高光卡壳：SelectorCard 透明背景由卡壳提供底色
-              // （与 push_setting / task_log 同款外观）
-              child: SelectorCard(
-                title: scriptPath.isEmpty ? "根目录" : scriptPath,
-                subtitle: widget.onlyShowName ? "父目录" : "脚本目录",
-                items: [
-                  SelectorCardItem(
-                    title: "根目录",
-                    selected: scriptPath.isEmpty,
-                    onTap: () {
-                      scriptPath = "";
-                      widget.nameCallBack(fileName);
-                      setState(() {});
-                    },
-                  ),
-                  ...paths
-                      .where((e) => e != null)
-                      .map(
-                        (e) => SelectorCardItem(
-                          title: e!,
-                          selected: scriptPath == e,
-                          onTap: () {
-                            scriptPath = e;
-                            widget.nameCallBack(fileName);
-                            setState(() {});
-                          },
-                        ),
-                      ),
-                ],
-              ),
-            ),
+            : _buildPathSelectorCard(),
         const SizedBox(height: 30),
         Visibility(
           visible: !widget.onlyShowName,
@@ -169,36 +136,121 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
         ),
         Visibility(
           visible: !widget.onlyShowName,
-          child: Container(
-            height: 80,
-            alignment: Alignment.centerLeft,
-            child: file == null ? addWidget(context) : addedWidget(context),
-          ),
+          child: kWallpaperEdition
+              ? GlassCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 15,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: file == null
+                      ? addWidget(context)
+                      : addedWidget(context),
+                ),
+              )
+              : Container(
+                height: 80,
+                alignment: Alignment.centerLeft,
+                child: file == null
+                    ? addWidget(context)
+                    : addedWidget(context),
+              ),
         ),
       ],
     );
   }
 
-  Widget addWidget(BuildContext context) {
-    return UploadPillButton(
-      onTap: () {
-        showMoreOperate(context, [
-          CupertinoSheer(
-            title: "远程地址",
-            onTap: () {
-              fromRemote(context);
-            },
-          ),
-          addDivider(),
-          CupertinoSheer(
-            title: "本地上传",
-            onTap: () {
-              pickLocalFile();
-            },
-          ),
-        ]);
-      },
+  Widget _buildPathSelectorCard() {
+    final Widget selector = SelectorCard(
+      title: scriptPath.isEmpty ? "根目录" : scriptPath,
+      subtitle: widget.onlyShowName ? "父目录" : "脚本目录",
+      items: [
+        SelectorCardItem(
+          title: "根目录",
+          selected: scriptPath.isEmpty,
+          onTap: () {
+            scriptPath = "";
+            widget.nameCallBack(fileName);
+            setState(() {});
+          },
+        ),
+        ...paths
+            .where((e) => e != null)
+            .map(
+              (e) => SelectorCardItem(
+                title: e!,
+                selected: scriptPath == e,
+                onTap: () {
+                  scriptPath = e;
+                  widget.nameCallBack(fileName);
+                  setState(() {});
+                },
+              ),
+            ),
+      ],
     );
+    if (kWallpaperEdition) {
+      return GlassCard(padding: EdgeInsets.zero, child: selector);
+    }
+    return OtherPageCard(
+      margin: EdgeInsets.zero,
+      padding: EdgeInsets.zero,
+      child: selector,
+    );
+  }
+
+  Widget addWidget(BuildContext context) {
+    void onUploadTap() {
+      showMoreOperate(context, [
+        CupertinoSheer(
+          title: "远程地址",
+          onTap: () {
+            fromRemote(context);
+          },
+        ),
+        addDivider(),
+        CupertinoSheer(
+          title: "本地上传",
+          onTap: () {
+            pickLocalFile();
+          },
+        ),
+      ]);
+    }
+
+    if (kWallpaperEdition) {
+      return GestureDetector(
+        onTap: () async {
+          onUploadTap();
+        },
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          height: 80,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  CupertinoIcons.add_circled,
+                  size: 28,
+                  color: ref.watch(themeProvider).primaryColor,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  "上传脚本文件",
+                  style: TextStyle(
+                    color: ref.watch(themeProvider).themeColor.titleColor(),
+                    fontSize: 15,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return UploadPillButton(onTap: onUploadTap);
   }
 
   void pickLocalFile() async {
@@ -222,7 +274,7 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
   void fromRemote(BuildContext context) {
     Navigator.of(context)
         .push(
-          ContainerPageRoute(builder: (context) => const ScriptDownloadPage()),
+          appPageRoute(builder: (context) => const ScriptDownloadPage()),
         )
         .then((value) {
           if (value != null) {
@@ -253,7 +305,7 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
           // 图片文件直接本地预览，不走文本读取（二进制 readAsString 会抛异常）
           if (isImageFileName(getFileName())) {
             Navigator.of(context).push(
-              ContainerPageRoute(
+              appPageRoute(
                 builder:
                     (context) => ScriptImagePreviewPage(
                       fileName: getFileName(),
@@ -266,7 +318,7 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
           String content = await file!.readAsString();
           if (!context.mounted) return;
           Navigator.of(context).push(
-            ContainerPageRoute(
+            appPageRoute(
               builder:
                   (context) => ScriptCodeDetailPage(
                     title: getFileName(),

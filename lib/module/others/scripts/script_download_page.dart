@@ -6,7 +6,9 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qinglong_app/base/commit_button.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/module/subscribe/add_subscribe_page.dart';
 import 'package:path/path.dart';
@@ -36,6 +38,25 @@ class _ScriptDownloadPageState extends ConsumerState<ScriptDownloadPage> {
 
   @override
   Widget build(BuildContext context) {
+    final Widget bodyContent = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const TitleWidget("远程地址"),
+          const SizedBox(height: 15),
+          TextField(
+            contextMenuBuilder: copyableEditableTextMenu,
+            focusNode: focusNode,
+            controller: controller,
+            maxLines: 3,
+            minLines: 1,
+            decoration: const InputDecoration(hintText: "请输入远程地址"),
+            autofocus: false,
+          ),
+        ],
+      ),
+    );
     return GestureDetector(
       onTap: () {
         FocusManager.instance.primaryFocus?.unfocus();
@@ -55,25 +76,11 @@ class _ScriptDownloadPageState extends ConsumerState<ScriptDownloadPage> {
           title: "远程地址",
         ),
         body: KeyboardAvoidingView(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const TitleWidget("远程地址"),
-              const SizedBox(height: 15),
-              TextField(
-                contextMenuBuilder: copyableEditableTextMenu,
-                focusNode: focusNode,
-                controller: controller,
-                maxLines: 3,
-                minLines: 1,
-                decoration: const InputDecoration(hintText: "请输入远程地址"),
-                autofocus: false,
-              ),
-            ],
-          ),
-        )),
+          child:
+              kWallpaperEdition
+                  ? GlassPageBackground(child: bodyContent)
+                  : bodyContent,
+        ),
       ),
     );
   }

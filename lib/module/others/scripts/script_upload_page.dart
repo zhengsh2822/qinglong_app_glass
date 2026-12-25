@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -13,7 +15,7 @@ import 'package:path/path.dart';
 import 'package:qinglong_app/module/task/add_task_page.dart';
 import 'package:qinglong_app/module/task/task_bean.dart';
 import 'package:qinglong_app/utils/extension.dart';
-import '../../../base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
 class ScriptUploadPage extends ConsumerStatefulWidget {
@@ -34,6 +36,43 @@ class ScriptUploadPageState extends ConsumerState<ScriptUploadPage> {
 
   @override
   Widget build(BuildContext context) {
+    final Widget bodyContent = SingleChildScrollView(
+      primary: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 30),
+                const TitleWidget("脚本名称"),
+                const SizedBox(height: 10),
+                TextField(
+                  contextMenuBuilder: copyableEditableTextMenu,
+                  controller: _nameController,
+                  decoration: const InputDecoration(
+                    hintText: "上传脚本可自动识别脚本名称",
+                  ),
+                  autofocus: false,
+                ),
+                const SizedBox(height: 30),
+                UploadScriptWidget(
+                  key: fileKey,
+                  nameCallBack: (name) {
+                    _nameController.text = name ?? "";
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
     return Scaffold(
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
@@ -47,43 +86,11 @@ class ScriptUploadPageState extends ConsumerState<ScriptUploadPage> {
         ],
       ),
       body: KeyboardAvoidingView(
-        child: SingleChildScrollView(
-        primary: true,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 30),
-                  const TitleWidget("脚本名称"),
-                  const SizedBox(height: 10),
-                  TextField(
-                    contextMenuBuilder: copyableEditableTextMenu,
-                    controller: _nameController,
-                    decoration: const InputDecoration(
-                      hintText: "上传脚本可自动识别脚本名称",
-                    ),
-                    autofocus: false,
-                  ),
-                  const SizedBox(height: 30),
-                  UploadScriptWidget(
-                    key: fileKey,
-                    nameCallBack: (name) {
-                      _nameController.text = name ?? "";
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      )),
+        child:
+            kWallpaperEdition
+                ? GlassPageBackground(child: bodyContent)
+                : bodyContent,
+      ),
     );
   }
 
@@ -132,7 +139,7 @@ class ScriptUploadPageState extends ConsumerState<ScriptUploadPage> {
           String? cron = getCronString(content, _nameController.text);
           Navigator.of(context)
               .push(
-                ContainerPageRoute(
+                appPageRoute(
                   builder:
                       (context) => AddTaskPage(
                         taskBean: TaskBean(

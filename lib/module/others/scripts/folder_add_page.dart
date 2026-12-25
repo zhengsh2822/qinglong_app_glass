@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/upload_script_widget.dart';
@@ -28,6 +30,40 @@ class ScriptUploadPageState extends ConsumerState<FloderAddPage> {
 
   @override
   Widget build(BuildContext context) {
+    final Widget bodyContent = SingleChildScrollView(
+      primary: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 30),
+                const TitleWidget("文件夹名称"),
+                const SizedBox(height: 10),
+                TextField(
+                  contextMenuBuilder: copyableEditableTextMenu,
+                  controller: _nameController,
+                  decoration: const InputDecoration(hintText: "请输入文件夹名称"),
+                  autofocus: false,
+                ),
+                const SizedBox(height: 30),
+                UploadScriptWidget(
+                  key: fileKey,
+                  onlyShowName: true,
+                  nameCallBack: (name) {},
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
     return Scaffold(
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
@@ -41,40 +77,11 @@ class ScriptUploadPageState extends ConsumerState<FloderAddPage> {
         ],
       ),
       body: KeyboardAvoidingView(
-        child: SingleChildScrollView(
-        primary: true,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 30),
-                  const TitleWidget("文件夹名称"),
-                  const SizedBox(height: 10),
-                  TextField(
-                    contextMenuBuilder: copyableEditableTextMenu,
-                    controller: _nameController,
-                    decoration: const InputDecoration(hintText: "请输入文件夹名称"),
-                    autofocus: false,
-                  ),
-                  const SizedBox(height: 30),
-                  UploadScriptWidget(
-                    key: fileKey,
-                    onlyShowName: true,
-                    nameCallBack: (name) {},
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      )),
+        child:
+            kWallpaperEdition
+                ? GlassPageBackground(child: bodyContent)
+                : bodyContent,
+      ),
     );
   }
 

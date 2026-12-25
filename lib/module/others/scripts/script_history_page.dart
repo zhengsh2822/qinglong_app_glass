@@ -6,12 +6,14 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import 'package:qinglong_app/base/ui/container_page_route.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/empty_widget.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/module/others/scripts/script_code_detail_page.dart';
@@ -159,12 +161,13 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
           data['version'] as Map<String, dynamic>?;
       final String content = ver?['content']?.toString() ?? '';
       Navigator.of(context).push(
-        ContainerPageRoute(
+        appPageRoute(
           builder:
               (context) => ScriptCodeDetailPage(
                 title: '${widget.title} · 历史版本',
                 content: content,
               ),
+          blurred: true,
         ),
       );
     } catch (e) {
@@ -257,6 +260,77 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
         separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           final ScriptHistoryVersion version = _versions[index];
+          final Widget cardContent = Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              version.timeLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight(
+                                  ref.watch(textWeightProvider),
+                                ),
+                                color: primaryText,
+                              ),
+                            ),
+                          ),
+                          if (version.identical) ...[
+                            const SizedBox(width: 6),
+                            Text(
+                              '与当前一致',
+                              style: TextStyle(fontSize: 11, color: accent),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${version.sourceLabel} · ${version.sizeLabel}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: secondaryText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                CupertinoButton(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  minimumSize: const Size(0, 32),
+                  onPressed:
+                      version.identical ? null : () => _restore(version),
+                  child: Text(
+                    '恢复',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color:
+                          version.identical
+                              ? secondaryText.withValues(alpha: 0.4)
+                              : accent,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+          if (kWallpaperEdition) {
+            return GlassListItemCard(
+              margin: EdgeInsets.zero,
+              padding: EdgeInsets.zero,
+              onTap: () => _preview(version),
+              child: cardContent,
+            );
+          }
           return Container(
             decoration: BoxDecoration(
               color: isCyber ? CyberColors.cardBg : AppleColors.bgPrimary,
@@ -271,72 +345,7 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
               onTap: () => _preview(version),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  version.timeLabel,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight(
-                                      ref.watch(textWeightProvider),
-                                    ),
-                                    color: primaryText,
-                                  ),
-                                ),
-                              ),
-                              if (version.identical) ...[
-                                const SizedBox(width: 6),
-                                Text(
-                                  '与当前一致',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: accent,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${version.sourceLabel} · ${version.sizeLabel}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: secondaryText,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    CupertinoButton(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      minimumSize: const Size(0, 32),
-                      onPressed:
-                          version.identical ? null : () => _restore(version),
-                      child: Text(
-                        '恢复',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color:
-                              version.identical
-                                  ? secondaryText.withValues(alpha: 0.4)
-                                  : accent,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              child: cardContent,
             ),
           );
         },

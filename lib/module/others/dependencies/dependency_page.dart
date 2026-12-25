@@ -7,33 +7,36 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/base_state_widget.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/ui/confirm_dialog.dart';
+import 'package:qinglong_app/base/ui/card_transition_source.dart';
 import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
-import 'package:qinglong_app/base/ui/add_select_all_button.dart';
 import 'package:qinglong_app/base/ui/animated_edit_mode_overlay.dart';
+import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slidable.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
+import 'package:qinglong_app/base/ui/add_select_all_button.dart';
+import 'package:qinglong_app/base/ui/content_entrance.dart';
 import 'package:qinglong_app/base/ui/pauseable_timer_mixin.dart';
 import 'package:qinglong_app/base/ui/slidable_close_notifier.dart';
+import 'package:qinglong_app/base/ui/spring_depth_page_track.dart';
 import 'package:qinglong_app/base/ui/enable_widget.dart';
 import 'package:qinglong_app/base/ui/running_widget.dart';
 import 'package:qinglong_app/base/ui/search_cell.dart';
-import 'package:qinglong_app/base/ui/spring_depth_page_track.dart';
 import 'package:qinglong_app/module/others/dependencies/add_dependency_page.dart';
 import 'package:qinglong_app/module/others/dependencies/dependency_bean.dart';
 import 'package:qinglong_app/module/others/dependencies/dependency_viewmodel.dart';
-import 'package:qinglong_app/base/ui/card_transition_source.dart';
 import 'package:qinglong_app/module/task/intime_log/intime_dep_log_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/utils.dart';
-import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import '../../../base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 class DependencyPage extends ConsumerStatefulWidget {
   const DependencyPage({super.key});
@@ -57,6 +60,9 @@ class DependcyPageState extends ConsumerState<DependencyPage>
   TabController? _tabController;
   TextEditingController searchText = TextEditingController();
   Timer? _searchDebounce;
+
+  /// 主题包用：给 SlidableAutoCloseBehavior 换 key 重建子树，兜底关闭非赛博侧滑；
+  /// 壁纸包不使用（只靠 SlidableCloseNotifier）
   int _slidableResetKey = 0;
 
   /// 页面持有的依赖视图模型（dispose 时解除页面级 context 并停止轮询）
@@ -216,7 +222,6 @@ class DependcyPageState extends ConsumerState<DependencyPage>
 
     _tabController = TabController(length: types.length, vsync: this);
     _tabController!.addListener(_onInnerTabChanged);
-    _tabTravel.value = _tabController!.index.toDouble();
     searchText.addListener(() {
       _searchDebounce?.cancel();
       _searchDebounce = Timer(const Duration(milliseconds: 300), () {
@@ -243,6 +248,12 @@ class DependcyPageState extends ConsumerState<DependencyPage>
   }
 
   void _onSlidableClose() {
+    if (kWallpaperEdition) {
+      // 壁纸包（壁纸版写法）：Slidable 关闭只走 SlidableCloseNotifier 信号，不重建子树
+      setState(() {});
+      return;
+    }
+    // 主题包（主题版写法）：换 key 重建子树，兜底关闭非赛博侧滑
     setState(() {
       _slidableResetKey = SlidableCloseNotifier.value;
     });
@@ -267,8 +278,10 @@ class DependcyPageState extends ConsumerState<DependencyPage>
         FocusManager.instance.primaryFocus?.unfocus();
       },
       child: Scaffold(
-        // 赛博模式下设为透明，让 CyberBackground 的渐变背景透出
-        backgroundColor: isCyber ? Colors.transparent : null,
+        // 壁纸包：透明；主题包：赛博模式下透明，让 CyberBackground 的渐变背景透出
+        backgroundColor: kWallpaperEdition
+            ? Colors.transparent
+            : (isCyber ? Colors.transparent : null),
         floatingActionButton: Visibility(
           visible: buttonshow,
           child: FloatingActionButton(
@@ -399,33 +412,31 @@ class DependcyPageState extends ConsumerState<DependencyPage>
                 }
                 Navigator.of(context)
                     .push(
-                      ContainerPageRoute(
+                      appPageRoute(
                         builder: (context) => const AddDependencyPage(),
                       ),
                     )
                     .then((value) async {
+                      if (!context.mounted) return;
                       if (value == null || value is! Map<String, dynamic>) {
                         return;
                       }
-                      if (!context.mounted) return;
-                      final model = ref
-                          .read(
-                            SingleAccountPageState.ofDependencyProvider(
-                              context,
-                            )(getProviderName(context)).notifier,
-                          );
+                      final model = ref.read(
+                        SingleAccountPageState.ofDependencyProvider(context)(
+                          getProviderName(context),
+                        ).notifier,
+                      );
                       // 乐观插入：新依赖卡片（安装中）立即出现，不等网络刷新
                       // （多选新增返回空 Map，直接走下面的并行刷新）
                       if (value.isNotEmpty) {
                         model.insertOptimistic(value);
                       }
-                      if (!mounted) return;
                       // 并行刷新三类列表校准真实状态，并联动安装状态轮询；
                       // 不自动跳转依赖日志页——日志想看就点卡片或滑「日志」
                       await Future.wait([
-                        model.loadData(context, types[0].name.toLowerCase()),
-                        model.loadData(context, types[1].name.toLowerCase()),
-                        model.loadData(context, types[2].name.toLowerCase()),
+                        model.loadData(context, types[0].apiType),
+                        model.loadData(context, types[1].apiType),
+                        model.loadData(context, types[2].apiType),
                       ]);
                     });
               },
@@ -438,9 +449,9 @@ class DependcyPageState extends ConsumerState<DependencyPage>
             // 避免单卡片重装后跳日志页导致卡片 context 失效、轮询永久停止
             _depModel = model;
             model.attachPageContext(context);
-            model.loadData(context, types[0].name.toLowerCase());
-            model.loadData(context, types[1].name.toLowerCase());
-            model.loadData(context, types[2].name.toLowerCase());
+            model.loadData(context, types[0].apiType);
+            model.loadData(context, types[1].apiType);
+            model.loadData(context, types[2].apiType);
             // 2.25+：恢复可能仍在进行的依赖检查任务进度
             WidgetsBinding.instance.addPostFrameCallback((_) {
               _recoverDependencyRefresh();
@@ -451,109 +462,163 @@ class DependcyPageState extends ConsumerState<DependencyPage>
             getProviderName(context),
           ),
           builder: (context1, model, child) {
-            return NotificationListener<ScrollNotification>(
-              onNotification: (detail) {
-                if (detail is ScrollUpdateNotification && detail.depth == 2) {
-                  double y = detail.metrics.pixels;
-                  if (y > MediaQuery.of(context).size.height / 2) {
-                    if (buttonshow != true) {
-                      setState(() {
-                        buttonshow = true;
-                      });
-                    }
-                  } else {
-                    if (buttonshow != false) {
-                      setState(() {
-                        buttonshow = false;
-                      });
+            // 壁纸包独有：LOADING→CONTENT 切换时内容柔和进场（首次挂载播放一次）。
+            // 纯淡入：同订阅管理，毛玻璃列表整体位移会导致 BackdropFilter
+            // 逐帧重采样（生硬掉帧），位置不动只做透明度过渡。
+            final Widget listContent =
+                NotificationListener<ScrollNotification>(
+                onNotification: (detail) {
+                  if (detail is ScrollUpdateNotification && detail.depth == 2) {
+                    double y = detail.metrics.pixels;
+                    if (y > MediaQuery.of(context).size.height / 2) {
+                      if (buttonshow != true) {
+                        setState(() {
+                          buttonshow = true;
+                        });
+                      }
+                    } else {
+                      if (buttonshow != false) {
+                        setState(() {
+                          buttonshow = false;
+                        });
+                      }
                     }
                   }
-                }
-                return true;
-              },
-              child: NestedScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                controller: controller,
-                headerSliverBuilder: (
-                  BuildContext context,
-                  bool innerBoxIsScrolled,
-                ) {
-                  return [
-                    _buildAppBar(context, ref, model),
-                    SliverOverlapAbsorber(
-                      handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
-                        context,
-                      ),
-                      sliver: SliverPersistentHeader(
-                        pinned: true,
-                        floating: false,
-                        delegate: GlassSegmentedTabDelegate(
-                          tabs: [
-                            DependcyPageState.types[0].label,
-                            DependcyPageState.types[1].label,
-                            DependcyPageState.types[2].label,
-                          ],
-                          tabController: _tabController!,
-                          editMode: editMode,
-                          travelListenable: _tabTravel,
+                  return true;
+                },
+                child: NestedScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  controller: controller,
+                  headerSliverBuilder: (
+                    BuildContext context,
+                    bool innerBoxIsScrolled,
+                  ) {
+                    return [
+                      _buildAppBar(context, ref, model),
+                      SliverOverlapAbsorber(
+                        handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
+                          context,
+                        ),
+                        sliver: SliverPersistentHeader(
+                          pinned: true,
+                          floating: false,
+                          delegate: GlassSegmentedTabDelegate(
+                            tabs: [
+                              DependcyPageState.types[0].label,
+                              DependcyPageState.types[1].label,
+                              DependcyPageState.types[2].label,
+                            ],
+                            tabController: _tabController!,
+                            editMode: editMode,
+                            travelListenable: _tabTravel,
+                          ),
                         ),
                       ),
-                    ),
-                  ];
-                },
-                body: SlidableAutoCloseBehavior(
-                  key: ValueKey('dep_slidable_$_slidableResetKey'),
-                  child: RefreshIndicator(
-                    color: Theme.of(context).primaryColor,
-                    notificationPredicate: (_) => true,
-                    onRefresh: () async {
-                      return model.loadData(
-                        context,
-                        types[_tabController!.index].name,
-                      );
-                    },
-                    child: SpringDepthPageTrack(
-                      position: _tabTravel,
-                      current: _tabController!.index,
-                      children:
-                          types.map((e) {
-                            List<DependencyBean> list;
-                            if (e.index == 0) {
-                              list = model.nodeJsList;
-                            } else if (e.index == 1) {
-                              list = model.python3List;
-                            } else {
-                              list = model.linuxList;
-                            }
+                    ];
+                  },
+                  body: SlidableAutoCloseBehavior(
+                    // 主题包（主题版写法）：换 key 重建子树，兜底关闭非赛博侧滑；
+                    // 壁纸包（壁纸版写法）不设 key，不重建子树
+                    key: kWallpaperEdition
+                        ? null
+                        : ValueKey('dep_slidable_$_slidableResetKey'),
+                    // 弹簧景深轨道（S1 纯盖上）：页面跟随顶部滑块弹簧；
+                    // Slidable 关闭走 SlidableCloseNotifier，不再用 key 重建子树
+                    child: RefreshIndicator(
+                      color: Theme.of(context).primaryColor,
+                      notificationPredicate: (_) => true,
+                      onRefresh: () async {
+                        return model.loadData(
+                          context,
+                          types[_tabController!.index].apiType,
+                        );
+                      },
+                      child: SpringDepthPageTrack(
+                        position: _tabTravel,
+                        current: _tabController!.index,
+                        children:
+                            types.map((e) {
+                              List<DependencyBean> list;
+                              if (e.index == 0) {
+                                list = model.nodeJsList;
+                              } else if (e.index == 1) {
+                                list = model.python3List;
+                              } else {
+                                list = model.linuxList;
+                              }
 
-                            return DepListView(
-                              list: list,
-                              type: e,
-                              searchText: searchText.text,
-                              editMode: editMode,
-                              checked: checkedIds,
-                              changed: (id) {
-                                if (checkedIds.contains(id)) {
-                                  checkedIds.remove(id);
-                                } else {
-                                  checkedIds.add(id);
-                                }
-                                setState(() {});
-                              },
-                            );
-                          }).toList(),
+                              return DepListView(
+                                list: list,
+                                type: e,
+                                searchText: searchText.text,
+                                editMode: editMode,
+                                checked: checkedIds,
+                                changed: (id) {
+                                  if (checkedIds.contains(id)) {
+                                    checkedIds.remove(id);
+                                  } else {
+                                    checkedIds.add(id);
+                                  }
+                                  setState(() {});
+                                },
+                              );
+                            }).toList(),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            );
+                );
+
+            // 主题包（主题版写法）：没有这层进场
+            if (kWallpaperEdition) {
+              return ContentEntrance(offsetY: 0, child: listContent);
+            }
+            return listContent;
           },
         ),
       ),
     );
+    // 骨架机制已移除：容器转场 + PageSnapshot 冻结帧下，推入动画期间挂载的
+    // 是页面自身 loading（轻量），重列表在数据到位后才挂载并柔和进场。
     return isCyber ? CyberBackground(child: scaffold) : scaffold;
   }
 
+  void showLog(
+    BuildContext context,
+    String title,
+    WidgetRef ref,
+    String? sId,
+    int? id,
+  ) {
+    String v = "";
+    if (sId != null) {
+      v = sId;
+    } else {
+      v = id.toString();
+    }
+    Navigator.of(context)
+        .push(
+          appPageRoute(
+            blurred: true,
+            builder: (context) => InTimeDepLogPage(v, true, title),
+          ),
+        )
+        .then((value) async {
+          if (!context.mounted) return;
+          await ref
+              .read(
+                SingleAccountPageState.ofDependencyProvider(context)(
+                  getProviderName(context),
+                ),
+              )
+              .loadData(
+                context,
+                types[_tabController!.index].apiType,
+              );
+        });
+  }
+
+  // 对齐主题版：搜索框高度 48（搜索框自身更紧凑，顶部整体间距同步优化）
   double searchCellHeight = 48;
 
   SliverAppBar _buildAppBar(
@@ -562,6 +627,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
     DependencyViewModel model,
   ) {
     return SliverAppBar(
+      // 与任务页等顶部 tab 页面一致：搜索框随列表滚动，tab 保持 pinned
       pinned: false,
       floating: false,
       elevation: 0,
@@ -584,13 +650,12 @@ class DependcyPageState extends ConsumerState<DependencyPage>
     WidgetRef context1,
     DependencyViewModel model,
   ) {
-    return SizedBox(
+    return Container(
+      color: Colors.transparent,
+      // 只保留顶部留白；底部不设留白，避免与顶部 tab 顶部 padding 拼成宽缝（对齐主题版间距优化）
+      padding: const EdgeInsets.only(left: 15, right: 15, top: 10, bottom: 0),
       height: searchCellHeight.toDouble(),
-      child: Container(
-        color: Colors.transparent,
-        padding: const EdgeInsets.only(left: 15, right: 15, top: 10, bottom: 0),
-        child: SearchCell(controller: searchText),
-      ),
+      child: SearchCell(controller: searchText),
     );
   }
 
@@ -653,6 +718,8 @@ class DependcyPageState extends ConsumerState<DependencyPage>
       return;
     }
 
+    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+
     void onConfirm() {
       editMode = false;
       removeOverlay();
@@ -707,7 +774,6 @@ class DependcyPageState extends ConsumerState<DependencyPage>
                   .where((element) => checkedIds.contains(element.mustId))
                   .map((e) => e.id)
                   .toList();
-
           List<String?> keys =
               ref
                   .read(
@@ -727,7 +793,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
               )
               .del(
                 context,
-                types[_tabController!.index].name,
+                types[_tabController!.index].apiType,
                 sids,
                 ids,
                 keys: keys,
@@ -737,6 +803,31 @@ class DependcyPageState extends ConsumerState<DependencyPage>
       setState(() {});
     }
 
+    if (kWallpaperEdition) {
+      if (isCyber) {
+        showConfirmDialog(
+          context1,
+          title: "确认$s",
+          content: "确认$s吗",
+          danger: true,
+        ).then((confirmed) {
+          if (confirmed == true) {
+            onConfirm();
+          }
+        });
+        return;
+      }
+
+      showConfirmDialog(context1, title: "确认$s", content: "确认$s吗").then((
+        confirmed,
+      ) {
+        if (confirmed != true) return;
+        onConfirm();
+      });
+      return;
+    }
+
+    // 主题包（主题版写法）：只有「删除」用危险样式
     showConfirmDialog(
       context1,
       title: "确认$s",
@@ -759,7 +850,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
             getProviderName(context),
           ),
         )
-        .reInstall(context, types[_tabController!.index].name, sId, id);
+        .reInstall(context, types[_tabController!.index].apiType, sId, id);
   }
 
   @override
@@ -771,8 +862,8 @@ class DependcyPageState extends ConsumerState<DependencyPage>
     SlidableCloseNotifier.listenable.removeListener(_onSlidableClose);
     searchText.dispose();
     controller?.dispose();
-    _tabTravel.dispose();
     _tabController?.dispose();
+    _tabTravel.dispose();
     _editModeOverlay?.dispose();
     super.dispose();
   }
@@ -820,6 +911,7 @@ class _DepListViewState extends State<DepListView>
     super.build(context);
     return ListView.separated(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      // NestedScrollView 已为 header 留出空间，列表顶部不再额外加 padding
       padding: const EdgeInsets.only(bottom: 80, top: kToolbarHeight),
       itemBuilder: (context, index) {
         DependencyBean item = widget.list[index];
@@ -891,6 +983,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
   /// 本卡片自己的删除中标记：滑动删除确认后本地 setState 立即置位，
   /// 不依赖任何跨组件通知链路（确认后下一帧必显示「删除中」）；
   /// 删除完成列表刷新，元素随卡片消失销毁
+  /// （只有主题包置位；壁纸包靠 viewmodel.del() 的 600ms 最短展示保底）
   bool _localDeleting = false;
 
   @override
@@ -907,62 +1000,108 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
     // watch 视图模型本体（不能 watch .notifier——那不订阅 notifyListeners），
     // 编辑模式批量删除的「删除中」徽章依赖这条订阅
-    final bool remoteDeleting =
-        ref
-            .watch(
-              SingleAccountPageState.ofDependencyProvider(context)(
-                getProviderName(context),
-              ),
-            )
-            .deletingKeys
-            .contains(bean.mustId);
-    final bool deleting = _localDeleting || remoteDeleting;
-    Widget cardContent = InkWell(
-      // 非编辑模式由外层 CardTransitionSource 接管点击（内层 onTap
-      // 为 null 不参与手势仲裁），编辑模式保留勾选行为
-      onTap: editMode ? () => checkedCallback(bean.mustId ?? "") : null,
-      child: Row(
-        children: [
-          AnimatedSize(
-            duration: const Duration(milliseconds: 250),
-            child: SizedBox(
-              width: editMode ? 40 : 0,
-              height: 40,
-              child: Visibility(
-                visible: editMode,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 15),
-                  child: Icon(
-                    checked
-                        ? CupertinoIcons.checkmark_alt_circle
-                        : CupertinoIcons.circle,
-                    size: 25,
-                    color:
-                        checked
-                            ? ref.watch(themeProvider).primaryColor
-                            : ref.watch(themeProvider).themeColor.descColor(),
-                  ),
+    final bool remoteDeleting = ref
+        .watch(
+          SingleAccountPageState.ofDependencyProvider(context)(
+            getProviderName(context),
+          ),
+        )
+        .deletingKeys
+        .contains(bean.mustId);
+    // 主题包：本地标记 + 视图模型的删除中；壁纸包：只看视图模型
+    final bool deleting =
+        kWallpaperEdition ? remoteDeleting : (_localDeleting || remoteDeleting);
+    // 卡片内容行：真实卡片与共享转场源共用（两处布局必须一致）
+    final Widget depRow = Row(
+      children: [
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          child: SizedBox(
+            width: editMode ? 40 : 0,
+            height: 40,
+            child: Visibility(
+              visible: editMode,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 15),
+                child: Icon(
+                  checked
+                      ? CupertinoIcons.checkmark_alt_circle
+                      : CupertinoIcons.circle,
+                  size: 25,
+                  color:
+                      checked
+                          ? ref.watch(themeProvider).primaryColor
+                          : ref.watch(themeProvider).themeColor.descColor(),
                 ),
               ),
             ),
           ),
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Material(
-                        color: Colors.transparent,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
+        ),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  children: [
+                    Material(
+                      color: Colors.transparent,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Text(
+                          bean.name ?? "",
+                          maxLines: 1,
+                          style: TextStyle(
+                            overflow: TextOverflow.ellipsis,
+                            color:
+                                ref
+                                    .watch(themeProvider)
+                                    .themeColor
+                                    .titleColor(),
+                            fontSize: 17,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    deleting
+                        ? const StatusWidget(
+                          title: "删除中",
+                          color: Color(0xffFB5858),
+                        )
+                        : (bean.status == 1
+                            ? StatusWidget(
+                              title: "已安装",
+                              color: ref.watch(themeProvider).primaryColor,
+                            )
+                            : (bean.status == 2
+                                ? const StatusWidget(
+                                  title: "安装失败",
+                                  color: Color(0xffFB5858),
+                                )
+                                : (bean.status == 6
+                                    ? StatusWidget(
+                                      title: "排队中",
+                                      color:
+                                          ref
+                                              .watch(themeProvider)
+                                              .themeColor
+                                              .descColor(),
+                                    )
+                                    : const RunningWidget(text: "安装中")))),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Material(
+                          color: Colors.transparent,
                           child: Text(
-                            bean.name ?? "",
+                            (bean.created == null || bean.created == 0)
+                                ? (Utils.formatGMTTime(bean.timestamp ?? ""))
+                                : Utils.formatMessageTime(bean.created!),
                             maxLines: 1,
                             style: TextStyle(
                               overflow: TextOverflow.ellipsis,
@@ -970,71 +1109,178 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
                                   ref
                                       .watch(themeProvider)
                                       .themeColor
-                                      .titleColor(),
-                              fontSize: 17,
+                                      .descColor(),
+                              fontSize: 12,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 5),
-                      deleting
-                          ? const StatusWidget(
-                            title: "删除中",
-                            color: Color(0xffFB5858),
-                          )
-                          : (bean.status == 1
-                              ? StatusWidget(
-                                title: "已安装",
-                                color: ref.watch(themeProvider).primaryColor,
-                              )
-                              : (bean.status == 2
-                                  ? const StatusWidget(
-                                    title: "安装失败",
-                                    color: Color(0xffFB5858),
-                                  )
-                                  : (bean.status == 6
-                                      ? StatusWidget(
-                                        title: "排队中",
-                                        color:
-                                            ref
-                                                .watch(themeProvider)
-                                                .themeColor
-                                                .descColor(),
-                                      )
-                                      : const RunningWidget(text: "安装中")))),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Material(
-                            color: Colors.transparent,
-                            child: Text(
-                              (bean.created == null || bean.created == 0)
-                                  ? (Utils.formatGMTTime(bean.timestamp ?? ""))
-                                  : Utils.formatMessageTime(bean.created!),
-                              maxLines: 1,
-                              style: TextStyle(
-                                overflow: TextOverflow.ellipsis,
-                                color:
-                                    ref
-                                        .watch(themeProvider)
-                                        .themeColor
-                                        .descColor(),
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
 
+    Widget cardContent = InkWell(
+      // 非编辑模式由外层 CardTransitionSource 接管点击（内层 onTap
+      // 为 null 不参与手势仲裁），编辑模式保留勾选行为
+      onTap: editMode ? () => checkedCallback(bean.mustId ?? "") : null,
+      child: depRow,
+    );
+
+    // 删除中的卡片：禁点禁滑，只展示「删除中」徽章，等删除完成后列表刷新消失
+    if (deleting) {
+      cardContent = IgnorePointer(child: cardContent);
+    }
+
+    // 两包共用的侧滑动作（内容与两版原来一致，提成局部变量免得写两份）
+    final cyberEndActions = <CyberSlideAction>[
+      CyberSlideAction(
+        label: '重装',
+        icon: CupertinoIcons.memories,
+        color: const Color(0xFF5D5E70),
+        onTap: () {
+          reInstall(bean.name ?? "", context, ref, bean.sId, bean.id);
+        },
+      ),
+      CyberSlideAction(
+        label: '日志',
+        icon: CupertinoIcons.text_justifyleft,
+        color: const Color(0xFFA356D6),
+        onTap: () {
+          showLog(context, bean.name ?? "", ref, bean.sId, bean.id);
+        },
+      ),
+      CyberSlideAction(
+        label: '删除',
+        icon: CupertinoIcons.delete,
+        color: const Color(0xFFFF3D5C),
+        onTap: () {
+          del(context, ref, bean, bean.sId, bean.id);
+        },
+      ),
+    ];
+    final slideActions = <Widget>[
+      AppSlideButton(
+        context: context,
+        color: const Color(0xff5D5E70),
+        icon: CupertinoIcons.memories,
+        label: '重装',
+        cyberMode: false,
+        width: double.infinity,
+        onTap: () {
+          reInstall(
+            bean.name ?? "",
+            context,
+            ref,
+            bean.sId,
+            bean.id,
+          );
+        },
+      ),
+      AppSlideButton(
+        context: context,
+        color: const Color(0xffA356D6),
+        icon: CupertinoIcons.text_justifyleft,
+        label: '日志',
+        cyberMode: false,
+        width: double.infinity,
+        onTap: () {
+          showLog(context, bean.name ?? "", ref, bean.sId, bean.id);
+        },
+      ),
+      AppSlideButton(
+        context: context,
+        color: const Color(0xffEA4D3E),
+        icon: CupertinoIcons.delete,
+        label: '删除',
+        cyberMode: false,
+        width: double.infinity,
+        onTap: () {
+          del(context, ref, bean, bean.sId, bean.id);
+        },
+      ),
+    ];
+
+    if (kWallpaperEdition) {
+      // 统一用 GlassListItemCard 实现毛玻璃效果，替代手写的 BackdropFilter+Container
+      // 解决：1.非赛博模式 BackdropFilter 在白色 Container 内部导致模糊层级错误
+      //      2.列表项重复 BackdropFilter 导致滚动卡顿（GlassListItemCard 自带 RepaintBoundary）
+      //      3.两种模式卡片样式不一致
+      final slidableChild =
+          isCyber
+              ? CyberSlidable(
+                slidableKey: ValueKey(bean.mustId),
+                enabled: !editMode && !deleting,
+                endActions: cyberEndActions,
+                // 卡片共享展开：点击卡片 → 卡片隐藏 → 容器从卡片矩形展开日志页
+                child: CardTransitionSource(
+                  sourceBuilder: (ctx) => depRow,
+                  pageBuilder:
+                      (context) => InTimeDepLogPage(
+                        bean.sId ?? bean.id.toString(),
+                        true,
+                        bean.name ?? "",
+                      ),
+                  blurSigma: 6,
+                  blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
+                  onResult: (value) async {
+                    await ref
+                        .read(
+                          SingleAccountPageState.ofDependencyProvider(context)(
+                            getProviderName(context),
+                          ),
+                        )
+                        .loadData(context, type.apiType);
+                  },
+                  child: cardContent,
+                ),
+              )
+              : Slidable(
+                key: ValueKey(bean.mustId),
+                enabled: !editMode && !deleting,
+                endActionPane: ActionPane(
+                  motion: const ScrollMotion(),
+                  extentRatio: 0.55,
+                  children: slideActions,
+                ),
+                // 卡片共享展开：点击卡片 → 卡片隐藏 → 容器从卡片矩形展开日志页
+                child: CardTransitionSource(
+                  sourceBuilder: (ctx) => depRow,
+                  pageBuilder:
+                      (context) => InTimeDepLogPage(
+                        bean.sId ?? bean.id.toString(),
+                        true,
+                        bean.name ?? "",
+                      ),
+                  blurSigma: 6,
+                  blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
+                  onResult: (value) async {
+                    await ref
+                        .read(
+                          SingleAccountPageState.ofDependencyProvider(context)(
+                            getProviderName(context),
+                          ),
+                        )
+                        .loadData(context, type.apiType);
+                  },
+                  child: cardContent,
+                ),
+              );
+
+      return GlassListItemCard(
+        sigma: 8,
+        padding: EdgeInsets.zero,
+        child: slidableChild,
+      );
+    }
+
+    // 主题包（主题版写法）：外层按外观分叉的 CapsuleGlowCard，内套侧滑容器，
+    // 再套 CardTransitionSource。
     // 卡片共享展开：点击 → 内容隐藏 → 容器从卡片矩形展开依赖日志页；
     // 卡片外壳保持可见，收回时无缝衔接。返回后刷新列表（与原 showLog 一致）
     Widget cardChild = CardTransitionSource(
@@ -1057,7 +1303,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
                 getProviderName(context),
               ),
             )
-            .loadData(context, type.name.toLowerCase());
+            .loadData(context, type.apiType);
       },
     );
 
@@ -1074,32 +1320,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
         child: CyberSlidable(
           slidableKey: ValueKey(bean.mustId),
           enabled: !editMode && !deleting,
-          endActions: [
-            CyberSlideAction(
-              label: '重装',
-              icon: CupertinoIcons.memories,
-              color: const Color(0xFF5D5E70),
-              onTap: () {
-                reInstall(bean.name ?? "", context, ref, bean.sId, bean.id);
-              },
-            ),
-            CyberSlideAction(
-              label: '日志',
-              icon: CupertinoIcons.text_justifyleft,
-              color: const Color(0xFFA356D6),
-              onTap: () {
-                showLog(context, bean.name ?? "", ref, bean.sId, bean.id);
-              },
-            ),
-            CyberSlideAction(
-              label: '删除',
-              icon: CupertinoIcons.delete,
-              color: const Color(0xFFFF3D5C),
-              onTap: () {
-                del(context, ref, bean, bean.sId, bean.id);
-              },
-            ),
-          ],
+          endActions: cyberEndActions,
           child: cardChild,
         ),
       );
@@ -1119,41 +1340,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
           endActionPane: ActionPane(
             motion: const ScrollMotion(),
             extentRatio: 0.55,
-            children: [
-              AppSlideButton(
-                context: context,
-                color: const Color(0xff5D5E70),
-                icon: CupertinoIcons.memories,
-                label: '重装',
-                cyberMode: false,
-                width: double.infinity,
-                onTap: () {
-                  reInstall(bean.name ?? "", context, ref, bean.sId, bean.id);
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: const Color(0xffA356D6),
-                icon: CupertinoIcons.text_justifyleft,
-                label: '日志',
-                cyberMode: false,
-                width: double.infinity,
-                onTap: () {
-                  showLog(context, bean.name ?? "", ref, bean.sId, bean.id);
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: const Color(0xffEA4D3E),
-                icon: CupertinoIcons.delete,
-                label: '删除',
-                cyberMode: false,
-                width: double.infinity,
-                onTap: () {
-                  del(context, ref, bean, bean.sId, bean.id);
-                },
-              ),
-            ],
+            children: slideActions,
           ),
           child: cardChild,
         ),
@@ -1177,7 +1364,8 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
 
     Navigator.of(context)
         .push(
-          ContainerPageRoute(
+          appPageRoute(
+            blurred: true,
             builder: (context) => InTimeDepLogPage(v, true, title),
           ),
         )
@@ -1189,7 +1377,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
                   getProviderName(context),
                 ),
               )
-              .loadData(context, type.name.toLowerCase());
+              .loadData(context, type.apiType);
         });
   }
 
@@ -1206,7 +1394,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
             getProviderName(context),
           ),
         )
-        .reInstall(context, type.name.toLowerCase(), [sId], [id]);
+        .reInstall(context, type.apiType, [sId], [id]);
     showLog(context, title, ref, sId, id);
   }
 
@@ -1224,9 +1412,10 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
       danger: true,
     ).then((confirmed) async {
       if (confirmed != true || !context1.mounted) return;
-      // 本地立即置「删除中」（不依赖通知链路，确认后下一帧必显示）；
-      // 完成后由 viewmodel 内部静默刷新列表（卡片消失），不再跳转依赖日志页
-      if (mounted) {
+      // 主题包：本地立即置「删除中」（不依赖通知链路，确认后下一帧必显示）；
+      // 完成后由 viewmodel 内部静默刷新列表（卡片消失），不再跳转依赖日志页。
+      // 壁纸包不置本地标记，靠 viewmodel.del() 的 600ms 最短展示保底。
+      if (!kWallpaperEdition && mounted) {
         setState(() {
           _localDeleting = true;
         });
@@ -1239,13 +1428,13 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
           )
           .del(
             context1,
-            type.name.toLowerCase(),
+            type.apiType,
             [sId],
             [id],
             keys: [bean.mustId],
           );
-      // 删除失败：恢复卡片原状态（成功时列表已刷新，卡片消失）
-      if (!ok && mounted) {
+      // 主题包：删除失败时恢复卡片原状态（成功时列表已刷新，卡片消失）
+      if (!kWallpaperEdition && !ok && mounted) {
         setState(() {
           _localDeleting = false;
         });
