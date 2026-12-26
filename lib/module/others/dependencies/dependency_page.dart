@@ -718,8 +718,6 @@ class DependcyPageState extends ConsumerState<DependencyPage>
       return;
     }
 
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
-
     void onConfirm() {
       editMode = false;
       removeOverlay();
@@ -803,31 +801,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
       setState(() {});
     }
 
-    if (kWallpaperEdition) {
-      if (isCyber) {
-        showConfirmDialog(
-          context1,
-          title: "确认$s",
-          content: "确认$s吗",
-          danger: true,
-        ).then((confirmed) {
-          if (confirmed == true) {
-            onConfirm();
-          }
-        });
-        return;
-      }
-
-      showConfirmDialog(context1, title: "确认$s", content: "确认$s吗").then((
-        confirmed,
-      ) {
-        if (confirmed != true) return;
-        onConfirm();
-      });
-      return;
-    }
-
-    // 主题包（主题版写法）：只有「删除」用危险样式
+    // 两个包统一（主题版写法）：只有「删除」用危险样式；「重新安装」用普通样式
     showConfirmDialog(
       context1,
       title: "确认$s",
