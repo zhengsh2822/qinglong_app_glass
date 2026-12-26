@@ -1,0 +1,96 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
+import 'package:qinglong_app/base/ui/other_page_card.dart';
+import 'package:qinglong_app/base/ui/settings_widgets.dart';
+
+/// 页面里重复出现的「卡片外壳 / 页面背景层」的统一入口。
+///
+/// 各页原来都自己写一遍 `wallpaperMode ? GlassCard(...) : OtherPageCard.continuous(...)`
+/// （`_shellCard` / `_editionCard` / `_pageBackground` 十几份），这里收成三个组件；
+/// 按外观取外壳的事只在组件里做一次，页面不再判断外观。
+
+/// 卡片外壳：壁纸模式用毛玻璃 [GlassCard]（透过卡片能看到壁纸），其它外观用主题版的
+/// [OtherPageCard.continuous]（赛博发光 / 浅色实色由它自己按外观取）。
+class AppCard extends ConsumerWidget {
+  const AppCard({
+    super.key,
+    required this.child,
+    this.margin,
+    this.padding,
+    this.sigma = 4,
+    this.radius = AppleColors.radiusCard,
+    this.onTap,
+  });
+
+  final Widget child;
+  final EdgeInsets? margin;
+  final EdgeInsets? padding;
+
+  /// 壁纸模式下毛玻璃的模糊值（用户在「模糊调节」里设过则以设置为准）
+  final double sigma;
+
+  /// 壁纸模式下毛玻璃的圆角
+  final double radius;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool wallpaper = ref.watch(
+      themeProvider.select((ThemeViewModel t) => t.isWallpaper),
+    );
+    if (wallpaper) {
+      return GlassCard(
+        margin: margin,
+        padding: padding,
+        sigma: sigma,
+        radius: radius,
+        onTap: onTap,
+        child: child,
+      );
+    }
+    return OtherPageCard.continuous(
+      margin: margin,
+      padding: padding,
+      onTap: onTap,
+      child: child,
+    );
+  }
+}
+
+/// 设置页的分组卡片：壁纸模式用 [SettingsCard]（毛玻璃、模糊 10、圆角 18、默认左右边距 15），
+/// 其它外观用主题版卡片。
+class AppSettingsCard extends ConsumerWidget {
+  const AppSettingsCard({super.key, required this.child, this.padding});
+
+  final Widget child;
+  final EdgeInsets? padding;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool wallpaper = ref.watch(
+      themeProvider.select((ThemeViewModel t) => t.isWallpaper),
+    );
+    if (wallpaper) {
+      return SettingsCard(padding: padding, child: child);
+    }
+    return OtherPageCard.continuous(padding: padding, child: child);
+  }
+}
+
+/// 页面背景层：壁纸模式垫一层 [GlassPageBackground]（页面自身底色透明），其它外观原样透传。
+class AppPageBackground extends ConsumerWidget {
+  const AppPageBackground({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool wallpaper = ref.watch(
+      themeProvider.select((ThemeViewModel t) => t.isWallpaper),
+    );
+    return wallpaper ? GlassPageBackground(child: child) : child;
+  }
+}

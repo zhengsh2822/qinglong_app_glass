@@ -2,12 +2,10 @@ import 'package:qinglong_app/utils/share_utils.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/pauseable_timer_mixin.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
@@ -21,6 +19,8 @@ import '../../../base/commit_button.dart';
 import '../../../base/http/api.dart';
 import '../../../base/theme.dart';
 import '../../../base/ui/log_text_view.dart';
+
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class InTimeLogPage extends ConsumerStatefulWidget {
   final String cronId;
@@ -92,13 +92,12 @@ class _InTimeLogPageState extends ConsumerState<InTimeLogPage>
     if (isRequest) return;
     if (!mounted) return;
     isRequest = true;
-    HttpResponse<String> response = await SingleAccountPageState.ofApi(
-      context,
-    ).inTimeLog(
-      widget.cronId,
-      triggerId: widget.triggerId,
-      instanceId: widget.instanceId,
-    );
+    HttpResponse<String> response = await SingleAccountPageState.ofApi(context)
+        .inTimeLog(
+          widget.cronId,
+          triggerId: widget.triggerId,
+          instanceId: widget.instanceId,
+        );
 
     if (!mounted) return;
     isRequest = false;
@@ -134,10 +133,9 @@ class _InTimeLogPageState extends ConsumerState<InTimeLogPage>
       // 上限说明：超长日志只渲染尾部 _maxRenderChars（原先写死 96KB 且无
       // 提示，用户会以为日志丢了）。截断点上移到最近的换行，避免第一行是
       // 半截内容；顶部另有「查看完整日志」入口可看全文。
-      final String newRender =
-          (newContent.length > _maxRenderChars)
-              ? _tailFromLineStart(newContent, _maxRenderChars)
-              : newContent;
+      final String newRender = (newContent.length > _maxRenderChars)
+          ? _tailFromLineStart(newContent, _maxRenderChars)
+          : newContent;
       if (newRender != _renderContent) {
         _renderContent = newRender;
         if (!mounted) return;
@@ -149,8 +147,8 @@ class _InTimeLogPageState extends ConsumerState<InTimeLogPage>
         // 扫描曾把主线程卡到 ANR），且依赖报错只会出现在新增输出里
         final String delta =
             (newContent.length >= prev.length && newContent.endsWith(prev))
-                ? newContent.substring(prev.length)
-                : newContent;
+            ? newContent.substring(prev.length)
+            : newContent;
         List<String> foundDeps = ScanPageState.foundAllReg(delta);
         if (foundDeps.isNotEmpty &&
             widget.command != null &&
@@ -251,14 +249,10 @@ class _InTimeLogPageState extends ConsumerState<InTimeLogPage>
     );
     Navigator.of(context).push(
       appPageRoute(
-        builder:
-            (_) => Scaffold(
-              appBar: QlAppBar(canBack: true, title: "${widget.title} · 完整日志"),
-              body:
-                  wallpaperMode
-                      ? GlassPageBackground(child: fullLogBody)
-                      : fullLogBody,
-            ),
+        builder: (_) => Scaffold(
+          appBar: QlAppBar(canBack: true, title: "${widget.title} · 完整日志"),
+          body: AppPageBackground(child: fullLogBody),
+        ),
       ),
     );
   }
@@ -308,34 +302,29 @@ class _InTimeLogPageState extends ConsumerState<InTimeLogPage>
   }
 
   Widget _buildPageBody(BuildContext context) {
-    final Widget bodyContent =
-        (content == null)
-            ? const Center(child: LoadingWidget())
-            : (content!.isEmpty && !canRequest)
-            // 轮询已停且无内容：多半是脚本还没开始写日志，
-            // 给个手动重开的入口，不然这页永远停在"暂无日志"
-            ? _buildEmptyReload(context)
-            : CupertinoScrollbar(
-              child: LogTextView(
-                content: _renderContent ?? content,
-                accountIndex:
-                    SingleAccountPageState.of(context)?.index ?? 0,
-                scrollController: controller,
-                // 超过渲染上限时，顶部给「查看完整日志」入口。
-                // 原来只看最后 96KB 且没有任何提示，
-                // 长日志用户会以为前面内容丢了（"日志显示不全"）
-                truncatedHint:
-                    (content?.length ?? 0) > _maxRenderChars
-                        ? "仅显示最后 ${(_maxRenderChars / 1024).round()}KB"
-                            "（共 ${((content?.length ?? 0) / 1024).round()}KB），"
-                            "点击查看完整日志"
-                        : null,
-                onShowFull: () => _openFullLog(content ?? ""),
-              ),
-            );
-    return wallpaperMode
-        ? GlassPageBackground(child: bodyContent)
-        : bodyContent;
+    final Widget bodyContent = (content == null)
+        ? const Center(child: LoadingWidget())
+        : (content!.isEmpty && !canRequest)
+        // 轮询已停且无内容：多半是脚本还没开始写日志，
+        // 给个手动重开的入口，不然这页永远停在"暂无日志"
+        ? _buildEmptyReload(context)
+        : CupertinoScrollbar(
+            child: LogTextView(
+              content: _renderContent ?? content,
+              accountIndex: SingleAccountPageState.of(context)?.index ?? 0,
+              scrollController: controller,
+              // 超过渲染上限时，顶部给「查看完整日志」入口。
+              // 原来只看最后 96KB 且没有任何提示，
+              // 长日志用户会以为前面内容丢了（"日志显示不全"）
+              truncatedHint: (content?.length ?? 0) > _maxRenderChars
+                  ? "仅显示最后 ${(_maxRenderChars / 1024).round()}KB"
+                        "（共 ${((content?.length ?? 0) / 1024).round()}KB），"
+                        "点击查看完整日志"
+                  : null,
+              onShowFull: () => _openFullLog(content ?? ""),
+            ),
+          );
+    return AppPageBackground(child: bodyContent);
   }
 
   @override

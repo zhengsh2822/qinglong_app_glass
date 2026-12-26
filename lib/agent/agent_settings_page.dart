@@ -9,15 +9,12 @@ import 'package:qinglong_app/agent/agent_session_store.dart';
 import 'package:qinglong_app/agent/agent_tools.dart';
 import 'package:qinglong_app/agent/mcp_client_formats.dart';
 import 'package:qinglong_app/base/commit_button.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/ui/agent_toast.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/g2_text_field.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/selector_card.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/selector_sheet.dart';
@@ -25,6 +22,7 @@ import 'package:qinglong_app/base/ui/scope_picker.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/utils/address_text.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 /// Agent 设置：四档后端在客户端里收敛为「内置 / 远程」两个入口。
 /// 远程入口服务于自建 HTTP 端点与 KSU Agent Core，
@@ -112,8 +110,9 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
       _baseUrl.text = config.llmBaseUrl;
       _apiKey.text = config.llmApiKey;
       _model.text = config.llmModel;
-      _temperature.text =
-          config.temperature == null ? '' : config.temperature.toString();
+      _temperature.text = config.temperature == null
+          ? ''
+          : config.temperature.toString();
       _remoteEndpoint.text = config.remoteEndpoint;
       _remoteToken.text = config.remoteToken;
       _scopes = Set<String>.from(config.scopes);
@@ -378,25 +377,23 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
       appBar: QlAppBar(
         title: 'AI 设置',
         actions: <Widget>[
-          CommitButton(
-            title: _saving ? '保存中…' : '保存',
-            onTap: _save,
-          ),
+          CommitButton(title: _saving ? '保存中…' : '保存', onTap: _save),
         ],
       ),
       // 键盘避让统一走 KeyboardAvoidingView（main.dart 全局把
       // MediaQuery.viewInsets 归零了，读 MediaQuery 拿不到键盘高度）
-      body: KeyboardAvoidingView(child: _pageBackground(child:
-            _loading
-                ? const Center(child: CircularProgressIndicator())
-                : ListView(
+      body: KeyboardAvoidingView(
+        child: AppPageBackground(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
                   // 与项目其它列表页一致：拖动列表即收起键盘
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + navBottom),
                   children: <Widget>[
                     _sectionTitle('后端档位', titleColor),
-                    _shellCard(
+                    AppCard(
                       padding: EdgeInsets.zero,
                       child: SelectorCard(
                         title: _backend.label,
@@ -576,12 +573,10 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                               contextMenuBuilder: copyableEditableTextMenu,
                               controller: _mcpPortCtrl,
                               keyboardType: TextInputType.number,
-                              onSubmitted:
-                                  (v) => setState(
-                                    () =>
-                                        _mcpPort =
-                                            int.tryParse(v.trim()) ?? _mcpPort,
-                                  ),
+                              onSubmitted: (v) => setState(
+                                () => _mcpPort =
+                                    int.tryParse(v.trim()) ?? _mcpPort,
+                              ),
                               style: TextStyle(color: titleColor, fontSize: 12),
                               decoration: InputDecoration(
                                 isDense: true,
@@ -611,15 +606,15 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                         subtitle: Text(
                           _mcpLan
                               ? '同网段设备用 $_localIp:$_mcpPort 接入，'
-                                  'CORS 已放开，注意 scopes 授权范围。'
+                                    'CORS 已放开，注意 scopes 授权范围。'
                               : '仅 127.0.0.1 可连。PC 上的 Cursor / Claude Code '
-                                  '需开启此项才能连入手机。',
+                                    '需开启此项才能连入手机。',
                           style: TextStyle(color: descColor, fontSize: 11),
                         ),
                       ),
                       const SizedBox(height: 12),
                       _sectionTitle('MCP 配置', titleColor),
-                      _shellCard(
+                      AppCard(
                         padding: EdgeInsets.zero,
                         child: SelectorCard(
                           title: _mcpStyleLabel,
@@ -649,28 +644,24 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                       ),
                       if (_mcpStyle == 'manual') ...<Widget>[
                         const SizedBox(height: 8),
-                        _shellCard(
+                        AppCard(
                           padding: EdgeInsets.zero,
                           child: SelectorCard(
                             title: mcpClientFormatOf(_mcpClient).name,
                             subtitle:
                                 '选择要接入的客户端 · '
                                 '${mcpClientFormatOf(_mcpClient).snippetType}',
-                            items:
-                                mcpClientFormats
-                                    .map<SelectorCardItem>(
-                                      (f) => SelectorCardItem(
-                                        title: f.name,
-                                        subtitle:
-                                            '${f.snippetType} · ${f.target}',
-                                        selected: f.id == _mcpClient,
-                                        onTap:
-                                            () => setState(
-                                              () => _mcpClient = f.id,
-                                            ),
-                                      ),
-                                    )
-                                    .toList(),
+                            items: mcpClientFormats
+                                .map<SelectorCardItem>(
+                                  (f) => SelectorCardItem(
+                                    title: f.name,
+                                    subtitle: '${f.snippetType} · ${f.target}',
+                                    selected: f.id == _mcpClient,
+                                    onTap: () =>
+                                        setState(() => _mcpClient = f.id),
+                                  ),
+                                )
+                                .toList(),
                           ),
                         ),
                       ],
@@ -739,27 +730,23 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ),
                     const SizedBox(height: 24),
                     _sectionTitle('对话记录保留', titleColor),
-                    _shellCard(
+                    AppCard(
                       padding: EdgeInsets.zero,
                       child: SelectorCard(
                         title: '$_keepDays 天',
                         subtitle: '超期会话在下次进入 AI 助手时自动清理',
-                        items:
-                            const <int>[1, 3, 7]
-                                .map<SelectorCardItem>(
-                                  (d) => SelectorCardItem(
-                                    title: '$d 天',
-                                    subtitle:
-                                        d == 1
-                                            ? '只保留最近 24 小时'
-                                            : (d == 3
-                                                ? '保留最近 3 天'
-                                                : '保留最近 7 天'),
-                                    selected: _keepDays == d,
-                                    onTap: () => setState(() => _keepDays = d),
-                                  ),
-                                )
-                                .toList(),
+                        items: const <int>[1, 3, 7]
+                            .map<SelectorCardItem>(
+                              (d) => SelectorCardItem(
+                                title: '$d 天',
+                                subtitle: d == 1
+                                    ? '只保留最近 24 小时'
+                                    : (d == 3 ? '保留最近 3 天' : '保留最近 7 天'),
+                                selected: _keepDays == d,
+                                onTap: () => setState(() => _keepDays = d),
+                              ),
+                            )
+                            .toList(),
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -773,26 +760,10 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ),
                   ],
                 ),
-      ),
+        ),
       ),
     );
   }
-
-  /// 页面背景层按包分开：壁纸版在 body 里多垫一层 [GlassPageBackground]，
-  /// 主题版没有这一层。
-  Widget _pageBackground({required Widget child}) =>
-      wallpaperMode ? GlassPageBackground(child: child) : child;
-
-  /// 卡片外壳按包分开：壁纸包用 [GlassCard]，主题包用主题版原来的
-  /// [OtherPageCard.continuous]（主题包的四种外观都走它）。
-  Widget _shellCard({EdgeInsets? padding, required Widget child}) =>
-      wallpaperMode
-          ? GlassCard(padding: padding, child: child)
-          : OtherPageCard.continuous(
-              margin: EdgeInsets.zero,
-              padding: padding,
-              child: child,
-            );
 
   Widget _sectionTitle(String text, Color color) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
@@ -847,10 +818,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
             ],
           );
     if (action == null) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: field,
-      );
+      return Padding(padding: const EdgeInsets.only(bottom: 12), child: field);
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),

@@ -5,10 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/enable_widget.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/content_entrance.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
@@ -18,6 +16,8 @@ import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/utils.dart';
 
 import 'login_log_bean.dart';
+
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class LoginLogPage extends ConsumerStatefulWidget {
   const LoginLogPage({super.key});
@@ -42,113 +42,101 @@ class _LoginLogPageState extends ConsumerState<LoginLogPage>
         },
         title: "登录日志",
       ),
-      body: _pageBackground(
+      body: AppPageBackground(
         // 内容首现柔和进场：数据到位后淡入+上移，不再直接闪现
-        child:
-            !_loaded
-                ? const Center(child: LoadingWidget())
-                : list.isEmpty
-                ? const EmptyWidget()
-                : ContentEntrance(
-                  child: ListView.separated(
-                    primary: true,
-                    itemBuilder: (context, index) {
-                      LoginLogBean item = list[index];
+        child: !_loaded
+            ? const Center(child: LoadingWidget())
+            : list.isEmpty
+            ? const EmptyWidget()
+            : ContentEntrance(
+                child: ListView.separated(
+                  primary: true,
+                  itemBuilder: (context, index) {
+                    LoginLogBean item = list[index];
 
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(width: 15),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 10),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  ConstrainedBox(
-                                    constraints: BoxConstraints.loose(
-                                      Size.fromWidth(
-                                        MediaQuery.of(context).size.width / 1.8,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      "${item.address}",
-                                      style: TextStyle(
-                                        color:
-                                            ref
-                                                .watch(themeProvider)
-                                                .themeColor
-                                                .titleColor(),
-                                        fontSize: 14,
-                                      ),
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(width: 15),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 10),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ConstrainedBox(
+                                  constraints: BoxConstraints.loose(
+                                    Size.fromWidth(
+                                      MediaQuery.of(context).size.width / 1.8,
                                     ),
                                   ),
-                                  const SizedBox(width: 5),
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 2),
-                                    child: StatusWidget(
-                                      title: item.status == 0 ? "成功" : "失败",
-                                      color:
-                                          item.status == 0
-                                              ? ref
-                                                  .watch(themeProvider)
-                                                  .primaryColor
-                                              : const Color(0xffFB5858),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              CopyableSelectableText(
-                                "${item.ip}",
-                                selectionWidthStyle: BoxWidthStyle.max,
-                                selectionHeightStyle: BoxHeightStyle.max,
-                                style: TextStyle(
-                                  color:
-                                      ref
+                                  child: Text(
+                                    "${item.address}",
+                                    style: TextStyle(
+                                      color: ref
                                           .watch(themeProvider)
                                           .themeColor
-                                          .descColor(),
-                                  fontSize: 14,
+                                          .titleColor(),
+                                      fontSize: 14,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 10),
-                            ],
-                          ),
-                          const Spacer(),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Text(
-                              Utils.formatMessageTime(item.timestamp ?? 0),
+                                const SizedBox(width: 5),
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: StatusWidget(
+                                    title: item.status == 0 ? "成功" : "失败",
+                                    color: item.status == 0
+                                        ? ref.watch(themeProvider).primaryColor
+                                        : const Color(0xffFB5858),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            CopyableSelectableText(
+                              "${item.ip}",
+                              selectionWidthStyle: BoxWidthStyle.max,
+                              selectionHeightStyle: BoxHeightStyle.max,
                               style: TextStyle(
-                                fontSize: 12,
-                                color:
-                                    ref
-                                        .watch(themeProvider)
-                                        .themeColor
-                                        .descColor(),
+                                color: ref
+                                    .watch(themeProvider)
+                                    .themeColor
+                                    .descColor(),
+                                fontSize: 14,
                               ),
                             ),
+                            const SizedBox(height: 10),
+                          ],
+                        ),
+                        const Spacer(),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Text(
+                            Utils.formatMessageTime(item.timestamp ?? 0),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .descColor(),
+                            ),
                           ),
-                          const SizedBox(width: 15),
-                        ],
-                      );
-                    },
-                    itemCount: list.length,
-                    separatorBuilder: (BuildContext context, int index) {
-                      return const Divider(indent: 15, height: 1);
-                    },
-                  ),
+                        ),
+                        const SizedBox(width: 15),
+                      ],
+                    );
+                  },
+                  itemCount: list.length,
+                  separatorBuilder: (BuildContext context, int index) {
+                    return const Divider(indent: 15, height: 1);
+                  },
                 ),
+              ),
       ),
     );
   }
-
-  /// 页面背景层按包分开：壁纸版在 body 里多垫一层 [GlassPageBackground]，
-  /// 主题版没有这一层。
-  Widget _pageBackground({required Widget child}) =>
-      wallpaperMode ? GlassPageBackground(child: child) : child;
 
   Future<void> loadData() async {
     HttpResponse<List<LoginLogBean>> response =

@@ -3,30 +3,25 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
-import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_dialog.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
-import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/selector_card.dart';
 import 'package:qinglong_app/base/ui/selectable_chip.dart';
 import 'package:qinglong_app/module/subscribe/add_subscribe_page.dart';
 import 'package:qinglong_app/utils/address_text.dart';
 import 'package:qinglong_app/utils/extension.dart';
-import 'package:qinglong_app/utils/sp_utils.dart';
 
 import '../base/commit_button.dart';
+
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 /// 面板侧按网址使用的通知字段。只对这些字段做地址规范化：
 /// token、密钥、账号这类值里冒号前后的字母大小写是有意义的，不能动。
@@ -88,8 +83,8 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
         ],
       ),
       body: KeyboardAvoidingView(
-        child: _pageBackground(
-          loading
+        child: AppPageBackground(
+          child: loading
               ? const Center(child: LoadingWidget())
               : SingleChildScrollView(
                   child: Padding(
@@ -119,8 +114,10 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
                           // 通知方式选择 — 统一卡内展开选择器（SelectorCard
                           // 架构）：AnimatedSize 无痕展开 + 箭头旋转 + 选中即收起，
                           // 透明背景由外层毛玻璃卡壳提供底色圆角。
-                          _selectorShell(
-                            SelectorCard(
+                          AppCard(
+                            sigma: 4,
+                            radius: 18,
+                            child: SelectorCard(
                               title: current != null
                                   ? getNameByKey(current!.name)
                                   : "请选择",
@@ -801,31 +798,3 @@ String getNameByKey(String key) {
 
   return "已关闭";
 }
-
-/// 页面背景外壳按包分流：壁纸包用壁纸版的 GlassPageBackground，主题包原样。
-Widget _pageBackground(Widget child) =>
-    wallpaperMode ? GlassPageBackground(child: child) : child;
-
-/// 通知方式选择卡的外壳按包分流：
-/// 壁纸包 = 毛玻璃（模糊值读「卡片模糊值」设置 spCardBlurSigma）+ 描边容器（壁纸版写法）；
-/// 主题包 = 主题版的 OtherPageCard（无边距、无内边距）。
-Widget _selectorShell(Widget child) => wallpaperMode
-    ? OptimizedFrostedGlass(
-        sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          decoration: ShapeDecoration(
-            color: Colors.transparent,
-            shape: appCornerBorder(
-              radius: 18,
-              side: BorderSide(color: CyberColors.cardStroke, width: 1),
-            ),
-          ),
-          child: child,
-        ),
-      )
-    : OtherPageCard.continuous(
-        margin: EdgeInsets.zero,
-        padding: EdgeInsets.zero,
-        child: child,
-      );

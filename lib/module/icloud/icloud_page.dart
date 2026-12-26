@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/http/api.dart';
 import 'package:qinglong_app/base/http/http.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
@@ -15,7 +14,6 @@ import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/settings_widgets.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/module/others/file_directory_page.dart';
 import 'package:qinglong_app/module/others/other_page.dart';
@@ -27,6 +25,7 @@ import 'package:qinglong_app/utils/utils.dart';
 import '../../base/theme.dart';
 
 import 'package:qinglong_app/base/ui/app_page_route.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class IcloudPage extends ConsumerStatefulWidget {
   const IcloudPage({super.key});
@@ -57,8 +56,9 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              _shellCard(
-                Column(
+              AppCard(
+                margin: EdgeInsets.zero,
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -95,8 +95,9 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              _shellCard(
-                Column(
+              AppCard(
+                margin: EdgeInsets.zero,
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -173,8 +174,9 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                 padding: const EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              _shellCard(
-                Column(
+              AppCard(
+                margin: EdgeInsets.zero,
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -260,8 +262,9 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              _shellCard(
-                Column(
+              AppCard(
+                margin: EdgeInsets.zero,
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -339,8 +342,9 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              _shellCard(
-                SettingsTapRow(
+              AppCard(
+                margin: EdgeInsets.zero,
+                child: SettingsTapRow(
                   title: "备份文件删除频率",
                   onTap: () {
                     _delDuration();
@@ -367,12 +371,6 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
     );
     return AppPage(child: scaffold);
   }
-
-  /// 卡片外壳按包分开：壁纸包用壁纸版的 SettingsCard（毛玻璃），
-  /// 主题包用主题版原来的 OtherPageCard.continuous。
-  Widget _shellCard(Widget child) => wallpaperMode
-      ? SettingsCard(margin: EdgeInsets.zero, child: child)
-      : OtherPageCard.continuous(margin: EdgeInsets.zero, child: child);
 
   void _delDuration() async {
     final initial = SpUtil.getInt(

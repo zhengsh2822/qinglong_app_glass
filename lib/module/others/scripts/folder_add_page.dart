@@ -2,15 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/upload_script_widget.dart';
 import 'package:qinglong_app/module/subscribe/add_subscribe_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class FloderAddPage extends ConsumerStatefulWidget {
   const FloderAddPage({super.key});
@@ -76,12 +75,7 @@ class ScriptUploadPageState extends ConsumerState<FloderAddPage> {
           ),
         ],
       ),
-      body: KeyboardAvoidingView(
-        child:
-            wallpaperMode
-                ? GlassPageBackground(child: bodyContent)
-                : bodyContent,
-      ),
+      body: KeyboardAvoidingView(child: AppPageBackground(child: bodyContent)),
     );
   }
 
@@ -102,9 +96,8 @@ class ScriptUploadPageState extends ConsumerState<FloderAddPage> {
 
   void addFloder(BuildContext context, String path) async {
     EasyLoading.show(status: "新增中...");
-    var temp = await SingleAccountPageState.ofApi(
-      context,
-    ).addScriptFolder(_nameController.text.toString(), path);
+    var temp = await SingleAccountPageState.ofApi(context)
+        .addScriptFolder(_nameController.text.toString(), path);
     EasyLoading.dismiss();
     if (!context.mounted) return;
     if (temp.success) {

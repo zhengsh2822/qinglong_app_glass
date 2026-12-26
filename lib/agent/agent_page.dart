@@ -12,19 +12,18 @@ import 'package:qinglong_app/agent/agent_session_store.dart';
 import 'package:qinglong_app/base/ui/agent_toast.dart';
 import 'package:qinglong_app/agent/agent_tools.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/utils.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class _ChatEntry {
   final bool fromUser;
@@ -707,8 +706,8 @@ class _AgentPageState extends ConsumerState<AgentPage>
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => Utils.hideKeyBoard(context),
-        child: _pageBackground(
-          Column(
+        child: AppPageBackground(
+          child: Column(
             children: <Widget>[
               _buildBackendBanner(descColor),
               Expanded(
@@ -1069,7 +1068,3 @@ class _AgentPageState extends ConsumerState<AgentPage>
     );
   }
 }
-
-/// 页面背景外壳按包分流：壁纸包用壁纸版的 GlassPageBackground，主题包原样。
-Widget _pageBackground(Widget child) =>
-    wallpaperMode ? GlassPageBackground(child: child) : child;

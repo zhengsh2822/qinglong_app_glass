@@ -2,10 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -17,6 +15,7 @@ import 'package:qinglong_app/module/task/task_bean.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class ScriptUploadPage extends ConsumerStatefulWidget {
   const ScriptUploadPage({super.key});
@@ -55,9 +54,7 @@ class ScriptUploadPageState extends ConsumerState<ScriptUploadPage> {
                 TextField(
                   contextMenuBuilder: copyableEditableTextMenu,
                   controller: _nameController,
-                  decoration: const InputDecoration(
-                    hintText: "上传脚本可自动识别脚本名称",
-                  ),
+                  decoration: const InputDecoration(hintText: "上传脚本可自动识别脚本名称"),
                   autofocus: false,
                 ),
                 const SizedBox(height: 30),
@@ -85,12 +82,7 @@ class ScriptUploadPageState extends ConsumerState<ScriptUploadPage> {
           ),
         ],
       ),
-      body: KeyboardAvoidingView(
-        child:
-            wallpaperMode
-                ? GlassPageBackground(child: bodyContent)
-                : bodyContent,
-      ),
+      body: KeyboardAvoidingView(child: AppPageBackground(child: bodyContent)),
     );
   }
 
@@ -140,15 +132,14 @@ class ScriptUploadPageState extends ConsumerState<ScriptUploadPage> {
           Navigator.of(context)
               .push(
                 appPageRoute(
-                  builder:
-                      (context) => AddTaskPage(
-                        taskBean: TaskBean(
-                          name: _nameController.text,
-                          command: command,
-                          schedule: cron,
-                        ),
-                        hideUploadFile: true,
-                      ),
+                  builder: (context) => AddTaskPage(
+                    taskBean: TaskBean(
+                      name: _nameController.text,
+                      command: command,
+                      schedule: cron,
+                    ),
+                    hideUploadFile: true,
+                  ),
                 ),
               )
               .then((value) {

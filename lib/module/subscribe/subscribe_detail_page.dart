@@ -14,15 +14,18 @@ import 'package:qinglong_app/module/task/intime_log/intime_subscribe_log_page.da
 import 'package:qinglong_app/utils/utils.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class SubscribeDetailPage extends ConsumerStatefulWidget {
   final Map<String, dynamic> taskBean;
   final bool hideAppbar;
 
-  const SubscribeDetailPage(this.taskBean, {super.key, this.hideAppbar = false});
+  const SubscribeDetailPage(
+    this.taskBean, {
+    super.key,
+    this.hideAppbar = false,
+  });
 
   @override
   ConsumerState<SubscribeDetailPage> createState() => _TaskDetailPageState();
@@ -48,153 +51,145 @@ class _TaskDetailPageState extends ConsumerState<SubscribeDetailPage>
   @override
   Widget build(BuildContext context) {
     // 壁纸包：页面内容垫 GlassPageBackground（壁纸版写法）；主题包不包（主题版写法）
-    final Widget bodyContent =
-        isLoading
-            ? const Center(child: LoadingWidget())
-            : SingleChildScrollView(
-              primary: true,
-              child: Container(
-                margin: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 15,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    SubscribeDetailCell(
-                      title: '名称',
-                      desc: widget.taskBean >> "name",
+    final Widget bodyContent = isLoading
+        ? const Center(child: LoadingWidget())
+        : SingleChildScrollView(
+            primary: true,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  SubscribeDetailCell(
+                    title: '名称',
+                    desc: widget.taskBean >> "name",
+                  ),
+                  SubscribeDetailCell(
+                    title: '类型',
+                    desc: widget.taskBean >> "type",
+                  ),
+                  SubscribeDetailCell(
+                    title: '链接',
+                    desc: widget.taskBean >> "url",
+                  ),
+                  Visibility(
+                    visible: type == Type.public,
+                    child: _buildOpenPub(),
+                  ),
+                  Visibility(
+                    visible: type == Type.single,
+                    child: _buildSingle(),
+                  ),
+                  Visibility(
+                    visible: type == Type.private,
+                    child: _buildPrivatePub(),
+                  ),
+                  SubscribeDetailCell(
+                    title: '定时类型',
+                    desc: widget.taskBean >> "schedule_type",
+                  ),
+                  Visibility(
+                    visible: cronType == CronType.cron,
+                    child: SubscribeDetailCell(
+                      title: "定时规则",
+                      desc: widget.taskBean >> "schedule",
                     ),
-                    SubscribeDetailCell(
-                      title: '类型',
-                      desc: widget.taskBean >> "type",
+                  ),
+                  Visibility(
+                    visible: cronType == CronType.interval,
+                    child: SubscribeDetailCell(
+                      title: "定时规则",
+                      desc: widget.taskBean >> "interval_schedule",
                     ),
-                    SubscribeDetailCell(
-                      title: '链接',
-                      desc: widget.taskBean >> "url",
+                  ),
+                  Visibility(
+                    visible: type != Type.single,
+                    child: SubscribeDetailCell(
+                      title: "白名单",
+                      desc: widget.taskBean >> "whitelist",
                     ),
-                    Visibility(
-                      visible: type == Type.public,
-                      child: _buildOpenPub(),
+                  ),
+                  Visibility(
+                    visible: type != Type.single,
+                    child: SubscribeDetailCell(
+                      title: "黑名单",
+                      desc: widget.taskBean >> "blacklist",
                     ),
-                    Visibility(
-                      visible: type == Type.single,
-                      child: _buildSingle(),
+                  ),
+                  Visibility(
+                    visible: type != Type.single,
+                    child: SubscribeDetailCell(
+                      title: "依赖文件",
+                      desc: widget.taskBean >> "dependences",
                     ),
-                    Visibility(
-                      visible: type == Type.private,
-                      child: _buildPrivatePub(),
+                  ),
+                  Visibility(
+                    visible: type != Type.single,
+                    child: SubscribeDetailCell(
+                      title: "文件后缀",
+                      desc: widget.taskBean >> "extensions",
                     ),
-                    SubscribeDetailCell(
-                      title: '定时类型',
-                      desc: widget.taskBean >> "schedule_type",
+                  ),
+                  Visibility(
+                    visible: type != Type.single,
+                    child: SubscribeDetailCell(
+                      title: "执行前",
+                      desc: widget.taskBean >> "sub_before",
                     ),
-                    Visibility(
-                      visible: cronType == CronType.cron,
-                      child: SubscribeDetailCell(
-                        title: "定时规则",
-                        desc: widget.taskBean >> "schedule",
-                      ),
+                  ),
+                  Visibility(
+                    visible: type != Type.single,
+                    child: SubscribeDetailCell(
+                      title: "执行后",
+                      desc: widget.taskBean >> "sub_after",
                     ),
-                    Visibility(
-                      visible: cronType == CronType.interval,
-                      child: SubscribeDetailCell(
-                        title: "定时规则",
-                        desc: widget.taskBean >> "interval_schedule",
-                      ),
-                    ),
-                    Visibility(
-                      visible: type != Type.single,
-                      child: SubscribeDetailCell(
-                        title: "白名单",
-                        desc: widget.taskBean >> "whitelist",
-                      ),
-                    ),
-                    Visibility(
-                      visible: type != Type.single,
-                      child: SubscribeDetailCell(
-                        title: "黑名单",
-                        desc: widget.taskBean >> "blacklist",
-                      ),
-                    ),
-                    Visibility(
-                      visible: type != Type.single,
-                      child: SubscribeDetailCell(
-                        title: "依赖文件",
-                        desc: widget.taskBean >> "dependences",
-                      ),
-                    ),
-                    Visibility(
-                      visible: type != Type.single,
-                      child: SubscribeDetailCell(
-                        title: "文件后缀",
-                        desc: widget.taskBean >> "extensions",
-                      ),
-                    ),
-                    Visibility(
-                      visible: type != Type.single,
-                      child: SubscribeDetailCell(
-                        title: "执行前",
-                        desc: widget.taskBean >> "sub_before",
-                      ),
-                    ),
-                    Visibility(
-                      visible: type != Type.single,
-                      child: SubscribeDetailCell(
-                        title: "执行后",
-                        desc: widget.taskBean >> "sub_after",
-                      ),
-                    ),
-                    SubscribeDetailCell(
-                      title: "运行状态",
-                      desc: widget.taskBean["status"] == 0 ? "正在运行" : "空闲",
-                    ),
-                    SubscribeDetailCell(
-                      title: "订阅状态",
-                      desc:
-                          (widget.taskBean["is_disabled"] ?? 0) == 1
-                              ? "已禁用"
-                              : "已启用",
-                    ),
-                    SubscribeDetailCell(
-                      title: "日志",
-                      desc: widget.taskBean >> "log_path",
-                      taped: () {
-                        showLog();
-                      },
-                    ),
-                    SubscribeDetailCell(
-                      title: "创建时间",
-                      desc: widget.taskBean >> "createdAt",
-                      hideDivide: true,
-                    ),
-                    const SizedBox(height: 30),
-                    Center(
-                      child: SizedBox(
-                        width: MediaQuery.of(context).size.width - 80,
-                        child: CupertinoButton(
-                          padding: const EdgeInsets.symmetric(vertical: 5),
-                          alignment: Alignment.center,
-                          color: Colors.red,
-                          child: const Text(
-                            "删 除",
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.white,
-                            ),
-                          ),
-                          onPressed: () {
-                            delSubscribe(context, ref);
-                          },
+                  ),
+                  SubscribeDetailCell(
+                    title: "运行状态",
+                    desc: widget.taskBean["status"] == 0 ? "正在运行" : "空闲",
+                  ),
+                  SubscribeDetailCell(
+                    title: "订阅状态",
+                    desc: (widget.taskBean["is_disabled"] ?? 0) == 1
+                        ? "已禁用"
+                        : "已启用",
+                  ),
+                  SubscribeDetailCell(
+                    title: "日志",
+                    desc: widget.taskBean >> "log_path",
+                    taped: () {
+                      showLog();
+                    },
+                  ),
+                  SubscribeDetailCell(
+                    title: "创建时间",
+                    desc: widget.taskBean >> "createdAt",
+                    hideDivide: true,
+                  ),
+                  const SizedBox(height: 30),
+                  Center(
+                    child: SizedBox(
+                      width: MediaQuery.of(context).size.width - 80,
+                      child: CupertinoButton(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        alignment: Alignment.center,
+                        color: Colors.red,
+                        child: const Text(
+                          "删 除",
+                          style: TextStyle(fontSize: 16, color: Colors.white),
                         ),
+                        onPressed: () {
+                          delSubscribe(context, ref);
+                        },
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            );
+            ),
+          );
 
     return Scaffold(
       appBar: QlAppBar(
@@ -232,9 +227,8 @@ class _TaskDetailPageState extends ConsumerState<SubscribeDetailPage>
                     Navigator.of(context)
                         .push(
                           appPageRoute(
-                            builder:
-                                (context) =>
-                                    AddSubscribePage(taskBean: widget.taskBean),
+                            builder: (context) =>
+                                AddSubscribePage(taskBean: widget.taskBean),
                             blurred: true,
                           ),
                         )
@@ -253,8 +247,9 @@ class _TaskDetailPageState extends ConsumerState<SubscribeDetailPage>
                 ),
                 addDivider(),
                 CupertinoSheer(
-                  title:
-                      (widget.taskBean["is_disabled"] ?? 0) == 1 ? "禁用" : "启用",
+                  title: (widget.taskBean["is_disabled"] ?? 0) == 1
+                      ? "禁用"
+                      : "启用",
                   onTap: () {
                     _enableSubscribe(
                       context,
@@ -278,9 +273,7 @@ class _TaskDetailPageState extends ConsumerState<SubscribeDetailPage>
         ],
         title: "订阅详情",
       ),
-      body: wallpaperMode
-          ? GlassPageBackground(child: bodyContent)
-          : bodyContent,
+      body: AppPageBackground(child: bodyContent),
     );
   }
 
@@ -335,12 +328,11 @@ class _TaskDetailPageState extends ConsumerState<SubscribeDetailPage>
   void showLog() {
     Navigator.of(context).push(
       appPageRoute(
-        builder:
-            (context) => InTimeSubscribeLogPage(
-              widget.taskBean["id"],
-              true,
-              widget.taskBean["name"] ?? "",
-            ),
+        builder: (context) => InTimeSubscribeLogPage(
+          widget.taskBean["id"],
+          true,
+          widget.taskBean["name"] ?? "",
+        ),
       ),
     );
   }
@@ -472,32 +464,34 @@ class SubscribeDetailCell extends ConsumerWidget {
               const SizedBox(width: 30),
               desc != null
                   ? Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: CopyableSelectableText(
-                        desc!,
-                        textAlign: TextAlign.right,
-                        selectionHeightStyle: BoxHeightStyle.max,
-                        selectionWidthStyle: BoxWidthStyle.max,
-                        onTap: () {
-                          if (taped != null) {
-                            taped!();
-                          }
-                        },
-                        style: TextStyle(
-                          color:
-                              ref.watch(themeProvider).themeColor.descColor(),
-                          fontSize: 14,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: CopyableSelectableText(
+                          desc!,
+                          textAlign: TextAlign.right,
+                          selectionHeightStyle: BoxHeightStyle.max,
+                          selectionWidthStyle: BoxWidthStyle.max,
+                          onTap: () {
+                            if (taped != null) {
+                              taped!();
+                            }
+                          },
+                          style: TextStyle(
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .descColor(),
+                            fontSize: 14,
+                          ),
                         ),
                       ),
-                    ),
-                  )
+                    )
                   : Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: icon!,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: icon!,
+                      ),
                     ),
-                  ),
             ],
           ),
         ),

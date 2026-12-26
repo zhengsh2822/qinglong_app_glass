@@ -9,14 +9,13 @@ import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/utils/extension.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 /// 存储保留策略与清理（青龙 2.22 新增）
 ///
@@ -225,24 +224,9 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
       // 壁纸包的页面底色由主题层统一给成透明；主题包保持主题版原来的实色背景
       backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(title: '存储清理', canBack: true),
-      body: KeyboardAvoidingView(child: _pageBackground(child: body)),
+      body: KeyboardAvoidingView(child: AppPageBackground(child: body)),
     );
   }
-
-  /// 页面背景层按包分开：壁纸版在 body 里多垫一层 [GlassPageBackground]，
-  /// 主题版没有这一层。
-  Widget _pageBackground({required Widget child}) =>
-      wallpaperMode ? GlassPageBackground(child: child) : child;
-
-  /// 卡片外壳按包分开：壁纸包用 [GlassCard]（sigma 10），主题包用主题版原来的
-  /// [OtherPageCard.continuous]。
-  Widget _shellCard({
-    double sigma = 4,
-    EdgeInsets? padding,
-    required Widget child,
-  }) => wallpaperMode
-      ? GlassCard(sigma: sigma, padding: padding, child: child)
-      : OtherPageCard.continuous(padding: padding, child: child);
 
   Widget _buildCardTitle(String title) {
     return Text(
@@ -285,7 +269,7 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
   // 保留策略
   Widget _buildPolicyCard() {
     final Color desc = ref.watch(themeProvider).themeColor.descColor();
-    return _shellCard(
+    return AppCard(
       sigma: 10,
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -338,7 +322,7 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
     final Color desc = ref.watch(themeProvider).themeColor.descColor();
     final Map<String, dynamic>? p = _preview;
 
-    return _shellCard(
+    return AppCard(
       sigma: 10,
       padding: const EdgeInsets.all(16),
       child: Column(

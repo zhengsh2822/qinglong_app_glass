@@ -15,7 +15,6 @@ import 'package:qinglong_app/module/others/update/panel_upgrade_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/utils/share_utils.dart';
@@ -27,6 +26,8 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../main.dart';
+
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 /// 【版本专属】发布仓库按外观取（见 edition.dart）：关于页的「下载地址」和应用内更新检测
 /// （GitHub Releases latest）都从这一个出口取。
@@ -120,7 +121,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
                 ),
               ),
               const SizedBox(height: 30),
-              _editionCard(
+              AppSettingsCard(
                 child: Column(
                   children: [
                     Material(
@@ -235,7 +236,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
                 padding: EdgeInsets.symmetric(horizontal: 30),
               ),
               const SizedBox(height: 10),
-              _editionCard(
+              AppSettingsCard(
                 padding: const EdgeInsets.symmetric(
                   vertical: 12,
                   horizontal: 15,
@@ -271,7 +272,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
                 padding: EdgeInsets.symmetric(horizontal: 30),
               ),
               const SizedBox(height: 10),
-              _editionCard(
+              AppSettingsCard(
                 child: Column(
                   children: [
                     QlVisible(
@@ -476,16 +477,6 @@ class _AboutPageState extends ConsumerState<AboutPage>
       ),
     );
     return AppPage(child: scaffold);
-  }
-
-  /// 卡片外壳按包分流（卡片内容两版相同）：
-  /// - 壁纸包：壁纸版的 SettingsCard（内部是 GlassCard，能透出壁纸）；
-  /// - 主题包：主题版的 OtherPageCard.continuous（连续曲率胶囊卡片）。
-  Widget _editionCard({required Widget child, EdgeInsets? padding}) {
-    if (wallpaperMode) {
-      return SettingsCard(padding: padding, child: child);
-    }
-    return OtherPageCard.continuous(padding: padding, child: child);
   }
 
   void _launchURL(String url) async {

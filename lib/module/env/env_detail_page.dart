@@ -6,13 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/module/env/env_bean.dart';
 import 'package:qinglong_app/utils/utils.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class EnvDetailPage extends ConsumerStatefulWidget {
   final EnvBean envBean;
@@ -44,33 +43,21 @@ class _TaskDetailPageState extends ConsumerState<EnvDetailPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 EnvDetailCell(title: "ID", desc: widget.envBean.sId ?? ""),
-                EnvDetailCell(
-                  title: "变量名称",
-                  desc: widget.envBean.name ?? "",
-                ),
+                EnvDetailCell(title: "变量名称", desc: widget.envBean.name ?? ""),
                 EnvDetailCell(
                   title: "创建时间",
-                  desc:
-                      widget.envBean.created == null
-                          ? Utils.formatTime2(widget.envBean.createdAt)
-                          : Utils.formatMessageTime(
-                            widget.envBean.created ?? 0,
-                          ),
+                  desc: widget.envBean.created == null
+                      ? Utils.formatTime2(widget.envBean.createdAt)
+                      : Utils.formatMessageTime(widget.envBean.created ?? 0),
                 ),
                 EnvDetailCell(
                   title: "更新时间",
-                  desc:
-                      widget.envBean.updatedAt == null
-                          ? Utils.formatGMTTime(
-                            widget.envBean.timestamp ?? "",
-                          )
-                          : Utils.formatTime2(widget.envBean.updatedAt),
+                  desc: widget.envBean.updatedAt == null
+                      ? Utils.formatGMTTime(widget.envBean.timestamp ?? "")
+                      : Utils.formatTime2(widget.envBean.updatedAt),
                 ),
                 EnvDetailCell(title: "值", desc: widget.envBean.value ?? ""),
-                EnvDetailCell(
-                  title: "备注",
-                  desc: widget.envBean.remarks ?? "",
-                ),
+                EnvDetailCell(title: "备注", desc: widget.envBean.remarks ?? ""),
                 EnvDetailCell(
                   title: "变量状态",
                   desc: widget.envBean.status == 1 ? "已禁用" : "已启用",
@@ -106,9 +93,7 @@ class _TaskDetailPageState extends ConsumerState<EnvDetailPage> {
         },
         title: widget.envBean.name ?? "",
       ),
-      body: wallpaperMode
-          ? GlassPageBackground(child: bodyContent)
-          : bodyContent,
+      body: AppPageBackground(child: bodyContent),
     );
   }
 
@@ -197,32 +182,35 @@ class EnvDetailCell extends ConsumerWidget {
               const SizedBox(width: 30),
               desc != null
                   ? Expanded(
-                    child: Align(
-                      alignment:
-                          left ? Alignment.centerLeft : Alignment.centerRight,
-                      child: CopyableSelectableText(
-                        desc!,
-                        selectionHeightStyle: BoxHeightStyle.max,
-                        selectionWidthStyle: BoxWidthStyle.max,
-                        onTap: () {
-                          if (taped != null) {
-                            taped!();
-                          }
-                        },
-                        style: TextStyle(
-                          color:
-                              ref.watch(themeProvider).themeColor.descColor(),
-                          fontSize: 16,
+                      child: Align(
+                        alignment: left
+                            ? Alignment.centerLeft
+                            : Alignment.centerRight,
+                        child: CopyableSelectableText(
+                          desc!,
+                          selectionHeightStyle: BoxHeightStyle.max,
+                          selectionWidthStyle: BoxWidthStyle.max,
+                          onTap: () {
+                            if (taped != null) {
+                              taped!();
+                            }
+                          },
+                          style: TextStyle(
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .descColor(),
+                            fontSize: 16,
+                          ),
                         ),
                       ),
-                    ),
-                  )
+                    )
                   : Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: icon!,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: icon!,
+                      ),
                     ),
-                  ),
               const SizedBox(width: 15),
             ],
           ),

@@ -10,8 +10,6 @@ import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/appearance.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/module/task/add_task_page.dart';
@@ -27,7 +25,9 @@ import 'package:timezone/standalone.dart';
 import '../../../base/cron_parse.dart';
 import '../../home/system_bean.dart';
 import '../../../main.dart';
+
 import 'package:qinglong_app/base/ui/app_page_route.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class TaskDetailPage extends ConsumerStatefulWidget {
   final TaskBean taskBean;
@@ -51,8 +51,9 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
     // 直接使用；null 表示 @once/@boot/已禁用/未保存 → 显示 - -
     if (_is25()) {
       final int? serverNext = widget.taskBean.nextRunTime;
-      nextRunTime.value =
-          serverNext != null ? Utils.formatMessageTime(serverNext) : "- -";
+      nextRunTime.value = serverNext != null
+          ? Utils.formatMessageTime(serverNext)
+          : "- -";
       return;
     }
     if (time.isEmpty) return;
@@ -131,8 +132,10 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                           suffixIcon: Icon(
                             CupertinoIcons.right_chevron,
                             size: 16,
-                            color:
-                                ref.watch(themeProvider).themeColor.descColor(),
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .descColor(),
                           ),
                           desc:
                               widget.taskBean.command?.replaceAll(
@@ -179,21 +182,19 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                       ),
                       TaskDetailCell(
                         title: "创建时间",
-                        desc:
-                            widget.taskBean.created == null
-                                ? Utils.formatTime2(widget.taskBean.createdAt)
-                                : Utils.formatMessageTime(
-                                  widget.taskBean.created ?? 0,
-                                ),
+                        desc: widget.taskBean.created == null
+                            ? Utils.formatTime2(widget.taskBean.createdAt)
+                            : Utils.formatMessageTime(
+                                widget.taskBean.created ?? 0,
+                              ),
                       ),
                       TaskDetailCell(
                         title: "更新时间",
-                        desc:
-                            widget.taskBean.updatedAt == null
-                                ? Utils.formatGMTTime(
-                                  widget.taskBean.timestamp ?? "",
-                                )
-                                : Utils.formatTime2(widget.taskBean.updatedAt),
+                        desc: widget.taskBean.updatedAt == null
+                            ? Utils.formatGMTTime(
+                                widget.taskBean.timestamp ?? "",
+                              )
+                            : Utils.formatTime2(widget.taskBean.updatedAt),
                       ),
                       TaskDetailCell(
                         title: "任务定时",
@@ -230,10 +231,9 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                       ),
                       TaskDetailCell(
                         title: "最后运行时间",
-                        desc:
-                            widget.taskBean.lastRunningTime == null
-                                ? "-"
-                                : "${widget.taskBean.lastRunningTime ?? "-"}",
+                        desc: widget.taskBean.lastRunningTime == null
+                            ? "-"
+                            : "${widget.taskBean.lastRunningTime ?? "-"}",
                       ),
                       TaskDetailCell(
                         title: "最新日志",
@@ -241,8 +241,10 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                         suffixIcon: Icon(
                           CupertinoIcons.right_chevron,
                           size: 16,
-                          color:
-                              ref.watch(themeProvider).themeColor.descColor(),
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .descColor(),
                         ),
                         taped: () {
                           showLog();
@@ -258,8 +260,10 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                           suffixIcon: Icon(
                             CupertinoIcons.right_chevron,
                             size: 16,
-                            color:
-                                ref.watch(themeProvider).themeColor.descColor(),
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .descColor(),
                           ),
                           desc:
                               widget.taskBean.command
@@ -289,19 +293,20 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                           suffixIcon: Icon(
                             CupertinoIcons.right_chevron,
                             size: 16,
-                            color:
-                                ref.watch(themeProvider).themeColor.descColor(),
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .descColor(),
                           ),
                           desc: "查看历史运行实例",
                           taped: () {
                             Navigator.of(context).push(
                               appPageRoute(
                                 blurred: true,
-                                builder:
-                                    (context) => CronInstancesPage(
-                                      cronId: widget.taskBean.sId ?? "",
-                                      cronName: widget.taskBean.name ?? "",
-                                    ),
+                                builder: (context) => CronInstancesPage(
+                                  cronId: widget.taskBean.sId ?? "",
+                                  cronName: widget.taskBean.name ?? "",
+                                ),
                               ),
                             );
                           },
@@ -314,20 +319,21 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                           suffixIcon: Icon(
                             CupertinoIcons.right_chevron,
                             size: 16,
-                            color:
-                                ref.watch(themeProvider).themeColor.descColor(),
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .descColor(),
                           ),
                           desc: "触发记录 / 每日结果",
                           taped: () {
                             Navigator.of(context).push(
                               appPageRoute(
                                 blurred: true,
-                                builder:
-                                    (context) => CronTriggersPage(
-                                      cronId: widget.taskBean.sId ?? "",
-                                      cronName: widget.taskBean.name ?? "",
-                                      command: widget.taskBean.command,
-                                    ),
+                                builder: (context) => CronTriggersPage(
+                                  cronId: widget.taskBean.sId ?? "",
+                                  cronName: widget.taskBean.name ?? "",
+                                  command: widget.taskBean.command,
+                                ),
                               ),
                             );
                           },
@@ -349,11 +355,10 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                             Text(
                               "是否置顶",
                               style: TextStyle(
-                                color:
-                                    ref
-                                        .watch(themeProvider)
-                                        .themeColor
-                                        .titleColor(),
+                                color: ref
+                                    .watch(themeProvider)
+                                    .themeColor
+                                    .titleColor(),
                                 fontSize: 16,
                               ),
                             ),
@@ -375,19 +380,19 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                 widget.hideAppbar
                     ? const SizedBox.shrink()
                     : SizedBox(
-                      width: MediaQuery.of(context).size.width - 80,
-                      child: CupertinoButton(
-                        padding: const EdgeInsets.symmetric(vertical: 5),
-                        color: AppColors.danger,
-                        child: const Text(
-                          "删除",
-                          style: TextStyle(fontSize: 16, color: Colors.white),
+                        width: MediaQuery.of(context).size.width - 80,
+                        child: CupertinoButton(
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          color: AppColors.danger,
+                          child: const Text(
+                            "删除",
+                            style: TextStyle(fontSize: 16, color: Colors.white),
+                          ),
+                          onPressed: () {
+                            delTask(context, ref);
+                          },
                         ),
-                        onPressed: () {
-                          delTask(context, ref);
-                        },
                       ),
-                    ),
                 const SizedBox(height: 15),
               ],
             ),
@@ -425,11 +430,10 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
                   onTap: () {
                     Navigator.of(context).push(
                       appPageRoute(
-                        builder:
-                            (context) => AddTaskPage(
-                              taskBean: widget.taskBean,
-                              hideUploadFile: true,
-                            ),
+                        builder: (context) => AddTaskPage(
+                          taskBean: widget.taskBean,
+                          hideUploadFile: true,
+                        ),
                       ),
                     );
                   },
@@ -457,7 +461,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
         ],
       ),
       // 壁纸包：壁纸版的 GlassPageBackground；主题包：主题版原样
-      body: wallpaperMode ? GlassPageBackground(child: body) : body,
+      body: AppPageBackground(child: body),
     );
   }
 
@@ -520,8 +524,8 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
   bool _supportCronInstances() {
     try {
       return getIt<SystemBean>(
-        instanceName:
-            (SingleAccountPageState.of(context)?.index ?? 0).toString(),
+        instanceName: (SingleAccountPageState.of(context)?.index ?? 0)
+            .toString(),
       ).isUpperVersion2_22_0();
     } catch (e) {
       return false;
@@ -556,13 +560,12 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
     Navigator.of(context).push(
       appPageRoute(
         blurred: true,
-        builder:
-            (context) => InTimeLogPage(
-              widget.taskBean.sId!,
-              true,
-              widget.taskBean.name ?? "",
-              command: widget.taskBean.command,
-            ),
+        builder: (context) => InTimeLogPage(
+          widget.taskBean.sId!,
+          true,
+          widget.taskBean.name ?? "",
+          command: widget.taskBean.command,
+        ),
       ),
     );
   }
@@ -638,38 +641,41 @@ class TaskDetailCell extends ConsumerWidget {
                 const SizedBox(width: 30),
                 desc != null
                     ? Expanded(
-                      child: Align(
-                        alignment:
-                            left ? Alignment.centerLeft : Alignment.centerRight,
-                        child: CopyableSelectableText(
-                          desc!,
-                          selectionHeightStyle: BoxHeightStyle.max,
-                          selectionWidthStyle: BoxWidthStyle.max,
-                          onTap: () {
-                            if (taped != null) {
-                              taped!();
-                            }
-                          },
-                          style: TextStyle(
-                            color:
-                                ref.watch(themeProvider).themeColor.descColor(),
-                            fontSize: 16,
+                        child: Align(
+                          alignment: left
+                              ? Alignment.centerLeft
+                              : Alignment.centerRight,
+                          child: CopyableSelectableText(
+                            desc!,
+                            selectionHeightStyle: BoxHeightStyle.max,
+                            selectionWidthStyle: BoxWidthStyle.max,
+                            onTap: () {
+                              if (taped != null) {
+                                taped!();
+                              }
+                            },
+                            style: TextStyle(
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .descColor(),
+                              fontSize: 16,
+                            ),
                           ),
                         ),
-                      ),
-                    )
+                      )
                     : Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: icon!,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: icon!,
+                        ),
                       ),
-                    ),
                 suffixIcon == null
                     ? const SizedBox.shrink()
                     : Padding(
-                      padding: const EdgeInsets.only(left: 15),
-                      child: suffixIcon!,
-                    ),
+                        padding: const EdgeInsets.only(left: 15),
+                        child: suffixIcon!,
+                      ),
                 const SizedBox(width: 15),
               ],
             ),

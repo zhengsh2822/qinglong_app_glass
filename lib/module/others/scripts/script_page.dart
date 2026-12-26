@@ -12,7 +12,6 @@ import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/floating_search_bar_area.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/tree/models/script_data.dart';
@@ -26,11 +25,11 @@ import '../../../base/ui/tree/tree_view_controller.dart';
 import '../../../main.dart';
 import '../../home/system_bean.dart';
 
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 import 'package:qinglong_app/base/ui/content_entrance.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class ScriptPage extends ConsumerStatefulWidget {
   const ScriptPage({super.key});
@@ -245,7 +244,7 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
             ),
           ],
         ),
-        body: wallpaperMode ? GlassPageBackground(child: body) : body,
+        body: AppPageBackground(child: body),
       ),
     );
     return AppPage(child: scaffold);

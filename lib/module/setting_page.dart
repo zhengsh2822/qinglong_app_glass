@@ -14,14 +14,12 @@ import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/blur_effect.dart';
 import 'package:qinglong_app/base/ui/button.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/services/wallpaper_service.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/settings_widgets.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/spring_scroll_view.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/module/home/panel_version_history.dart';
@@ -30,6 +28,8 @@ import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 
 import '../base/ql_app_bar.dart';
+
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class SettingPage extends ConsumerStatefulWidget {
   const SettingPage({super.key});
@@ -434,7 +434,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
                   const SizedBox(height: 15),
                   const SectionHeader(title: "VIP功能"),
                   const SizedBox(height: 10),
-                  _editionCard(
+                  AppSettingsCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -510,7 +510,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
             const SizedBox(height: 15),
             const SectionHeader(title: "通用功能"),
             const SizedBox(height: 10),
-            _editionCard(
+            AppSettingsCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -776,16 +776,6 @@ class _SettingPageState extends ConsumerState<SettingPage>
           Positioned.fill(child: IgnorePointer(child: _buildRevealMask())),
       ],
     );
-  }
-
-  /// 设置分组卡片的外壳按包分流（卡片内容两版共用）：
-  /// - 壁纸包：壁纸版的 SettingsCard（内部是 GlassCard，能透出壁纸）；
-  /// - 主题包：主题版的 OtherPageCard（连续曲率胶囊卡片）。
-  Widget _editionCard({required Widget child}) {
-    if (wallpaperMode) {
-      return SettingsCard(child: child);
-    }
-    return OtherPageCard(cornerStyle: AppCornerStyle.continuous, child: child);
   }
 
   void clearData(BuildContext context) {

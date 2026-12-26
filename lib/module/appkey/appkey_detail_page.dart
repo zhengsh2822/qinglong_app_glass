@@ -1,4 +1,3 @@
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -8,7 +7,6 @@ import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/tag_chip.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/utils.dart';
@@ -16,6 +14,8 @@ import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 
 import 'appkey_page.dart';
 import 'appkey_viewmodel.dart';
+
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class AppKeyDetailDetailPage extends ConsumerStatefulWidget {
   final Map<String, dynamic> bean;
@@ -38,10 +38,9 @@ class _TaskDetailPageState extends ConsumerState<AppKeyDetailDetailPage> {
     final Widget scopeChips = Wrap(
       runSpacing: 5,
       spacing: 5,
-      children:
-          AppKeyViewModel.getScopeNames(
-            (widget.bean["scopes"] as List<dynamic>?),
-          ).map((e) => TagChip(label: e)).toList(),
+      children: AppKeyViewModel.getScopeNames(
+        (widget.bean["scopes"] as List<dynamic>?),
+      ).map((e) => TagChip(label: e)).toList(),
     );
 
     final Widget content = Container(
@@ -75,10 +74,7 @@ class _TaskDetailPageState extends ConsumerState<AppKeyDetailDetailPage> {
           const SizedBox(height: 5),
           // 壁纸包：外包一层透明 Material（壁纸版写法）；主题包保持原样
           if (wallpaperMode)
-            Material(
-              color: Colors.transparent,
-              child: scopeChips,
-            )
+            Material(color: Colors.transparent, child: scopeChips)
           else
             scopeChips,
           const Spacer(),
@@ -113,10 +109,8 @@ class _TaskDetailPageState extends ConsumerState<AppKeyDetailDetailPage> {
         },
         title: widget.bean["name"] ?? "",
       ),
-    // 壁纸包：body 外包 GlassPageBackground（壁纸版写法）；主题包保持原样
-    body: wallpaperMode
-        ? GlassPageBackground(child: content)
-        : content,
+      // 壁纸包：body 外包 GlassPageBackground（壁纸版写法）；主题包保持原样
+      body: AppPageBackground(child: content),
     );
   }
 
@@ -185,32 +179,34 @@ class AppKeyDetailCell extends ConsumerWidget {
               const SizedBox(width: 30),
               desc != null
                   ? Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        Clipboard.setData(ClipboardData(text: desc ?? ''));
-                        "已复制到剪切板".toast();
-                      },
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          obtext ? "*******" : desc!,
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            color:
-                                ref.watch(themeProvider).themeColor.descColor(),
-                            fontSize: 14,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          Clipboard.setData(ClipboardData(text: desc ?? ''));
+                          "已复制到剪切板".toast();
+                        },
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            obtext ? "*******" : desc!,
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .descColor(),
+                              fontSize: 14,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  )
+                    )
                   : Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: icon!,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: icon!,
+                      ),
                     ),
-                  ),
             ],
           ),
         ),

@@ -1,19 +1,17 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/settings_widgets.dart';
 import 'package:qinglong_app/base/ui/spring_scroll_view.dart';
 import 'package:qinglong_app/module/backup/backup_restore_page.dart';
 import 'package:qinglong_app/module/backup/app_config_backup_page.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 /// 文件备份聚合页：入口分发到「备份与恢复」（本地）与「WebDAV备份」（云）。
 class BackupHubPage extends ConsumerStatefulWidget {
@@ -45,7 +43,7 @@ class _BackupHubPageState extends ConsumerState<BackupHubPage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              _shellCard(
+              AppCard(
                 margin: EdgeInsets.zero,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -97,14 +95,6 @@ class _BackupHubPageState extends ConsumerState<BackupHubPage>
     );
     return AppPage(child: scaffold);
   }
-
-  /// 聚合页入口：整块区域（图标 + 标题 + 说明 + 箭头）都可点击
-  /// 卡片外壳按包分开：壁纸包用 [GlassCard]，主题包用主题版原来的
-  /// [OtherPageCard.continuous]。
-  Widget _shellCard({EdgeInsets? margin, required Widget child}) =>
-      wallpaperMode
-      ? GlassCard(margin: margin, child: child)
-      : OtherPageCard.continuous(margin: margin, child: child);
 
   Widget _buildEntry({
     required IconData icon,

@@ -21,8 +21,6 @@ import 'package:qinglong_app/base/ui/progress_ring_loader.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/glow_sheet.dart';
 import 'package:qinglong_app/base/ui/selectable_chip.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/settings_widgets.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/main.dart';
@@ -34,6 +32,7 @@ import 'package:qinglong_app/utils/icloud_utils.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/utils/utils.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 /// 备份与恢复页（合并页）：
 /// 上半部分 = 原文件备份页（三件套本地/iCloud 备份 + 自动备份开关）；
@@ -138,7 +137,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              _shellCard(
+              AppCard(
                 margin: EdgeInsets.zero,
                 child: SettingsTapRow(
                   title: "备份文件删除频率",
@@ -185,22 +184,8 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
 
   // ==================== 三件套本地备份（原文件备份页内容） ====================
 
-  /// 卡片外壳按包分开：壁纸包用 [GlassCard]，主题包用主题版原来的
-  /// [OtherPageCard.continuous]。
-  Widget _shellCard({
-    EdgeInsets? margin,
-    EdgeInsets? padding,
-    required Widget child,
-  }) => wallpaperMode
-      ? GlassCard(margin: margin, padding: padding, child: child)
-      : OtherPageCard.continuous(
-          margin: margin,
-          padding: padding,
-          child: child,
-        );
-
   Widget _buildAutoCard() {
-    return _shellCard(
+    return AppCard(
       margin: EdgeInsets.zero,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -250,7 +235,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   }
 
   Widget _buildEnvCard() {
-    return _shellCard(
+    return AppCard(
       margin: EdgeInsets.zero,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -293,7 +278,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   }
 
   Widget _buildConfigCard() {
-    return _shellCard(
+    return AppCard(
       margin: EdgeInsets.zero,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -340,7 +325,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   }
 
   Widget _buildSubscribeCard() {
-    return _shellCard(
+    return AppCard(
       margin: EdgeInsets.zero,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -463,7 +448,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   }
 
   Widget _buildTgzBackupSection() {
-    return _shellCard(
+    return AppCard(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Column(
@@ -526,7 +511,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   }
 
   Widget _buildTgzRestoreSection() {
-    return _shellCard(
+    return AppCard(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Column(

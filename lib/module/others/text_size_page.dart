@@ -1,4 +1,3 @@
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +8,6 @@ import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/color_picker_sheet.dart';
 import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/spring_scroll_view.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/main.dart';
@@ -18,6 +15,8 @@ import 'package:qinglong_app/utils/extension.dart';
 
 import '../../base/sp_const.dart';
 import '../../utils/sp_utils.dart';
+
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class TextSizePage extends ConsumerStatefulWidget {
   const TextSizePage({super.key});
@@ -29,6 +28,7 @@ class TextSizePage extends ConsumerStatefulWidget {
 class _TextSizePageState extends ConsumerState<TextSizePage>
     with TickerProviderStateMixin {
   double textScaleFactor = 1.0;
+
   /// 全局字体粗细（四档 400/500/600/700），默认 400
   int fontWeight = 400;
   late TabController _tabController;
@@ -79,19 +79,18 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
   bool get _isCyberGroup => _tabController.index == 1;
 
   // —— 当前分段的自定义颜色（Color?，未设置为 null）——
-  Color? get _primaryCustom =>
-      _isCyberGroup
-          ? ref.watch(themeProvider).cyberPrimaryTextColor
-          : ref.watch(themeProvider).themePrimaryTextColor;
-  Color? get _secondaryCustom =>
-      _isCyberGroup
-          ? ref.watch(themeProvider).cyberSecondaryTextColor
-          : ref.watch(themeProvider).themeSecondaryTextColor;
+  Color? get _primaryCustom => _isCyberGroup
+      ? ref.watch(themeProvider).cyberPrimaryTextColor
+      : ref.watch(themeProvider).themePrimaryTextColor;
+  Color? get _secondaryCustom => _isCyberGroup
+      ? ref.watch(themeProvider).cyberSecondaryTextColor
+      : ref.watch(themeProvider).themeSecondaryTextColor;
 
   /// 当前分段的预览主色（未设置自定义时用该组默认色）
   Color get _previewPrimary =>
       _primaryCustom ??
       (_isCyberGroup ? kCyberPrimaryTextDefault : kThemePrimaryTextDefault);
+
   /// 当前分段的预览次色
   Color get _previewSecondary =>
       _secondaryCustom ??
@@ -162,16 +161,14 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
   void _showColorPicker(bool isPrimary) {
     // 壁纸包：单组颜色，默认色取当前主/次字体色；
     // 主题包：默认色跟随当前分段（主题版/赛博），避免赛博模式下主题版分段显示赛博色
-    final Color defaultColor =
-        wallpaperMode
-            ? (isPrimary
-                ? ref.read(themeProvider).themeColor.titleColor()
-                : ref.read(themeProvider).themeColor.descColor())
-            : (isPrimary ? _previewPrimary : _previewSecondary);
-    final Color? custom =
-        wallpaperMode
-            ? (isPrimary ? _primaryTextColor : _secondaryTextColor)
-            : (isPrimary ? _primaryCustom : _secondaryCustom);
+    final Color defaultColor = wallpaperMode
+        ? (isPrimary
+              ? ref.read(themeProvider).themeColor.titleColor()
+              : ref.read(themeProvider).themeColor.descColor())
+        : (isPrimary ? _previewPrimary : _previewSecondary);
+    final Color? custom = wallpaperMode
+        ? (isPrimary ? _primaryTextColor : _secondaryTextColor)
+        : (isPrimary ? _primaryCustom : _secondaryCustom);
     final Color initialColor = custom ?? defaultColor;
 
     showSpringSheet(
@@ -201,8 +198,9 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
       data: MediaQueryData.fromView(View.of(context)),
       child: Scaffold(
         // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
-        backgroundColor:
-            wallpaperMode ? Colors.transparent : theme.themeColor.bg2Color(),
+        backgroundColor: wallpaperMode
+            ? Colors.transparent
+            : theme.themeColor.bg2Color(),
         appBar: QlAppBar(
           canBack: true,
           title: "字体设置",
@@ -252,15 +250,14 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
               ],
 
               // 卡片1：预览（3 行内容 + 右上角时间）
-              _shellCard(
+              AppCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 15,
                   vertical: 15,
                 ),
                 child: MediaQuery(
-                  data: MediaQueryData.fromView(
-                    View.of(context),
-                  ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+                  data: MediaQueryData.fromView(View.of(context))
+                      .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -330,7 +327,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
               const SizedBox(height: 12),
 
               // 卡片2：字体大小调整
-              _shellCard(
+              AppCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 15,
                   vertical: 15,
@@ -382,7 +379,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
               const SizedBox(height: 12),
 
               // 卡片2.5：字体粗细调整（四档：w400/w500/w600/w700，与字体大小滑块同风格）
-              _shellCard(
+              AppCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 15,
                   vertical: 15,
@@ -429,7 +426,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
               const SizedBox(height: 12),
 
               // 卡片3：字体颜色自定义（主题包按当前分段；壁纸包单组）
-              _shellCard(
+              AppCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 15,
                   vertical: 12,
@@ -469,13 +466,14 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                     wallpaperMode
                         ? const Divider(height: 1, color: Color(0x33FFFFFF))
                         : Divider(
-                          height: 1,
-                          color: theme.themeColor.settingBordorColor(),
-                        ),
+                            height: 1,
+                            color: theme.themeColor.settingBordorColor(),
+                          ),
                     _buildColorRow(
                       title: "次字体颜色",
                       color: wallpaperMode
-                          ? (_secondaryTextColor ?? theme.themeColor.descColor())
+                          ? (_secondaryTextColor ??
+                                theme.themeColor.descColor())
                           : _previewSecondary,
                       onTap: () => _showColorPicker(false),
                     ),
@@ -523,9 +521,9 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                   side: wallpaperMode
                       ? const BorderSide(color: Color(0x33FFFFFF), width: 1)
                       : BorderSide(
-                        color: theme.themeColor.settingBordorColor(),
-                        width: 1,
-                      ),
+                          color: theme.themeColor.settingBordorColor(),
+                          width: 1,
+                        ),
                 ),
                 color: color,
               ),
@@ -544,9 +542,3 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
     );
   }
 }
-
-/// 卡片外壳按包分流：壁纸包用壁纸版的 GlassCard，主题包保持主题版的 OtherPageCard。
-Widget _shellCard({required EdgeInsets padding, required Widget child}) =>
-    wallpaperMode
-        ? GlassCard(padding: padding, child: child)
-        : OtherPageCard.continuous(padding: padding, child: child);

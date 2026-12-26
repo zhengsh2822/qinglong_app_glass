@@ -14,8 +14,8 @@ import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/utils/extension.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 /// 客户端 IP 与代理链路（青龙 2.22 新增）
 ///
@@ -241,7 +241,8 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
   Widget _buildErrorCard() {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppleColors.spaceMd),
-      child: _shellCard(
+      child: AppCard(
+        sigma: 10,
         padding: const EdgeInsets.all(14),
         child: Text(
           _errorMsg ?? '',
@@ -272,7 +273,8 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
         ? '环境变量 QL_TRUST_PROXY'
         : (_source == 'system' ? '系统设置' : '默认值 loopback');
 
-    return _shellCard(
+    return AppCard(
+      sigma: 10,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,7 +357,8 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
     final List forwarded = (d?['forwardedFor'] as List?) ?? const [];
     final List expressIps = (d?['expressIps'] as List?) ?? const [];
 
-    return _shellCard(
+    return AppCard(
+      sigma: 10,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -458,7 +461,8 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
   Widget _buildBlacklistCard() {
     final Color desc = ref.watch(themeProvider).themeColor.descColor();
 
-    return _shellCard(
+    return AppCard(
+      sigma: 10,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -583,9 +587,3 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
     );
   }
 }
-
-/// 卡片外壳按包分流：壁纸包用壁纸版的 GlassCard（sigma 10），主题包保持主题版的 OtherPageCard。
-Widget _shellCard({required EdgeInsets padding, required Widget child}) =>
-    wallpaperMode
-    ? GlassCard(sigma: 10, padding: padding, child: child)
-    : OtherPageCard.continuous(padding: padding, child: child);

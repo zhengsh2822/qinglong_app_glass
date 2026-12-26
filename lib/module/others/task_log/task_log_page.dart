@@ -18,7 +18,6 @@ import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slidable.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
 import 'package:qinglong_app/base/ui/floating_search_bar_area.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
@@ -31,6 +30,7 @@ import '../../home/system_bean.dart';
 
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class TaskLogPage extends ConsumerStatefulWidget {
   final String? searchText;
@@ -477,7 +477,7 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
           },
           title: "任务日志",
         ),
-        body: wallpaperMode ? GlassPageBackground(child: body) : body,
+        body: AppPageBackground(child: body),
       ),
     );
     return AppPage(child: scaffold);

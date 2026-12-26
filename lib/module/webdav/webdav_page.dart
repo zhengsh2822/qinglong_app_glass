@@ -2,7 +2,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
@@ -11,9 +10,7 @@ import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/progress_ring_loader.dart';
 import 'package:qinglong_app/base/ui/selectable_chip.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/glow_sheet.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/settings_widgets.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -24,6 +21,7 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/utils/utils.dart';
 import 'package:qinglong_app/utils/webdav_backup_utils.dart';
 import 'package:qinglong_app/utils/webdav_client.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 /// WebDAV 云备份页：数据快照（自动+手动）+ 全量面板包（手动），加密上传到用户自己的 WebDAV。
 class WebDavPage extends ConsumerStatefulWidget {
@@ -178,8 +176,9 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
   Widget _buildServerCard() {
     final String url = _cfg(spWebDavUrl);
     final Color descColor = ref.watch(themeProvider).themeColor.descColor();
-    return _shellCard(
-      Column(
+    return AppCard(
+      margin: EdgeInsets.zero,
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -304,17 +303,12 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
     );
   }
 
-  /// 卡片外壳按包分开：壁纸包用壁纸版的 GlassCard（毛玻璃），
-  /// 主题包用主题版原来的 OtherPageCard.continuous。
-  Widget _shellCard(Widget child) => wallpaperMode
-      ? GlassCard(margin: EdgeInsets.zero, child: child)
-      : OtherPageCard.continuous(margin: EdgeInsets.zero, child: child);
-
   // ==================== 自动备份 ====================
 
   Widget _buildAutoCard() {
-    return _shellCard(
-      Column(
+    return AppCard(
+      margin: EdgeInsets.zero,
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -344,8 +338,9 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
   // ==================== 数据快照 ====================
 
   Widget _buildSnapshotCard() {
-    return _shellCard(
-      Column(
+    return AppCard(
+      margin: EdgeInsets.zero,
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -477,8 +472,9 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
   // ==================== 全量面板包 ====================
 
   Widget _buildFullCard() {
-    return _shellCard(
-      Column(
+    return AppCard(
+      margin: EdgeInsets.zero,
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

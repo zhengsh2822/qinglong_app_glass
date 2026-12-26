@@ -11,13 +11,13 @@ import 'package:qinglong_app/utils/extension.dart';
 import '../../base/commit_button.dart';
 import '../../base/ql_app_bar.dart';
 import '../../base/single_account_page.dart';
-import '../../base/ui/glass_card.dart';
 import '../../base/ui/glass_text_field.dart';
 import '../../base/ui/keyboard_inset.dart';
 import '../../base/ui/selectable_chip.dart';
 import '../subscribe/add_subscribe_page.dart';
 
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class AddAppKeyPage extends ConsumerStatefulWidget {
   final Map<String, dynamic> bean;
@@ -312,9 +312,7 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
       ),
       // 与主题版一致：无卡片平铺，字段宽度 = 屏宽-32（左右留白16），
       // 与内容/标签数量无关，天然固定宽度（杜绝自适应宽窄不一）
-      body: KeyboardAvoidingView(
-        child: wallpaperMode ? GlassPageBackground(child: content) : content,
-      ),
+      body: KeyboardAvoidingView(child: AppPageBackground(child: content)),
     );
   }
 
