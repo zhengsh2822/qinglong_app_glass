@@ -13,3 +13,5 @@ key.properties
 **/*.keystore
 **/*.jks
 /build/
+# Kotlin 守护进程的缓存（构建时产生）
+.kotlin/
