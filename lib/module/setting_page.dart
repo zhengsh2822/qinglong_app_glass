@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -391,11 +392,27 @@ class _SettingPageState extends ConsumerState<SettingPage>
       systemBean = SystemBean(version: "2.10.13", fromAutoGet: false);
     }
 
-    // 赛博模式下背景设为透明，让 CyberBackground 的渐变透出
+    // 页面转场动画开关：开=经典右侧滑入，关=容器展开（从点击卡片展开/收回原处）；
+    // 每次进页即时生效，无需重启。两版内容相同、只是位置不同：
+    // 壁纸版排在「通用功能」第一行，主题版排在「日志内容自动滚动」之后，所以先建成变量再按包摆放。
+    final Widget classicTransitionRow = SettingsSwitchRow(
+      icon: CupertinoIcons.arrow_right_circle,
+      title: "经典页面转场（右侧滑入）",
+      value: SpUtil.getBool(spClassicPageTransition, defValue: false),
+      onChanged: (open) async {
+        await SpUtil.putBool(spClassicPageTransition, open);
+        setState(() {});
+      },
+    );
+
+    // 主题包：赛博模式下背景透明，让 CyberBackground 的渐变透出，否则用主题底色；
+    // 壁纸包：恒透明，让全局壁纸层透过（壁纸版写法）
     final scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor:
-          isCyber
+          kWallpaperEdition
+              ? Colors.transparent
+              : isCyber
               ? Colors.transparent
               : ref.watch(themeProvider).themeColor.bg2Color(),
       appBar: QlAppBar(title: "系统设置"),
@@ -413,8 +430,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
                   const SizedBox(height: 15),
                   const SectionHeader(title: "VIP功能"),
                   const SizedBox(height: 10),
-                  OtherPageCard(
-                    cornerStyle: AppCornerStyle.continuous,
+                  _editionCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -459,28 +475,31 @@ class _SettingPageState extends ConsumerState<SettingPage>
                             ),
                           ),
                         ),
-                        settingsDivider,
-                        // 指针按下位置作为扩散圆心（行内任意位置按下均可记录）
-                        Listener(
-                          onPointerDown: _onThemePointerDown,
-                          child: SettingsSwitchRow(
-                            icon: CupertinoIcons.sun_max,
-                            title: "白色主题",
-                            // 显示值跟随扩散分段目标：反向时开关立刻回位（按钮本身也可打断）
-                            value: _displayThemeMode == modeWhite,
-                            onChanged: (_) {
-                              final int current = _displayThemeMode;
-                              debugPrint(
-                                '[REVEAL] whiteRow tap display=$current '
-                                'active=${_revealController != null} seg=$_revealSegmentTarget',
-                              );
-                              _switchThemeWithReveal(
-                                current == modeWhite ? modeLight : modeWhite,
-                              );
-                              setState(() {});
-                            },
+                        // 主题版独有的外观开关：壁纸版强制赛博外观，设置页里没有这一项
+                        if (!kWallpaperEdition) ...[
+                          settingsDivider,
+                          // 指针按下位置作为扩散圆心（行内任意位置按下均可记录）
+                          Listener(
+                            onPointerDown: _onThemePointerDown,
+                            child: SettingsSwitchRow(
+                              icon: CupertinoIcons.sun_max,
+                              title: "白色主题",
+                              // 显示值跟随扩散分段目标：反向时开关立刻回位（按钮本身也可打断）
+                              value: _displayThemeMode == modeWhite,
+                              onChanged: (_) {
+                                final int current = _displayThemeMode;
+                                debugPrint(
+                                  '[REVEAL] whiteRow tap display=$current '
+                                  'active=${_revealController != null} seg=$_revealSegmentTarget',
+                                );
+                                _switchThemeWithReveal(
+                                  current == modeWhite ? modeLight : modeWhite,
+                                );
+                                setState(() {});
+                              },
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -490,11 +509,12 @@ class _SettingPageState extends ConsumerState<SettingPage>
             const SizedBox(height: 15),
             const SectionHeader(title: "通用功能"),
             const SizedBox(height: 10),
-            OtherPageCard(
-              cornerStyle: AppCornerStyle.continuous,
+            _editionCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // 壁纸版：「经典页面转场」排在「通用功能」第一行
+                  if (kWallpaperEdition) ...[classicTransitionRow, settingsDivider],
                   SettingsSwitchRow(
                     icon: CupertinoIcons.doc_text,
                     title: "任务自动弹出日志",
@@ -537,103 +557,94 @@ class _SettingPageState extends ConsumerState<SettingPage>
                       setState(() {});
                     },
                   ),
-                  settingsDivider,
-                  // 页面转场动画开关：开=经典右侧滑入，关=容器展开（从点击
-                  // 卡片展开/收回原处）；每次进页即时生效，无需重启
-                  SettingsSwitchRow(
-                    icon: CupertinoIcons.arrow_right_circle,
-                    title: "经典页面转场（右侧滑入）",
-                    value: SpUtil.getBool(
-                      spClassicPageTransition,
-                      defValue: false,
+                  // 主题版独有的 4 个外观开关（壁纸版强制赛博外观，设置页里没有这几项）：
+                  // 这里的「经典页面转场」「深色模式」「毛玻璃效果」「跟随系统」，加上 VIP 卡片里的「白色主题」
+                  if (!kWallpaperEdition) ...[
+                    settingsDivider,
+                    classicTransitionRow,
+                    settingsDivider,
+                    // 指针按下位置作为扩散圆心；切换走羽化圆形扩散
+                    Listener(
+                      onPointerDown: _onThemePointerDown,
+                      child: SettingsSwitchRow(
+                        icon: CupertinoIcons.moon_circle,
+                        title: "深色模式",
+                        // 显示值跟随扩散分段目标：反向时开关立刻回位（按钮本身也可打断）
+                        value: _displayThemeMode == modeCyber,
+                        onChanged: (_) {
+                          final int current = _displayThemeMode;
+                          debugPrint(
+                            '[REVEAL] cyberRow tap display=$current '
+                            'active=${_revealController != null} seg=$_revealSegmentTarget',
+                          );
+                          _switchThemeWithReveal(
+                            current == modeCyber ? modeLight : modeCyber,
+                          );
+                          setState(() {});
+                        },
+                      ),
                     ),
-                    onChanged: (open) async {
-                      await SpUtil.putBool(spClassicPageTransition, open);
-                      setState(() {});
-                    },
-                  ),
-                  settingsDivider,
-                  // 指针按下位置作为扩散圆心；切换走羽化圆形扩散
-                  Listener(
-                    onPointerDown: _onThemePointerDown,
-                    child: SettingsSwitchRow(
-                      icon: CupertinoIcons.moon_circle,
-                      title: "深色模式",
-                      // 显示值跟随扩散分段目标：反向时开关立刻回位（按钮本身也可打断）
-                      value: _displayThemeMode == modeCyber,
-                      onChanged: (_) {
-                        final int current = _displayThemeMode;
-                        debugPrint(
-                          '[REVEAL] cyberRow tap display=$current '
-                          'active=${_revealController != null} seg=$_revealSegmentTarget',
-                        );
-                        _switchThemeWithReveal(
-                          current == modeCyber ? modeLight : modeCyber,
-                        );
+                    settingsDivider,
+                    // 毛玻璃效果开关
+                    SettingsSwitchRow(
+                      icon: CupertinoIcons.sparkles,
+                      title: "毛玻璃效果",
+                      value: SpUtil.getBool(spBlurEffect, defValue: true),
+                      onChanged: (open) async {
+                        await setBlurEffect(ref, open);
                         setState(() {});
                       },
                     ),
-                  ),
-                  settingsDivider,
-                  // 毛玻璃效果开关
-                  SettingsSwitchRow(
-                    icon: CupertinoIcons.sparkles,
-                    title: "毛玻璃效果",
-                    value: SpUtil.getBool(spBlurEffect, defValue: true),
-                    onChanged: (open) async {
-                      await setBlurEffect(ref, open);
-                      setState(() {});
-                    },
-                  ),
-                  settingsDivider,
-                  // 跟随系统也走同一套羽化圆形扩散（指针位置为圆心）
-                  Listener(
-                    onPointerDown: _onThemePointerDown,
-                    child: SettingsSwitchRow(
-                      icon:
-                          SchedulerBinding
-                                  .instance
-                                  .platformDispatcher
-                                  .platformBrightness ==
-                                  Brightness.dark
-                              ? CupertinoIcons.moon_circle
-                              : CupertinoIcons.sun_max,
-                      title: "跟随系统",
-                      value: SpUtil.getBool(
-                        spThemeFollowSystem,
-                        defValue: false,
-                      ),
-                      onChanged: (_) async {
-                        // 以真实开关状态取反，避免依赖可能滞后的回调值
-                        final bool enable = !SpUtil.getBool(
+                    settingsDivider,
+                    // 跟随系统也走同一套羽化圆形扩散（指针位置为圆心）
+                    Listener(
+                      onPointerDown: _onThemePointerDown,
+                      child: SettingsSwitchRow(
+                        icon:
+                            SchedulerBinding
+                                    .instance
+                                    .platformDispatcher
+                                    .platformBrightness ==
+                                    Brightness.dark
+                                ? CupertinoIcons.moon_circle
+                                : CupertinoIcons.sun_max,
+                        title: "跟随系统",
+                        value: SpUtil.getBool(
                           spThemeFollowSystem,
                           defValue: false,
-                        );
-                        SpUtil.putBool(spThemeFollowSystem, enable);
-                        if (enable) {
-                          // 开启跟随系统：按系统亮度切主题，复用同一套扩散动画
-                          final ThemeViewModel model = ref.read(
-                            themeProvider.notifier,
+                        ),
+                        onChanged: (_) async {
+                          // 以真实开关状态取反，避免依赖可能滞后的回调值
+                          final bool enable = !SpUtil.getBool(
+                            spThemeFollowSystem,
+                            defValue: false,
                           );
-                          final int target = model.systemThemeMode;
-                          if (target != model.themeMode) {
+                          SpUtil.putBool(spThemeFollowSystem, enable);
+                          if (enable) {
+                            // 开启跟随系统：按系统亮度切主题，复用同一套扩散动画
+                            final ThemeViewModel model = ref.read(
+                              themeProvider.notifier,
+                            );
+                            final int target = model.systemThemeMode;
+                            if (target != model.themeMode) {
+                              _switchThemeWithReveal(
+                                target,
+                                disableFollowSystem: false,
+                                followSystemBefore: false,
+                              );
+                            }
+                          } else if (_revealController != null) {
+                            // 关闭跟随系统时正在扩散 → 反向取消
                             _switchThemeWithReveal(
-                              target,
+                              ref.read(themeProvider).themeMode,
                               disableFollowSystem: false,
-                              followSystemBefore: false,
                             );
                           }
-                        } else if (_revealController != null) {
-                          // 关闭跟随系统时正在扩散 → 反向取消
-                          _switchThemeWithReveal(
-                            ref.read(themeProvider).themeMode,
-                            disableFollowSystem: false,
-                          );
-                        }
-                        setState(() {});
-                      },
+                          setState(() {});
+                        },
+                      ),
                     ),
-                  ),
+                  ],
                   Visibility(
                     visible: !(systemBean.fromAutoGet ?? false),
                     child: settingsDivider,
@@ -679,14 +690,15 @@ class _SettingPageState extends ConsumerState<SettingPage>
                       danger: true,
                       confirmLabel: '退出',
                     ).then((confirmed) {
+                      if (!context.mounted) return;
                       if (confirmed == true) {
-                        if (!context.mounted) return;
                         SingleAccountPageState.ofUserInfo(context).updateToken(
                           SingleAccountPageState.of(context)?.index ?? 0,
                           SingleAccountPageState.ofUserInfo(context).host,
                           "",
                           false,
-                          SingleAccountPageState.ofUserInfo(context).alias,
+                          // 使用 rawAlias 避免退出登录时把 host 当作 alias 保存（壁纸版修复，两个包都要）
+                          SingleAccountPageState.ofUserInfo(context).rawAlias,
                         );
                         Navigator.of(context).pushNamedAndRemoveUntil(
                           Routes.routeLogin,
@@ -714,8 +726,8 @@ class _SettingPageState extends ConsumerState<SettingPage>
                       danger: true,
                       confirmLabel: '清空并退出',
                     ).then((confirmed) {
+                      if (!context.mounted) return;
                       if (confirmed == true) {
-                        if (!context.mounted) return;
                         clearData(context);
                         Navigator.of(context).pushNamedAndRemoveUntil(
                           Routes.routeLogin,
@@ -735,6 +747,8 @@ class _SettingPageState extends ConsumerState<SettingPage>
       ),
     );
     final Widget page = isCyber ? CyberBackground(child: scaffold) : scaffold;
+    // 壁纸包：壁纸版的设置页没有外观开关，也就没有主题扩散，直接返回页面（壁纸版写法）
+    if (kWallpaperEdition) return page;
     // 主题扩散：下层为实时新主题页，上层为旧主题整页快照（IgnorePointer 便于打断点击）
     return Stack(
       children: [
@@ -745,6 +759,16 @@ class _SettingPageState extends ConsumerState<SettingPage>
           ),
       ],
     );
+  }
+
+  /// 设置分组卡片的外壳按包分流（卡片内容两版共用）：
+  /// - 壁纸包：壁纸版的 SettingsCard（内部是 GlassCard，能透出壁纸）；
+  /// - 主题包：主题版的 OtherPageCard（连续曲率胶囊卡片）。
+  Widget _editionCard({required Widget child}) {
+    if (kWallpaperEdition) {
+      return SettingsCard(child: child);
+    }
+    return OtherPageCard(cornerStyle: AppCornerStyle.continuous, child: child);
   }
 
   void clearData(BuildContext context) {

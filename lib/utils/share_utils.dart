@@ -2,13 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:share_plus/share_plus.dart';
 
 class ShareUtils {
   /// 单次 Intent EXTRA_TEXT 的安全上限。
   ///
-  /// Android Binder 事务上限约 1MB，超大文本（几 MB 的脚本）放进 Intent 会抛
+  /// Android Binder 事务上限约 1MB，超大文本（几 MB 的日志/脚本）放进 Intent 会抛
   /// TransactionTooLargeException，分享面板直接不弹出（表现为点击无响应），
   /// 因此超过阈值改为按文件分享。
   static const int _inlineLimitBytes = 64 * 1024;
@@ -72,8 +73,11 @@ class ShareUtils {
   }
 
   static Future<void> shareApp() async {
+    // 【版本专属】分享链接按包指向各自的仓库：主题包 qinglong_app_glass，壁纸包 qinglong_app_glass_Wallpaper
     const String shareText =
-        '分享一款好用的青龙客户端，快去点击下面的链接地址下载吧 https://github.com/zhengsh2822/qinglong_app_glass/releases';
+        kWallpaperEdition
+            ? '分享一款好用的青龙客户端，快去点击下面的链接地址下载吧 https://github.com/zhengsh2822/qinglong_app_glass_Wallpaper/releases'
+            : '分享一款好用的青龙客户端，快去点击下面的链接地址下载吧 https://github.com/zhengsh2822/qinglong_app_glass/releases';
     await SharePlus.instance.share(
         ShareParams(text: shareText, subject: '青龙客户端'),
       );
