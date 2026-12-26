@@ -128,8 +128,11 @@ class AppConfigBackup {
     'agent_session_keep_days',
   ];
 
-  /// 京东助手配置（jdck_page 按账号索引存储：jdck_xxx_$index）。
-  static bool _isJdckKey(String key) => key.startsWith('jdck_');
+  /// 京东助手配置（jdck_page 按账号索引存储：jdck_xxx_$index）：手机号、短信开关、面板地址和面板 API 凭据。
+  /// 两个包统一保护京东助手的 Cookie：名字里带 cookie 的键一律不进备份。
+  /// （现在的版本并不把 Cookie 存在本地，这里是显式兜底，以后新增这类键也拦得住。）
+  static bool isJdckConfigKey(String key) =>
+      key.startsWith('jdck_') && !key.toLowerCase().contains('cookie');
 
   /// 账号槽位级设置，实际 key 形如 `${base}_$index`。
   static const List<String> _accountScopedBases = [
@@ -194,7 +197,7 @@ class AppConfigBackup {
       if (_globalKeys.contains(key) ||
           _isAccountScoped(key) ||
           _aiConfigKeys.contains(key) ||
-          _isJdckKey(key)) {
+          isJdckConfigKey(key)) {
         settings[key] = _encodeValue(SpUtil.getDynamic(key));
       }
     }
