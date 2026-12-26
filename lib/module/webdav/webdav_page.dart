@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
@@ -10,6 +11,7 @@ import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/progress_ring_loader.dart';
 import 'package:qinglong_app/base/ui/selectable_chip.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/glow_sheet.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/settings_widgets.dart';
@@ -177,9 +179,8 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
   Widget _buildServerCard() {
     final String url = _cfg(spWebDavUrl);
     final Color descColor = ref.watch(themeProvider).themeColor.descColor();
-    return OtherPageCard.continuous(
-      margin: EdgeInsets.zero,
-      child: Column(
+    return _shellCard(
+      Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -304,12 +305,17 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
     );
   }
 
+  /// 卡片外壳按包分开：壁纸包用壁纸版的 GlassCard（毛玻璃），
+  /// 主题包用主题版原来的 OtherPageCard.continuous。
+  Widget _shellCard(Widget child) => kWallpaperEdition
+      ? GlassCard(margin: EdgeInsets.zero, child: child)
+      : OtherPageCard.continuous(margin: EdgeInsets.zero, child: child);
+
   // ==================== 自动备份 ====================
 
   Widget _buildAutoCard() {
-    return OtherPageCard.continuous(
-      margin: EdgeInsets.zero,
-      child: Column(
+    return _shellCard(
+      Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -339,9 +345,8 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
   // ==================== 数据快照 ====================
 
   Widget _buildSnapshotCard() {
-    return OtherPageCard.continuous(
-      margin: EdgeInsets.zero,
-      child: Column(
+    return _shellCard(
+      Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -437,9 +442,8 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
         bytes,
         _index,
         pass,
-        onProgress:
-            (stage, progress) =>
-                QlProgressOverlay.update(status: stage, progress: progress),
+        onProgress: (stage, progress) =>
+            QlProgressOverlay.update(status: stage, progress: progress),
       );
       QlProgressOverlay.dismiss();
       "还原完成，请刷新面板数据查看".toast();
@@ -476,9 +480,8 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
   // ==================== 全量面板包 ====================
 
   Widget _buildFullCard() {
-    return OtherPageCard.continuous(
-      margin: EdgeInsets.zero,
-      child: Column(
+    return _shellCard(
+      Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -497,25 +500,23 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
-              children:
-                  _backupOptions.entries.map((entry) {
-                    final isBase = entry.key == _baseKey;
-                    final selected = isBase || _selected.contains(entry.key);
-                    return SelectableChip(
-                      label: entry.value,
-                      selected: selected,
-                      onToggle:
-                          isBase
-                              ? null
-                              : (v) {
-                                setState(() {
-                                  v
-                                      ? _selected.add(entry.key)
-                                      : _selected.remove(entry.key);
-                                });
-                              },
-                    );
-                  }).toList(),
+              children: _backupOptions.entries.map((entry) {
+                final isBase = entry.key == _baseKey;
+                final selected = isBase || _selected.contains(entry.key);
+                return SelectableChip(
+                  label: entry.value,
+                  selected: selected,
+                  onToggle: isBase
+                      ? null
+                      : (v) {
+                          setState(() {
+                            v
+                                ? _selected.add(entry.key)
+                                : _selected.remove(entry.key);
+                          });
+                        },
+                );
+              }).toList(),
             ),
           ),
           const SizedBox(height: 8),
@@ -603,12 +604,11 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
       _err(e).toast2();
       return null;
     }
-    final target =
-        files.where((f) {
-          if (kind == "data") return f.name.endsWith("_data.qlbak");
-          if (kind == "full") return f.name.endsWith("_full.qlbak");
-          return true;
-        }).toList();
+    final target = files.where((f) {
+      if (kind == "data") return f.name.endsWith("_data.qlbak");
+      if (kind == "full") return f.name.endsWith("_full.qlbak");
+      return true;
+    }).toList();
     if (target.isEmpty) {
       "远程还没有备份文件".toast();
       return null;
@@ -651,33 +651,30 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 14,
-                              color:
-                                  ref
-                                      .watch(themeProvider)
-                                      .themeColor
-                                      .titleColor(),
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .titleColor(),
                             ),
                           ),
                           subtitle: Text(
                             _fileSubtitle(f),
                             style: TextStyle(
                               fontSize: 12,
-                              color:
-                                  ref
-                                      .watch(themeProvider)
-                                      .themeColor
-                                      .descColor(),
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .descColor(),
                             ),
                           ),
                           trailing: Text(
                             f.name.endsWith("_data.qlbak") ? "快照" : "全量",
                             style: TextStyle(
                               fontSize: 12,
-                              color:
-                                  ref
-                                      .watch(themeProvider)
-                                      .themeColor
-                                      .descColor(),
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .descColor(),
                             ),
                           ),
                           onTap: () => Navigator.of(sheetContext).pop(f),

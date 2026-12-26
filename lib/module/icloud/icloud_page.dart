@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/http/api.dart';
 import 'package:qinglong_app/base/http/http.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
@@ -24,7 +25,7 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/utils/utils.dart';
 
 import '../../base/theme.dart';
-import '../../base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 class IcloudPage extends ConsumerStatefulWidget {
   const IcloudPage({super.key});
@@ -42,7 +43,9 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
     final Widget scaffold = Scaffold(
       backgroundColor:
-          isCyber
+          kWallpaperEdition
+              ? Colors.transparent
+              : isCyber
               ? Colors.transparent
               : ref.watch(themeProvider).themeColor.bg2Color(),
       appBar: QlAppBar(title: "文件备份"),
@@ -59,9 +62,8 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              OtherPageCard.continuous(
-                margin: EdgeInsets.zero,
-                child: Column(
+              _shellCard(
+                Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -98,9 +100,8 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              OtherPageCard.continuous(
-                margin: EdgeInsets.zero,
-                child: Column(
+              _shellCard(
+                Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -181,9 +182,8 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                 padding: const EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              OtherPageCard.continuous(
-                margin: EdgeInsets.zero,
-                child: Column(
+              _shellCard(
+                Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -272,9 +272,8 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              OtherPageCard.continuous(
-                margin: EdgeInsets.zero,
-                child: Column(
+              _shellCard(
+                Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -356,9 +355,8 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              OtherPageCard.continuous(
-                margin: EdgeInsets.zero,
-                child: SettingsTapRow(
+              _shellCard(
+                SettingsTapRow(
                   title: "备份文件删除频率",
                   onTap: () {
                     _delDuration();
@@ -386,6 +384,12 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
     );
     return isCyber ? CyberBackground(child: scaffold) : scaffold;
   }
+
+  /// 卡片外壳按包分开：壁纸包用壁纸版的 SettingsCard（毛玻璃），
+  /// 主题包用主题版原来的 OtherPageCard.continuous。
+  Widget _shellCard(Widget child) => kWallpaperEdition
+      ? SettingsCard(margin: EdgeInsets.zero, child: child)
+      : OtherPageCard.continuous(margin: EdgeInsets.zero, child: child);
 
   void _delDuration() async {
     final initial = SpUtil.getInt(
@@ -438,7 +442,10 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
         ).sourcePath;
     if (!mounted) return;
     Navigator.of(context).push(
-      ContainerPageRoute(builder: (context) => FileDirectoryPage(path: path)),
+      appPageRoute(
+        builder: (context) => FileDirectoryPage(path: path),
+        blurred: true,
+      ),
     );
   }
 }
