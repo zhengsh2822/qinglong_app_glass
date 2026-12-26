@@ -8,7 +8,7 @@ import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/upload_script_widget.dart';
@@ -112,7 +112,7 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
                   const SizedBox(height: 15),
                   const TitleWidget("名称", required: true),
                   const SizedBox(height: 10),
-                  kWallpaperEdition
+                  wallpaperMode
                       ? GlassTextField(
                           focusNode: focusNode,
                           controller: _nameController,
@@ -145,7 +145,7 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
                   const SizedBox(height: 15),
                   const TitleWidget("命令", required: true),
                   const SizedBox(height: 10),
-                  kWallpaperEdition
+                  wallpaperMode
                       ? GlassTextField(
                           controller: _commandController,
                           hintText: "请输入命令",
@@ -174,7 +174,7 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
                   const SizedBox(height: 15),
                   const TitleWidget("定时规则", required: true),
                   const SizedBox(height: 10),
-                  kWallpaperEdition
+                  wallpaperMode
                       ? GlassTextField(
                           controller: _cronController,
                           hintText: "可选，多个命令用换行分隔",
@@ -220,7 +220,7 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
-                            child: kWallpaperEdition
+                            child: wallpaperMode
                                 ? GlassTextField(
                                     controller: _extraCronControllers[i],
                                     hintText: "秒(可选) 分 时 天 月 周",
@@ -307,7 +307,7 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
                     const SizedBox(height: 15),
                     const TitleWidget("排队时限（秒）"),
                     const SizedBox(height: 10),
-                    kWallpaperEdition
+                    wallpaperMode
                         ? GlassTextField(
                             controller: _maxQueueWaitController,
                             hintText: "0 或留空表示不限，最大 86400",
@@ -336,7 +336,7 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
                     const SizedBox(height: 15),
                     const TitleWidget("重启补跑回看（秒）"),
                     const SizedBox(height: 10),
-                    kWallpaperEdition
+                    wallpaperMode
                         ? GlassTextField(
                             controller: _catchupSecondsController,
                             hintText: "0 或留空表示关闭，最大 86400",

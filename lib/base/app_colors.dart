@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 
@@ -54,15 +54,14 @@ class CyberColors {
   /// 边框微光
   static const Color borderGlow = Color(0x3300F0FF);
 
-  /// 卡片描边（壁纸包的毛玻璃卡片用）：50% 透明度青色，提升边缘清晰度，防止卡片在壁纸上糊成一团。
-  /// 主题包里没人读它，放着不影响。
+  /// 卡片描边（壁纸模式的毛玻璃卡片用）：50% 透明度青色，提升边缘清晰度，防止卡片在壁纸上糊成一团。
   static const Color cardStroke = Color(0x8000F0FF);
 
   /// 标题白色。
-  /// 【合并实验】壁纸包跟随壁纸版：读壁纸版的自定义字色键，未设置时用白色；主题包保持主题版的常量。
-  /// 两个包都是 getter，所以引用它的地方不能再写 const。
+  /// 壁纸模式跟随壁纸版：读壁纸版的自定义字色键，未设置时用白色；其它外观是主题版的常量。
+  /// 它是随外观变化的 getter，所以引用它的地方不能写 const。
   static Color get titleWhite {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       final custom = SpUtil.getInt(spPrimaryTextColor, defValue: -1);
       if (custom >= 0) return Color(custom);
       return const Color(0xFFFFFFFF);
@@ -71,9 +70,9 @@ class CyberColors {
   }
 
   /// 描述文字。
-  /// 【合并实验】壁纸包读壁纸版的次字体颜色键，未设置时用 9A9A9A；主题包保持主题版的常量。
+  /// 壁纸模式读壁纸版的次字体颜色键，未设置时用 9A9A9A；其它外观是主题版的常量。
   static Color get descColor {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       final custom = SpUtil.getInt(spSecondaryTextColor, defValue: -1);
       if (custom >= 0) return Color(custom);
       return const Color(0xFF9A9A9A);
@@ -96,8 +95,8 @@ class AppleColors {
   // ===== 圆角 =====
   static const double radiusSmall = 8.0;
 
-  /// 输入框圆角：主题包是 G2 连续曲率圆角矩形（14），壁纸包是壁纸版的胶囊形（24）。
-  static double get radiusInput => kWallpaperEdition ? 24.0 : 14.0;
+  /// 输入框圆角：主题版是 G2 连续曲率圆角矩形（14），壁纸模式是壁纸版的胶囊形（24）。
+  static double get radiusInput => wallpaperMode ? 24.0 : 14.0;
   static const double radiusButton = 12.0;
   static const double radiusCard = 18.0;
 

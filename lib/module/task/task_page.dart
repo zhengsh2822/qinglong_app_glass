@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:qinglong_app/base/base_state_widget.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
@@ -254,10 +254,10 @@ class TaskPageState extends ConsumerState<TaskPage>
     super.build(context);
     final _ = ref.watch(themeProvider);
     // 主题包：通知条字重跟随全局字重（主题版写法）
-    if (!kWallpaperEdition) {
+    if (!wallpaperMode) {
       _globalFw = FontWeight(ref.watch(textWeightProvider));
     }
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     if (widget.onlyShowPullRepo) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -555,7 +555,7 @@ class TaskPageState extends ConsumerState<TaskPage>
                             child: SlidableAutoCloseBehavior(
                               // 主题包保留主题版的重建 key（主题版写法）；壁纸包不传 key，
                               // Slidable 关闭只走 SlidableCloseNotifier（壁纸版写法）
-                              key: kWallpaperEdition
+                              key: wallpaperMode
                                   ? null
                                   : ValueKey('task_tab_slidable_$_slidableResetKey'),
                               // 弹簧景深轨道（S1 纯盖上）：页面跟随顶部滑块弹簧；
@@ -903,7 +903,7 @@ class TaskPageState extends ConsumerState<TaskPage>
           margin: const EdgeInsets.symmetric(horizontal: 10),
           // 通知条外壳：壁纸包用壁纸版的 ShapeDecoration（连续曲率圆角、无阴影）；
           // 主题包保留主题版的圆角 + BoxShadow 浮层质感
-          decoration: kWallpaperEdition
+          decoration: wallpaperMode
               ? ShapeDecoration(
                   color: ref.watch(themeProvider).themeColor.blackAndWhite(),
                   shape: appCornerBorder(radius: 18),
@@ -944,7 +944,7 @@ class TaskPageState extends ConsumerState<TaskPage>
                       style: TextStyle(
                         color: ref.watch(themeProvider).themeColor.titleColor(),
                         // 主题包跟随全局字重（主题版写法）；壁纸包写死 bold（壁纸版写法）
-                        fontWeight: kWallpaperEdition
+                        fontWeight: wallpaperMode
                             ? FontWeight.bold
                             : _globalFw,
                         fontSize: 14,
@@ -1063,13 +1063,13 @@ class TaskItemCell extends StatelessWidget {
     required this.checked,
   });
 
-  bool get isCyber => ref.read(themeProvider).themeMode == modeCyber;
+  bool get isCyber => ref.read(themeProvider).usesCyberPalette;
 
   @override
   Widget build(BuildContext context) {
     // 主题包：主题版原来的卡片写法（赛博 / 非赛博两条分支都保留）；
     // 壁纸包：壁纸版收敛后的 SwipeGlassCard
-    if (!kWallpaperEdition) {
+    if (!wallpaperMode) {
       return _buildThemeCard(context);
     }
     return SwipeGlassCard(
@@ -1468,20 +1468,20 @@ class TaskItemCell extends StatelessWidget {
     final ThemeViewModel themeModel = ref.watch(themeProvider);
     // 字色来源按包分流：壁纸包用壁纸版写法（跟随主题色令牌）；
     // 主题包保留主题版的非赛博自定义「主/次字体颜色」（未设置时回退默认色）
-    final Color primaryText = kWallpaperEdition
+    final Color primaryText = wallpaperMode
         ? themeModel.themeColor.titleColor()
         : ref.watch(themeProvider).customPrimaryTextColor;
-    final Color secondaryText = kWallpaperEdition
+    final Color secondaryText = wallpaperMode
         ? themeModel.themeColor.descColor()
         : ref.watch(themeProvider).customSecondaryTextColor;
     // 深色侧禁用灰：壁纸包用壁纸版的无紫调纯灰；主题包沿用主题版的 idleGray / 0xFF5A5A5A
-    final Color disabledName = kWallpaperEdition
+    final Color disabledName = wallpaperMode
         ? const Color(0xFF6E6E74)
         : const Color(0xFF5A5A5A);
-    final Color disabledGray = kWallpaperEdition
+    final Color disabledGray = wallpaperMode
         ? const Color(0xFF55555B)
         : CyberColors.idleGray;
-    final Color disabledCommand = kWallpaperEdition
+    final Color disabledCommand = wallpaperMode
         ? const Color(0xFF55555C)
         : CyberColors.idleGray;
 
@@ -1646,7 +1646,7 @@ class TaskItemCell extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 12,
                                       // 主题包保留主题版的等宽字体；壁纸包不指定（壁纸版写法）
-                                      fontFamily: kWallpaperEdition
+                                      fontFamily: wallpaperMode
                                           ? null
                                           : CyberColors.monoFont,
                                       color: cronColor,
@@ -1729,7 +1729,7 @@ class TaskItemCell extends StatelessWidget {
     }
     // 待机灰：壁纸包用壁纸版的无紫调纯灰；主题包沿用主题版的 idleGray
     return isCyber
-        ? (kWallpaperEdition ? const Color(0xFF57575D) : CyberColors.idleGray)
+        ? (wallpaperMode ? const Color(0xFF57575D) : CyberColors.idleGray)
         : const Color(0xFFB0B0B8);
   }
 
@@ -1758,7 +1758,7 @@ class TaskItemCell extends StatelessWidget {
     final Color c =
         inactive
             ? (dark
-                ? (kWallpaperEdition
+                ? (wallpaperMode
                     ? const Color(0xFF55555B)
                     : CyberColors.idleGray)
                 : const Color(0xFFB0B0B8))

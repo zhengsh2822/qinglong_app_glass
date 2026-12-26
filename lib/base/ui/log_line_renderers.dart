@@ -242,7 +242,7 @@ class _ImagePathCardState extends ConsumerState<_ImagePathCard> {
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
-    final isCyber = theme.themeMode == modeCyber;
+    final isCyber = theme.usesCyberPalette;
     final accent = theme.primaryColor;
     final borderColor = accent.withValues(alpha: isCyber ? 0.55 : 0.35);
     final textColor =
@@ -435,7 +435,7 @@ class _PathActionSheetState extends ConsumerState<_PathActionSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
-    final bool isCyber = theme.themeMode == modeCyber;
+    final bool isCyber = theme.usesCyberPalette;
     final Color descColor = theme.themeColor.descColor();
     final Color dividerColor =
         isCyber ? const Color(0x22FFFFFF) : const Color(0xFFE5E5EA);

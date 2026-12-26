@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/base_state_widget.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -248,7 +248,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
   }
 
   void _onSlidableClose() {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       // 壁纸包（壁纸版写法）：Slidable 关闭只走 SlidableCloseNotifier 信号，不重建子树
       setState(() {});
       return;
@@ -270,7 +270,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     controller ??= ScrollController();
     Widget scaffold = GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -279,7 +279,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
       },
       child: Scaffold(
         // 壁纸包：透明；主题包：赛博模式下透明，让 CyberBackground 的渐变背景透出
-        backgroundColor: kWallpaperEdition
+        backgroundColor: wallpaperMode
             ? Colors.transparent
             : (isCyber ? Colors.transparent : null),
         floatingActionButton: Visibility(
@@ -519,7 +519,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
                   body: SlidableAutoCloseBehavior(
                     // 主题包（主题版写法）：换 key 重建子树，兜底关闭非赛博侧滑；
                     // 壁纸包（壁纸版写法）不设 key，不重建子树
-                    key: kWallpaperEdition
+                    key: wallpaperMode
                         ? null
                         : ValueKey('dep_slidable_$_slidableResetKey'),
                     // 弹簧景深轨道（S1 纯盖上）：页面跟随顶部滑块弹簧；
@@ -570,7 +570,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
                 );
 
             // 主题包（主题版写法）：没有这层进场
-            if (kWallpaperEdition) {
+            if (wallpaperMode) {
               return ContentEntrance(offsetY: 0, child: listContent);
             }
             return listContent;
@@ -971,7 +971,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // watch 视图模型本体（不能 watch .notifier——那不订阅 notifyListeners），
     // 编辑模式批量删除的「删除中」徽章依赖这条订阅
     final bool remoteDeleting = ref
@@ -984,7 +984,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
         .contains(bean.mustId);
     // 主题包：本地标记 + 视图模型的删除中；壁纸包：只看视图模型
     final bool deleting =
-        kWallpaperEdition ? remoteDeleting : (_localDeleting || remoteDeleting);
+        wallpaperMode ? remoteDeleting : (_localDeleting || remoteDeleting);
     // 卡片内容行：真实卡片与共享转场源共用（两处布局必须一致）
     final Widget depRow = Row(
       children: [
@@ -1180,7 +1180,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
       ),
     ];
 
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       // 统一用 GlassListItemCard 实现毛玻璃效果，替代手写的 BackdropFilter+Container
       // 解决：1.非赛博模式 BackdropFilter 在白色 Container 内部导致模糊层级错误
       //      2.列表项重复 BackdropFilter 导致滚动卡顿（GlassListItemCard 自带 RepaintBoundary）
@@ -1389,7 +1389,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
       // 主题包：本地立即置「删除中」（不依赖通知链路，确认后下一帧必显示）；
       // 完成后由 viewmodel 内部静默刷新列表（卡片消失），不再跳转依赖日志页。
       // 壁纸包不置本地标记，靠 viewmodel.del() 的 600ms 最短展示保底。
-      if (!kWallpaperEdition && mounted) {
+      if (!wallpaperMode && mounted) {
         setState(() {
           _localDeleting = true;
         });
@@ -1408,7 +1408,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
             keys: [bean.mustId],
           );
       // 主题包：删除失败时恢复卡片原状态（成功时列表已刷新，卡片消失）
-      if (!kWallpaperEdition && !ok && mounted) {
+      if (!wallpaperMode && !ok && mounted) {
         setState(() {
           _localDeleting = false;
         });

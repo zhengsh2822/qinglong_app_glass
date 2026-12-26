@@ -9,7 +9,7 @@ import 'package:qinglong_app/agent/agent_session_store.dart';
 import 'package:qinglong_app/agent/agent_tools.dart';
 import 'package:qinglong_app/agent/mcp_client_formats.dart';
 import 'package:qinglong_app/base/commit_button.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/ui/agent_toast.dart';
@@ -781,12 +781,12 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
   /// 页面背景层按包分开：壁纸版在 body 里多垫一层 [GlassPageBackground]，
   /// 主题版没有这一层。
   Widget _pageBackground({required Widget child}) =>
-      kWallpaperEdition ? GlassPageBackground(child: child) : child;
+      wallpaperMode ? GlassPageBackground(child: child) : child;
 
   /// 卡片外壳按包分开：壁纸包用 [GlassCard]，主题包用主题版原来的
   /// [OtherPageCard.continuous]（主题包的四种外观都走它）。
   Widget _shellCard({EdgeInsets? padding, required Widget child}) =>
-      kWallpaperEdition
+      wallpaperMode
           ? GlassCard(padding: padding, child: child)
           : OtherPageCard.continuous(
               margin: EdgeInsets.zero,

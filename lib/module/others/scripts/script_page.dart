@@ -25,7 +25,7 @@ import '../../../base/ui/tree/tree_view.dart';
 import '../../../base/ui/tree/tree_view_controller.dart';
 import '../../../main.dart';
 import '../../home/system_bean.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 import 'package:qinglong_app/base/ui/content_entrance.dart';
@@ -94,7 +94,7 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 页面主体：壁纸包垫 GlassPageBackground（壁纸版写法）；主题包不垫（主题版写法）
     final Widget body =
         list.isEmpty
@@ -186,7 +186,7 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
         // 壁纸包：透明底，透出全局壁纸（壁纸版写法）
         // 主题包：赛博模式透明让 CyberBackground 的渐变透出；其余外观用主题默认背景
         backgroundColor:
-            kWallpaperEdition
+            wallpaperMode
                 ? Colors.transparent
                 : isCyber
                 ? Colors.transparent
@@ -252,7 +252,7 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
             ),
           ],
         ),
-        body: kWallpaperEdition ? GlassPageBackground(child: body) : body,
+        body: wallpaperMode ? GlassPageBackground(child: body) : body,
       ),
     );
     return isCyber ? CyberBackground(child: scaffold) : scaffold;

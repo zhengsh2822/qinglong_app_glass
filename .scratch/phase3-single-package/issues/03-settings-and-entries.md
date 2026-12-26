@@ -1,6 +1,6 @@
 # 03 设置与入口
 
-Status: open
+Status: done（检查点 1 已装机核对）
 
 依据：`../spec.md`。
 

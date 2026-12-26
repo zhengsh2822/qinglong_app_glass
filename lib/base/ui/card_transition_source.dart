@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
@@ -106,11 +106,11 @@ class _CardTransitionSourceState extends State<CardTransitionSource> {
             // 壁纸包：源卡片实际模糊值（跟随用户的卡片模糊设置）和卡片描边，
             // 都是壁纸版原样。主题包不读壁纸版的存储键，描边交回主题版路由
             // 按主题自己取（传 null），模糊用主题版路由里的常量。
-            sourceBlurSigma: kWallpaperEdition
+            sourceBlurSigma: wallpaperMode
                 ? SpUtil.getDouble(spCardBlurSigma, defValue: 4)
                 : 0,
             sourceHighlightOpacity: 0.06,
-            sourceBorderColor: kWallpaperEdition
+            sourceBorderColor: wallpaperMode
                 ? CyberColors.cardStroke
                 : null,
           ),

@@ -4,7 +4,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/http/http.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/module/appkey/appkey_viewmodel.dart';
 import 'package:qinglong_app/utils/extension.dart';
@@ -117,7 +117,7 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
-    final bool isCyber = theme.themeMode == modeCyber;
+    final bool isCyber = theme.usesCyberPalette;
     final Color accentColor = theme.primaryColor;
     final Color titleColor =
         isCyber ? CyberColors.titleWhite : AppleColors.textPrimary;
@@ -132,8 +132,8 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
         children: [
           Padding(
             // 左右留白：壁纸包 16（壁纸版写法）；主题包 15（主题版写法）
-            padding: const EdgeInsets.symmetric(
-              horizontal: kWallpaperEdition ? 16 : 15,
+            padding: EdgeInsets.symmetric(
+              horizontal: wallpaperMode ? 16 : 15,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -150,7 +150,7 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
                   height: 10,
                 ),
                 // 壁纸包：GlassTextField（内置可复制菜单）；主题包：主题版的裸 TextField
-                kWallpaperEdition
+                wallpaperMode
                     ? GlassTextField(
                         controller: _nameController,
                         hintText: "请输入名称",
@@ -171,8 +171,8 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
           ),
           Padding(
             // 左右留白：壁纸包 16（壁纸版写法）；主题包 15（主题版写法）
-            padding: const EdgeInsets.symmetric(
-              horizontal: kWallpaperEdition ? 16 : 15,
+            padding: EdgeInsets.symmetric(
+              horizontal: wallpaperMode ? 16 : 15,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -225,7 +225,7 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
                     Expanded(
                       // 壁纸包：GlassTextField（内置可复制菜单），壁纸版写法；
                       // 主题包：主题版的裸 TextField
-                      child: kWallpaperEdition
+                      child: wallpaperMode
                           ? GlassTextField(
                               controller: _customScopeController,
                               hintText: "青龙新增的 scope key，如 subscriptions",
@@ -346,7 +346,7 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
       // 与主题版一致：无卡片平铺，字段宽度 = 屏宽-32（左右留白16），
       // 与内容/标签数量无关，天然固定宽度（杜绝自适应宽窄不一）
       body: KeyboardAvoidingView(
-        child: kWallpaperEdition
+        child: wallpaperMode
             ? GlassPageBackground(child: content)
             : content,
       ),

@@ -67,7 +67,9 @@ class GlassCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeProvider).themeMode;
-    final isDark = themeMode == modeDark || themeMode == modeCyber;
+    // 壁纸模式恒为深色配色（ADR-0002），和赛博一样按深色取值
+    final isDark =
+        themeMode == modeDark || ref.watch(themeProvider).usesCyberPalette;
 
     // 全透明，仅保留 BackdropFilter 高斯模糊
     final effectiveColor = color ?? Colors.transparent;
@@ -163,7 +165,9 @@ class GlassListItemCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeProvider).themeMode;
-    final isDark = themeMode == modeDark || themeMode == modeCyber;
+    // 壁纸模式恒为深色配色（ADR-0002），和赛博一样按深色取值
+    final isDark =
+        themeMode == modeDark || ref.watch(themeProvider).usesCyberPalette;
 
     // 全透明，仅保留 BackdropFilter 高斯模糊
     final effectiveColor = Colors.transparent;
@@ -277,7 +281,9 @@ class GlassAppBarContainer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeProvider).themeMode;
-    final isDark = themeMode == modeDark || themeMode == modeCyber;
+    // 壁纸模式恒为深色配色（ADR-0002），和赛博一样按深色取值
+    final isDark =
+        themeMode == modeDark || ref.watch(themeProvider).usesCyberPalette;
 
     // 全透明，仅保留 BackdropFilter 高斯模糊
     final effectiveColor = Colors.transparent;

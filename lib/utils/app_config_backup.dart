@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:qinglong_app/agent/agent_config.dart';
-import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/userinfo_viewmodel.dart';
@@ -32,10 +31,9 @@ class AppConfigBackup {
   }
 
   /// 全局设置白名单：只收界面/行为偏好，不收临时状态、AI 会话、京东 Cookie 等。
-  /// 两个包的清单不同：主题包是主题版原清单（分外观的自定义字色四键），
-  /// 壁纸包是壁纸版原清单（字色换成壁纸版自己的两个键，另加壁纸 / 模糊专属键
-  /// 和本地壁纸配置）。按 [kWallpaperEdition] 选。
-  static const List<String> _themeGlobalKeys = [
+  /// 单包里一份清单，取两版的并集：分外观的自定义字色键（主题版的赛博 / 非赛博两对 + 壁纸版的
+  /// 两把）、壁纸 / 模糊专属键、本地壁纸配置都在里面（ADR-0007：备份文件不用映射）。
+  static const List<String> _globalKeys = [
     spThemeStyle,
     spThemeFollowSystem,
     spTextScaleFactor,
@@ -44,33 +42,6 @@ class AppConfigBackup {
     spCyberSecondaryTextColor,
     spThemePrimaryTextColor,
     spThemeSecondaryTextColor,
-    spShowLine,
-    spShowWrap,
-    spUseWebCodeEditor,
-    spAutoShowLog,
-    spLogAutoJump2Bottom,
-    spAndroidKeyboardError,
-    spSingleInstance,
-    spClassicPageTransition,
-    spBlurEffect,
-    spOpenAuth,
-    spVIP,
-    spVIPLOGO,
-    spLocalBackUpFileExperiedTime,
-    spWebDavUrl,
-    spWebDavUser,
-    spWebDavPassword,
-    spWebDavDir,
-    spWebDavEncryptPass,
-    spWebDavAuto,
-    spWebDavAllowSelfSigned,
-  ];
-
-  static const List<String> _wallpaperGlobalKeys = [
-    spThemeStyle,
-    spThemeFollowSystem,
-    spTextScaleFactor,
-    spTextFontWeight,
     spPrimaryTextColor,
     spSecondaryTextColor,
     spShowLine,
@@ -99,9 +70,6 @@ class AppConfigBackup {
     wallpaperPrefKey,
     spWebDavAllowSelfSigned,
   ];
-
-  static const List<String> _globalKeys =
-      kWallpaperEdition ? _wallpaperGlobalKeys : _themeGlobalKeys;
 
   /// AI 助手配置（AgentConfigStore 的存储键）。
   /// 必须包含 `agent_device_secret_v1`：API Key / 远程 Token 由它加密，
@@ -203,29 +171,27 @@ class AppConfigBackup {
     }
 
     // 本地壁纸是文件（docs/wallpapers/xxx），只存配置会导致重装后图片丢失。
-    // 只在壁纸包把文件内嵌进备份；主题包没有壁纸功能，备份内容与主题版一致。
+    // 备份里内嵌这个文件；没设置本地壁纸时 wallpaper 为 null（主题版用户导出的备份也一样）。
     String? wallpaperPath;
     String? wallpaperData;
-    if (kWallpaperEdition) {
-      try {
-        final raw = SpUtil.getString(wallpaperPrefKey);
-        if (raw.isNotEmpty) {
-          final cfg = jsonDecode(raw);
-          if (cfg is Map && cfg["type"] == "local") {
-            final rel = cfg["localPath"]?.toString() ?? "";
-            if (rel.isNotEmpty) {
-              final docs = await getApplicationDocumentsDirectory();
-              final file = File("${docs.path}/$rel");
-              if (await file.exists()) {
-                wallpaperPath = rel;
-                wallpaperData = base64Encode(await file.readAsBytes());
-              }
+    try {
+      final raw = SpUtil.getString(wallpaperPrefKey);
+      if (raw.isNotEmpty) {
+        final cfg = jsonDecode(raw);
+        if (cfg is Map && cfg["type"] == "local") {
+          final rel = cfg["localPath"]?.toString() ?? "";
+          if (rel.isNotEmpty) {
+            final docs = await getApplicationDocumentsDirectory();
+            final file = File("${docs.path}/$rel");
+            if (await file.exists()) {
+              wallpaperPath = rel;
+              wallpaperData = base64Encode(await file.readAsBytes());
             }
           }
         }
-      } catch (_) {
-        // 壁纸读取失败不影响其余配置备份
       }
+    } catch (_) {
+      // 壁纸读取失败不影响其余配置备份
     }
 
     List<dynamic> history = [];
@@ -245,11 +211,10 @@ class AppConfigBackup {
       "createdAt": DateTime.now().toIso8601String(),
       "accounts": {"history": history, "tokens": tokens},
       "settings": settings,
-      // 本地壁纸文件（base64）只有壁纸包写进备份
-      if (kWallpaperEdition)
-        "wallpaper": wallpaperPath == null
-            ? null
-            : {"path": wallpaperPath, "data": wallpaperData},
+      // 本地壁纸文件（base64）；没设置本地壁纸时为 null
+      "wallpaper": wallpaperPath == null
+          ? null
+          : {"path": wallpaperPath, "data": wallpaperData},
     };
   }
 
@@ -296,23 +261,21 @@ class AppConfigBackup {
       }
     }
 
-    // 壁纸文件内嵌只在壁纸包：把备份里的 base64 写回 documents，重装 / 换机后本地壁纸不丢
-    if (kWallpaperEdition) {
-      final wallpaper = decoded["wallpaper"];
-      if (wallpaper is Map &&
-          wallpaper["data"] != null &&
-          isSafeWallpaperRelPath(wallpaper["path"]?.toString() ?? '')) {
-        try {
-          final docs = await getApplicationDocumentsDirectory();
-          final target = File("${docs.path}/${wallpaper["path"]}");
-          await target.parent.create(recursive: true);
-          await target.writeAsBytes(
-            base64Decode(wallpaper["data"].toString()),
-            flush: true,
-          );
-        } catch (_) {
-          // 壁纸写回失败不影响其余配置恢复
-        }
+    // 备份里有内嵌的壁纸文件时，把 base64 写回 documents，重装 / 换机后本地壁纸不丢
+    final wallpaper = decoded["wallpaper"];
+    if (wallpaper is Map &&
+        wallpaper["data"] != null &&
+        isSafeWallpaperRelPath(wallpaper["path"]?.toString() ?? '')) {
+      try {
+        final docs = await getApplicationDocumentsDirectory();
+        final target = File("${docs.path}/${wallpaper["path"]}");
+        await target.parent.create(recursive: true);
+        await target.writeAsBytes(
+          base64Decode(wallpaper["data"].toString()),
+          flush: true,
+        );
+      } catch (_) {
+        // 壁纸写回失败不影响其余配置恢复
       }
     }
 

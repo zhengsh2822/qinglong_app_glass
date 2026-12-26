@@ -6,7 +6,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
@@ -226,7 +226,7 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Color primaryText = ref.watch(themeProvider).customPrimaryTextColor;
     final Color secondaryText =
         ref.watch(themeProvider).customSecondaryTextColor;
@@ -323,7 +323,7 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
               ],
             ),
           );
-          if (kWallpaperEdition) {
+          if (wallpaperMode) {
             return GlassListItemCard(
               margin: EdgeInsets.zero,
               padding: EdgeInsets.zero,

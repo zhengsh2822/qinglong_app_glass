@@ -12,7 +12,7 @@ class RunningWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, ref) {
-    final isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final isCyber = ref.read(themeProvider).usesCyberPalette;
     // 提示色统一走 primaryColor（赛博模式下返回 cyan），参与主题切换颜色过渡
     final color = ref.watch(themeProvider).primaryColor;
     // RepaintBoundary 隔离 LoadingWidget 的无限循环动画，

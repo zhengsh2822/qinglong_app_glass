@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
@@ -72,11 +72,11 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
       backgroundColor:
-          kWallpaperEdition
+          wallpaperMode
               ? Colors.transparent
               : (isCyber ? Colors.transparent : null),
       resizeToAvoidBottomInset: false,
@@ -202,7 +202,7 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
                                             )
                                           else
                                             // 壁纸包：壁纸版的 GlassTextField；主题包：主题版原来的 TextField（赛博用 CyberInputDecoration）
-                                            if (kWallpaperEdition)
+                                            if (wallpaperMode)
                                               GlassTextField(
                                                 controller: e.controller,
                                                 hintText: "请输入${e.key}",
@@ -824,13 +824,13 @@ String getNameByKey(String key) {
 
 /// 页面背景外壳按包分流：壁纸包用壁纸版的 GlassPageBackground，主题包原样。
 Widget _pageBackground(Widget child) =>
-    kWallpaperEdition ? GlassPageBackground(child: child) : child;
+    wallpaperMode ? GlassPageBackground(child: child) : child;
 
 /// 通知方式选择卡的外壳按包分流：
 /// 壁纸包 = 毛玻璃（模糊值读「卡片模糊值」设置 spCardBlurSigma）+ 描边容器（壁纸版写法）；
 /// 主题包 = 主题版的 OtherPageCard（无边距、无内边距）。
 Widget _selectorShell(Widget child) =>
-    kWallpaperEdition
+    wallpaperMode
         ? OptimizedFrostedGlass(
           sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
           borderRadius: BorderRadius.circular(18),

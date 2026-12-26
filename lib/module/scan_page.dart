@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/api.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -47,9 +47,9 @@ class ScanPageState extends ConsumerState<ScanPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
-      backgroundColor: kWallpaperEdition
+      backgroundColor: wallpaperMode
           ? Colors.transparent
           : (isCyber ? Colors.transparent : null),
       appBar: QlAppBar(
@@ -72,7 +72,7 @@ class ScanPageState extends ConsumerState<ScanPage> {
           }
         },
       ),
-      body: kWallpaperEdition
+      body: wallpaperMode
           ? GlassPageBackground(child: scanWidget())
           : scanWidget(),
     );

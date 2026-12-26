@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/glass_text_field.dart';
@@ -41,14 +41,14 @@ class _UpdateMaxAccountPageState extends ConsumerState<UpdateMaxAccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget page = GestureDetector(
       onTap: () {
         FocusManager.instance.primaryFocus?.unfocus();
       },
       child: Scaffold(
         // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
-        backgroundColor: kWallpaperEdition
+        backgroundColor: wallpaperMode
             ? Colors.transparent
             : (isCyber ? Colors.transparent : null),
         resizeToAvoidBottomInset: false,
@@ -71,7 +71,7 @@ class _UpdateMaxAccountPageState extends ConsumerState<UpdateMaxAccountPage> {
               TitleWidget("设置最大个数:当前($count个)"),
               const SizedBox(height: 15),
               // 输入框：壁纸包 GlassTextField；主题版 TextField（带可复制菜单）
-              if (kWallpaperEdition)
+              if (wallpaperMode)
                 GlassTextField(
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp("[0-9]")),

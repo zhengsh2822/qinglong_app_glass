@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
@@ -98,7 +98,7 @@ class _AddDependencyPageState extends ConsumerState<AddDependencyPage> {
             const SizedBox(height: 10),
             const Text("名称", style: TextStyle(fontSize: 16)),
             const SizedBox(height: 10),
-            kWallpaperEdition
+            wallpaperMode
                 ? GlassTextField(
                     controller: _nameController,
                     maxLines: 10,
@@ -136,7 +136,7 @@ class _AddDependencyPageState extends ConsumerState<AddDependencyPage> {
         ],
       ),
       body: KeyboardAvoidingView(
-        child: kWallpaperEdition
+        child: wallpaperMode
             ? GlassPageBackground(child: content)
             : content,
       ),

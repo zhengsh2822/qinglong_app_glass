@@ -47,7 +47,7 @@ class ScriptImagePreviewPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       backgroundColor:
           isCyber

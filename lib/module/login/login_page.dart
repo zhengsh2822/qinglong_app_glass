@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animator/flutter_animator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -149,7 +149,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   bool _isCyber() {
     final mode = ref.read(themeProvider).themeMode;
-    return mode == modeCyber || mode == modeDark;
+    // 旧深色值、赛博、壁纸模式都是深色配色
+    return mode == modeDark || mode == modeCyber || mode == modeWallpaper;
   }
 
   @override
@@ -157,7 +158,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final bool isCyber = _isCyber();
     Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: kWallpaperEdition
+      backgroundColor: wallpaperMode
           ? Colors.transparent
           : (isCyber ? Colors.transparent : null),
       body: KeyboardAvoidingView(
@@ -192,7 +193,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                         // 表单卡片：壁纸包用 GlassCard（模糊由 SP spCardBlurSigma 调节）；
                         // 主题包用高光内发光设计
-                        kWallpaperEdition
+                        wallpaperMode
                             ? GlassCard(
                                 sigma: 10,
                                 padding: const EdgeInsets.symmetric(
@@ -284,7 +285,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final TextStyle titleStyle = TextStyle(
       fontSize: 26,
       fontWeight: FontWeight.bold,
-      color: kWallpaperEdition
+      color: wallpaperMode
           ? (isCyber
                 ? CyberColors.titleWhite
                 : ref.watch(themeProvider).themeColor.title2Color())
@@ -379,7 +380,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.bold,
-          color: kWallpaperEdition
+          color: wallpaperMode
               ? CyberColors.titleWhite
               : ref.read(themeProvider).themeColor.titleColor(),
           fontFamily: 'MiSans',
@@ -469,7 +470,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       inputFormatters: inputFormatters,
       autofocus: false,
       onChanged: (_) => setState(() {}),
-      style: kWallpaperEdition
+      style: wallpaperMode
           ? (isCyber
                 ? TextStyle(
                     fontSize: 14,
@@ -485,7 +486,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               color: ref.watch(themeProvider).themeColor.titleColor(),
             ),
       hintText: hint,
-      hintStyle: kWallpaperEdition
+      hintStyle: wallpaperMode
           ? (isCyber
                 ? TextStyle(
                     fontSize: 14,
@@ -614,7 +615,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           alignment: Alignment.center,
           width: MediaQuery.of(context).size.width * 0.8,
           padding: const EdgeInsets.symmetric(horizontal: 40),
-          decoration: kWallpaperEdition
+          decoration: wallpaperMode
               // 壁纸包：G2 连续曲率，统一走 primaryColor
               ? ShapeDecoration(
                   gradient: LinearGradient(
@@ -722,7 +723,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   /// 未登录状态导入 App 配置备份（账号 + 本地设置）
   Widget _buildImportBackupEntry(bool isCyber) {
-    final Color color = kWallpaperEdition
+    final Color color = wallpaperMode
         ? (isCyber ? CyberColors.descColor : const Color(0xff555555))
         : ref.watch(themeProvider).themeColor.descColor();
     return SafeArea(
@@ -790,7 +791,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 Text(
                   "历史账号",
                   style: TextStyle(
-                    color: kWallpaperEdition
+                    color: wallpaperMode
                         ? (isCyber
                               ? CyberColors.descColor
                               : const Color(0xff555555))
@@ -869,17 +870,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final isDark = ref.read(themeProvider).themeMode == modeDark;
     // 取色：壁纸分支用壁纸版原来的表达式（其中的非赛博分支在壁纸包里是死代码）；
     // 主题分支保持主题版写法，不引入写死的 CyberColors
-    final Color hostColor = kWallpaperEdition
+    final Color hostColor = wallpaperMode
         ? (isCyber
               ? CyberColors.titleWhite
               : ref.read(themeProvider).themeColor.titleColor())
         : ref.read(themeProvider).themeColor.titleColor();
-    final Color descColor = kWallpaperEdition
+    final Color descColor = wallpaperMode
         ? (isCyber
               ? CyberColors.descColor
               : ref.read(themeProvider).themeColor.descColor())
         : ref.read(themeProvider).themeColor.descColor();
-    final Color iconColor = kWallpaperEdition
+    final Color iconColor = wallpaperMode
         ? (isCyber
               ? CyberColors.descColor
               : (isDark ? Colors.white54 : Colors.black45))
@@ -953,7 +954,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       ],
     );
 
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return GlassListItemCard(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1081,7 +1082,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (response == LoginHelper.success) {
       if (widget.targetAccountIndex != null) {
         _finishAddAccount(widget.targetAccountIndex!);
-      } else if (kWallpaperEdition) {
+      } else if (wallpaperMode) {
         final Size screen = MediaQuery.of(context).size;
         Navigator.of(context).pushReplacement(
           ContainerTransformRoute(
@@ -1108,7 +1109,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   void _finishAddAccount(int targetIndex) {
     final String name = targetIndex.toString();
     if (getIt.isRegistered<GlobalKey<NavigatorState>>(instanceName: name)) {
-      if (kWallpaperEdition) {
+      if (wallpaperMode) {
         getIt<GlobalKey<NavigatorState>>(instanceName: name).currentState
             ?.pushReplacement(
               ContainerTransformRoute(

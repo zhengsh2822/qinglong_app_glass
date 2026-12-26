@@ -22,7 +22,7 @@ import 'package:qinglong_app/base/ui/page_tap_origin.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/ql_debug_log.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/services/wallpaper_service.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/wallpaper_background.dart';
@@ -31,6 +31,9 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
 final getIt = GetIt.instance;
 var navigatorState = GlobalKey<NavigatorState>();
+
+/// 根导航器的 key：根部壁纸层随外观增减时，导航器元素靠它保留、不重建
+const Key _rootNavigatorKey = ValueKey<String>('root-navigator');
 bool openAuth = false;
 var logger = Logger();
 
@@ -47,10 +50,15 @@ void main() async {
     // shader 不可用（异常构建/测试环境）：LiquidGlassLens 自动降级 fallback
   }
   await SpUtil.getInstance();
-  // 壁纸服务：加载用户壁纸配置（与壁纸背景组件配合）。只在壁纸包里初始化——
-  // 它多一次 SharedPreferences 读取，放在 runApp 之前会增加冷启动时间
-  if (kWallpaperEdition) {
-    await WallpaperService.instance.init();
+  // 首次启动的外观迁移（ADR-0004 / 0007）：从壁纸版升上来且外观值还是旧值时，
+  // 改写成壁纸模式并写回；其余情况不动
+  migrateAppearanceOnLaunch();
+  // 启动瞬间的外观值：同步到全局外观镜像，并决定壁纸服务要不要在 runApp 之前就绪。
+  // 壁纸服务多一次存储读取，非壁纸外观不在冷启动路径上等它（切到壁纸模式时再初始化）
+  final int startupAppearance = initialThemeMode();
+  appearanceMode.value = startupAppearance;
+  if (startupAppearance == modeWallpaper) {
+    await WallpaperService.instance.ensureInitialized();
   }
   getIt.registerSingleton<MultiAccountUserInfoViewModel>(
     MultiAccountUserInfoViewModel(),
@@ -71,7 +79,7 @@ void main() async {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
   SystemChrome.setSystemUIOverlayStyle(
-    systemUiOverlayStyleFor(initialThemeMode()),
+    systemUiOverlayStyleFor(startupAppearance),
   );
   runApp(ProviderScope(overrides: [themeProvider], child: const QlApp()));
   ErrorWidget.builder = (FlutterErrorDetails flutterErrorDetail) {
@@ -273,6 +281,10 @@ class QlAppState extends ConsumerState<QlApp> with WidgetsBindingObserver {
     final theme = _withGlobalFontWeight(baseTheme, textFontWeight);
     // 主题圆形扩散期间：立即应用新主题，避免与扩散遮罩叠加成双重过渡
     final bool themeRevealActive = ref.watch(themeRevealActiveProvider);
+    // 根部壁纸层只看「是否壁纸模式」：其余外观变化不重建它
+    final bool isWallpaper = ref.watch(
+      themeProvider.select((ThemeViewModel t) => t.isWallpaper),
+    );
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: "青龙客户端",
@@ -322,17 +334,19 @@ class QlAppState extends ConsumerState<QlApp> with WidgetsBindingObserver {
                               ? Duration.zero
                               : const Duration(milliseconds: 600),
                       curve: Curves.easeInOutCubic,
-                      // 壁纸包在 Navigator 之下垫一层壁纸；主题包不垫（各页面自带底色）
-                      child: kWallpaperEdition
-                          ? Stack(
-                              children: [
-                                const Positioned.fill(
-                                  child: WallpaperBackground(),
-                                ),
-                                if (child != null) child,
-                              ],
-                            )
-                          : child ?? Container(),
+                      // 根部壁纸层：只在壁纸模式下垫在导航器下面（壁纸模式下各页面底色透明，透出它）；
+                      // 其它外观不垫，各页面自带底色。导航器带 key，壁纸层增减时导航器元素不重建
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (isWallpaper)
+                            const Positioned.fill(child: WallpaperBackground()),
+                          if (child != null)
+                            KeyedSubtree(key: _rootNavigatorKey, child: child)
+                          else
+                            const SizedBox.shrink(),
+                        ],
+                      ),
                     ),
                   ),
                 ),

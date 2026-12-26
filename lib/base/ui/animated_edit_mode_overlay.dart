@@ -191,7 +191,7 @@ class _AnimatedOverlayHostState extends ConsumerState<_AnimatedOverlayHost>
     final theme = ref.watch(themeProvider);
     // 实时从 themeProvider 读取当前主题的底部导航栏背景色
     final backgroundColor = widget.owner.backgroundColorBuilder(ref);
-    final bool isCyber = theme.themeMode == modeCyber;
+    final bool isCyber = theme.usesCyberPalette;
 
     // 内容只构建一次，传给 AnimatedBuilder 的 child，避免每帧重建 Row/按钮
     final content = Align(

@@ -6,7 +6,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qinglong_app/base/commit_button.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
@@ -77,7 +77,7 @@ class _ScriptDownloadPageState extends ConsumerState<ScriptDownloadPage> {
         ),
         body: KeyboardAvoidingView(
           child:
-              kWallpaperEdition
+              wallpaperMode
                   ? GlassPageBackground(child: bodyContent)
                   : bodyContent,
         ),

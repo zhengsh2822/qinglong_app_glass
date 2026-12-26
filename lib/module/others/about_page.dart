@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/http/system_proxy.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
@@ -27,13 +28,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../main.dart';
 
-/// 【版本专属】本包的发布仓库：两个包各发各的仓库，不能串。
-/// 主题包 = zhengsh2822/qinglong_app_glass；壁纸包 = zhengsh2822/qinglong_app_glass_Wallpaper。
-/// 关于页的「下载地址」和应用内更新检测（GitHub Releases latest）都从这一个常量取。
-const String _releaseRepo =
-    kWallpaperEdition
-        ? 'zhengsh2822/qinglong_app_glass_Wallpaper'
-        : 'zhengsh2822/qinglong_app_glass';
+/// 【版本专属】发布仓库按外观取（见 edition.dart）：关于页的「下载地址」和应用内更新检测
+/// （GitHub Releases latest）都从这一个出口取。
 
 class AboutPage extends ConsumerStatefulWidget {
   const AboutPage({super.key});
@@ -69,7 +65,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 标题字重跟随全局粗细调节
     _globalFw = FontWeight(ref.watch(textWeightProvider));
     SystemBean? systemBean;
@@ -86,7 +82,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
       resizeToAvoidBottomInset: false,
       // 壁纸包恒透明（全局壁纸层透出）；主题包：赛博透明让 CyberBackground 的渐变透出，否则主题底色
       backgroundColor:
-          kWallpaperEdition
+          wallpaperMode
               ? Colors.transparent
               : isCyber
               ? Colors.transparent
@@ -255,7 +251,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
                   child: Text(
                     "基于 ayoulx/qinglong-app 二次开发：\n"
                     // 【版本专属】介绍文案：主题包「三主题」，壁纸包「全局可更换壁纸」
-                    "${kWallpaperEdition ? "· 全局可更换壁纸 + 液态玻璃 / 胶囊 Tab / G2 圆角" : "· 三主题 + 液态玻璃 / 胶囊 Tab / G2 圆角"}\n"
+                    "· 多外观（浅色 / 白色 / 赛博 / 壁纸）+ 液态玻璃 / 胶囊 Tab / G2 圆角\n"
                     "· 多账号与 AI 会话隔离\n"
                     "· 仪表盘对齐 Web 端\n"
                     "· AI 助手（内置 / 远程 + MCP）\n"
@@ -266,7 +262,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
                     "· Flutter 3.50.3 升级\n",
                     style: TextStyle(
                       // 主题版用主题标题色；壁纸版用自定义主字色
-                      color: kWallpaperEdition
+                      color: wallpaperMode
                           ? ref.watch(themeProvider).customPrimaryTextColor
                           : ref.watch(themeProvider).themeColor.titleColor(),
                       fontSize: 13,
@@ -298,8 +294,8 @@ class _AboutPageState extends ConsumerState<AboutPage>
                             try {
                               await launchUrl(
                                 Uri.tryParse(
-                                  // 【版本专属】两个包各发各的仓库
-                                  "https://github.com/$_releaseRepo/releases",
+                                  // 【版本专属】仓库地址按外观取（见 edition.dart）
+                                  "https://github.com/$releaseRepo/releases",
                                 )!,
                               );
                             } catch (e) {
@@ -492,7 +488,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
   /// - 壁纸包：壁纸版的 SettingsCard（内部是 GlassCard，能透出壁纸）；
   /// - 主题包：主题版的 OtherPageCard.continuous（连续曲率胶囊卡片）。
   Widget _editionCard({required Widget child, EdgeInsets? padding}) {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return SettingsCard(padding: padding, child: child);
     }
     return OtherPageCard.continuous(padding: padding, child: child);
@@ -582,9 +578,9 @@ class _AboutPageState extends ConsumerState<AboutPage>
     BuildContext context, {
     bool autoRemind = false,
   }) async {
-    // 【版本专属】两个包各发各的仓库
-    const String releaseUrl =
-        'https://github.com/$_releaseRepo/releases/latest';
+    // 【版本专属】仓库地址按外观取（见 edition.dart）
+    final String releaseUrl =
+        'https://github.com/$releaseRepo/releases/latest';
     // iOS 跳过安装包版本检测：云构建 IPA 未注入 LOCAL_BUILD_NO/LOCAL_BUILD_TIME，
     // 本地无比对基准会恒判有新版；且 IPA 靠手动下载安装，App 内无法得知已装包序号。
     // 冷启动静默跳过；关于页手动刷新改为直接打开 GitHub release 页由用户自行查看。
@@ -603,7 +599,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
       // Dart HttpClient 默认不读系统 HTTP 代理，直连在代理开启时反而失败
       final Dio dio = await SystemProxy.createDio();
       final resp = await dio.get(
-        'https://api.github.com/repos/$_releaseRepo/releases/latest',
+        'https://api.github.com/repos/$releaseRepo/releases/latest',
         options: Options(
           headers: {
             'Accept': 'application/vnd.github+json',

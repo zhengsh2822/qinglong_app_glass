@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/glass_text_field.dart';
@@ -100,7 +100,7 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
                     const TitleWidget("名称", required: true),
                     const SizedBox(height: 10),
                     // 壁纸包：GlassTextField（内置可复制菜单）；主题包：主题版的裸 TextField
-                    kWallpaperEdition
+                    wallpaperMode
                         ? GlassTextField(
                             focusNode:
                                 (envBean.sId == null || envBean.sId!.isEmpty)
@@ -164,7 +164,7 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
                     const SizedBox(height: 15),
                     const TitleWidget("备注"),
                     const SizedBox(height: 10),
-                    kWallpaperEdition
+                    wallpaperMode
                         ? GlassTextField(
                             // 固定单行：超出内容左右滑动查看
                             maxLines: 1,

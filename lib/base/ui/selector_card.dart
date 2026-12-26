@@ -77,7 +77,7 @@ class _SelectorCardState extends ConsumerState<SelectorCard> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
     // 字重跟随全局四档调节（400/500/600/700）
     final FontWeight fw = FontWeight(ref.watch(textWeightProvider));
 

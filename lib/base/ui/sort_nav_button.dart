@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
+import '../appearance_migration.dart' show modeWallpaper;
 import '../theme.dart';
 import 'sort_triangle.dart';
 
@@ -11,7 +12,8 @@ Color sortActiveColor(BuildContext context) =>
 
 /// 排序默认描边灰：按主题模式（浅色=青底白半透明 / 白色=浅灰 / 赛博=深灰）
 Color sortInactiveColor(int themeMode) {
-  if (themeMode == modeCyber || themeMode == modeDark) {
+  // 壁纸模式恒为深色配色（ADR-0002），同赛博
+  if (themeMode == modeCyber || themeMode == modeDark || themeMode == modeWallpaper) {
     return CyberColors.idleGray;
   }
   if (themeMode == modeWhite) return const Color(0xFFC7C7CC);

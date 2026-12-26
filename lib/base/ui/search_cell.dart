@@ -3,7 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 
 import '../app_colors.dart';
 import '../sp_const.dart';
@@ -15,7 +15,7 @@ import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 /// 固定顶部悬浮搜索框
 ///
 /// 胶囊内容（图标在左 + 文字左对齐 + hint"搜索" + 清除按钮）两包一致，
-/// 外壳按 [kWallpaperEdition] 分流：
+/// 外壳按 [wallpaperMode] 分流：
 ///
 /// 壁纸包（壁纸版写法）：
 ///  - 高 44，ClipRRect + BackdropFilter 渐变毛玻璃，模糊度读 spCardBlurSigma（默认 8）
@@ -56,12 +56,12 @@ class _SearchCellState extends ConsumerState<SearchCell> {
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
-    final bool isCyber = theme.themeMode == modeCyber;
+    final bool isCyber = theme.usesCyberPalette;
     final Color textColor =
         isCyber ? CyberColors.titleWhite : AppleColors.textPrimary;
     // 占位色按包分流：壁纸包读壁纸版自定义次字色（壁纸版写法）；
     // 主题包用常量 hintGray（主题版写法）
-    final Color hintColor = kWallpaperEdition
+    final Color hintColor = wallpaperMode
         ? (isCyber ? CyberColors.descColor : AppleColors.textHint)
         : (isCyber ? CyberColors.hintGray : AppleColors.textHint);
     final Color iconColor = isCyber ? CyberColors.cyan : AppleColors.textHint;
@@ -114,7 +114,7 @@ class _SearchCellState extends ConsumerState<SearchCell> {
     );
 
     // ===== 壁纸包：渐变毛玻璃，卡片纯色模式时退化为纯色（壁纸版写法） =====
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       final effectiveSigma = SpUtil.getDouble(spCardBlurSigma, defValue: 8);
       // 卡片纯色模式：模糊关闭时搜索框退化为纯色，无 BackdropFilter
       final bool solidMode = isCardSolidMode();

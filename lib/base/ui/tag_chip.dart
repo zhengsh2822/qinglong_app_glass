@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
@@ -57,7 +57,7 @@ class TagChip extends ConsumerWidget {
     );
 
     // 主题包：实色标签，不包毛玻璃
-    if (!kWallpaperEdition) return chip;
+    if (!wallpaperMode) return chip;
 
     // 壁纸包：毛玻璃包装，sigma<=0 时 OptimizedFrostedGlass 自动退化为纯色
     final double sigma = SpUtil.getDouble(spCardBlurSigma, defValue: 8);

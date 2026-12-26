@@ -69,7 +69,7 @@ class _BlurSettingsPageState extends ConsumerState<BlurSettingsPage> {
   // 当前生效的纯色底色（自定义颜色或随主题自动白/黑）
   Color get _currentSolidColor {
     final isDark = ref.read(themeProvider).themeMode == modeDark ||
-        ref.read(themeProvider).themeMode == modeCyber;
+        ref.read(themeProvider).usesCyberPalette;
     return _cardSolidColor >= 0
         ? Color(_cardSolidColor)
         : (isDark ? Colors.black : Colors.white);

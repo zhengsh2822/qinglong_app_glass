@@ -6,7 +6,7 @@ import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/button.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
@@ -53,7 +53,7 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 表单内容（两个包共用；卡片外壳按版本分流：壁纸包 GlassCard，主题包 OtherPageCard）
     final Widget formColumn = Column(
       mainAxisSize: MainAxisSize.min,
@@ -98,7 +98,7 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
 
     final Widget scaffold = Scaffold(
       // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
-      backgroundColor: kWallpaperEdition
+      backgroundColor: wallpaperMode
           ? Colors.transparent
           : (isCyber ? Colors.transparent : null),
       resizeToAvoidBottomInset: false,
@@ -119,11 +119,11 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         child: ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.only(
-            top: kWallpaperEdition ? 0 : AppleColors.spaceMd,
+            top: wallpaperMode ? 0 : AppleColors.spaceMd,
             bottom: MediaQuery.of(context).viewPadding.bottom + 30,
           ),
           children: [
-            if (kWallpaperEdition)
+            if (wallpaperMode)
               GlassCard(
                 margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
                 child: Padding(
@@ -136,7 +136,7 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: formColumn,
               ),
-            if (!kWallpaperEdition) const SizedBox(height: AppleColors.spaceMd),
+            if (!wallpaperMode) const SizedBox(height: AppleColors.spaceMd),
             _buildTwoFactorCard(),
           ],
         ),
@@ -282,7 +282,7 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (kWallpaperEdition) const SizedBox(height: 15),
+        if (wallpaperMode) const SizedBox(height: 15),
         Row(
           children: [
             const Expanded(child: TitleWidget("两步验证")),
@@ -304,7 +304,7 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         // 按钮常驻（加载中显示“读取中…”置灰），保证卡片高度稳定，
         // 不会出现状态读完后按钮才出现、卡片突然变高的跳变。
         SizedBox(
-          width: kWallpaperEdition ? double.infinity : null,
+          width: wallpaperMode ? double.infinity : null,
           child: ButtonWidget(
             title:
                 _loadingTwoFactor
@@ -315,11 +315,11 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
             onTap: activated == true ? _disableTwoFactor : _enableTwoFactor,
           ),
         ),
-        if (kWallpaperEdition) const SizedBox(height: 15),
+        if (wallpaperMode) const SizedBox(height: 15),
       ],
     );
 
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return GlassCard(
         margin: const EdgeInsets.fromLTRB(15, 0, 15, 15),
         child: Padding(

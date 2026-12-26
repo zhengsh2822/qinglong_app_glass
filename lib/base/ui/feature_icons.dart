@@ -22,7 +22,7 @@ class FeatureIconView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(themeProvider);
-    final bool isCyber = theme.themeMode == modeCyber;
+    final bool isCyber = theme.usesCyberPalette;
     final Color stroke = isCyber ? CyberColors.cyan : theme.primaryColor;
     final _IconColors colors = _IconColors(
       stroke: stroke,

@@ -4,7 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -198,7 +198,7 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
     final String name = row['name']?.toString() ?? '任务 #$task';
     // 路由按包分流：壁纸包走统一出口（二级页带背景模糊）；
     // 主题包保持主题版原来的 MaterialPageRoute（转场不变）
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       Navigator.of(context).push(
         appPageRoute(
           blurred: true,
@@ -230,7 +230,7 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget body = _buildBody(isCyber);
     if (isCyber) {
@@ -241,7 +241,7 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
       // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
       // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
       backgroundColor:
-          kWallpaperEdition
+          wallpaperMode
               ? Colors.transparent
               : isCyber
               ? CyberColors.bg
@@ -506,7 +506,7 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
         _buildInfoLine('判断原因', _explanation(row)),
       ],
     );
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return GlassCard(
         margin: EdgeInsets.zero,
         padding: const EdgeInsets.all(14),

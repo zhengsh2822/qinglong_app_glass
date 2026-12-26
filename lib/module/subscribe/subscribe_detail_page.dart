@@ -14,7 +14,7 @@ import 'package:qinglong_app/module/task/intime_log/intime_subscribe_log_page.da
 import 'package:qinglong_app/utils/utils.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
 
@@ -278,7 +278,7 @@ class _TaskDetailPageState extends ConsumerState<SubscribeDetailPage>
         ],
         title: "订阅详情",
       ),
-      body: kWallpaperEdition
+      body: wallpaperMode
           ? GlassPageBackground(child: bodyContent)
           : bodyContent,
     );

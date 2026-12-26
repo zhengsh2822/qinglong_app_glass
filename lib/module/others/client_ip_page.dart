@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -194,7 +194,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget body;
     if (_loading) {
@@ -211,8 +211,8 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.only(
             // 壁纸版列表带左右边距，跟卡片外壳一起按包分流
-            left: kWallpaperEdition ? AppleColors.spaceMd : 0,
-            right: kWallpaperEdition ? AppleColors.spaceMd : 0,
+            left: wallpaperMode ? AppleColors.spaceMd : 0,
+            right: wallpaperMode ? AppleColors.spaceMd : 0,
             top: AppleColors.spaceMd,
             bottom: MediaQuery.of(context).viewPadding.bottom + 30,
           ),
@@ -235,7 +235,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
     return Scaffold(
       // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
       backgroundColor:
-          kWallpaperEdition
+          wallpaperMode
               ? Colors.transparent
               : isCyber
               ? CyberColors.bg
@@ -244,7 +244,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
       appBar: QlAppBar(title: 'IP 与代理', canBack: true),
       body: KeyboardAvoidingView(
         // 壁纸包：壁纸版的 GlassPageBackground；主题包：主题版原样
-        child: kWallpaperEdition ? GlassPageBackground(child: body) : body,
+        child: wallpaperMode ? GlassPageBackground(child: body) : body,
       ),
     );
   }
@@ -597,6 +597,6 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
 
 /// 卡片外壳按包分流：壁纸包用壁纸版的 GlassCard（sigma 10），主题包保持主题版的 OtherPageCard。
 Widget _shellCard({required EdgeInsets padding, required Widget child}) =>
-    kWallpaperEdition
+    wallpaperMode
         ? GlassCard(sigma: 10, padding: padding, child: child)
         : OtherPageCard.continuous(padding: padding, child: child);

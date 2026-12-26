@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -605,7 +605,7 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
         title: widget.taskBean.isEmpty ? "新增订阅" : "编辑订阅",
       ),
       body: KeyboardAvoidingView(
-        child: kWallpaperEdition
+        child: wallpaperMode
             ? GlassPageBackground(child: content)
             : content,
       ),

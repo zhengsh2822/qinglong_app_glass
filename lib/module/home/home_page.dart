@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/base_viewmodel.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -403,12 +403,12 @@ class HomePageState extends ConsumerState<HomePage> {
       builder:
           (ctx) => SpringSheetBody(
             child: GlowSheetContainer(
-              isCyber: ref.read(themeProvider).themeMode == modeCyber,
+              isCyber: ref.read(themeProvider).usesCyberPalette,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DragHandle(
-                    isCyber: ref.read(themeProvider).themeMode == modeCyber,
+                    isCyber: ref.read(themeProvider).usesCyberPalette,
                   ),
                   ...rows.asMap().entries.map((entry) {
                     final int index = entry.key;
@@ -501,7 +501,7 @@ class HomePageState extends ConsumerState<HomePage> {
   /// 官方液态玻璃底部导航（withImpeller 双管道：实时采样页面背景，
   /// morph pill 滑动 + 长按拖拽抓取 + 变形，对齐 demo 效果）
   Widget _buildLiquidGlassNav(BuildContext context, int homeIndex) {
-    final isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final isCyber = ref.watch(themeProvider).usesCyberPalette;
     final theme = ref.watch(themeProvider);
     final double screenW = MediaQuery.of(context).size.width;
     final double barWidth = (screenW - 16 * 2).clamp(280.0, 560.0);
@@ -677,7 +677,7 @@ class HomePageState extends ConsumerState<HomePage> {
   /// CupertinoAlertDialog——它的输入框带可复制菜单，两版的 showInputDialog 都没有，
   /// 换掉会丢功能（票 01 疑点）。两边都带 mounted 守卫。
   void twoFact(LoginHelper helper) {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       _twoFactInputDialog(helper);
       return;
     }

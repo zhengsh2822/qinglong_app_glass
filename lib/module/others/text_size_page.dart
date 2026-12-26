@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/color_picker_sheet.dart';
 import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
@@ -40,19 +40,19 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
   void initState() {
     textScaleFactor = SpUtil.getDouble(spTextScaleFactor, defValue: 1.0);
     fontWeight = SpUtil.getInt(spTextFontWeight, defValue: 400);
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       // 壁纸包：单组颜色，读取壁纸版自己的两个键
       _loadCustomColors();
     }
     // 默认显示当前主题模式对应的分段：赛博模式→赛博，否则→主题版
     final bool isCyberNow =
-        ref.read(themeProvider).themeMode == modeCyber ||
+        ref.read(themeProvider).usesCyberPalette ||
         ref.read(themeProvider).themeMode == modeDark;
     _tabController = TabController(
       length: 2,
       vsync: this,
       // 壁纸包固定深色组（分段已隐藏）
-      initialIndex: kWallpaperEdition ? 1 : (isCyberNow ? 1 : 0),
+      initialIndex: wallpaperMode ? 1 : (isCyberNow ? 1 : 0),
     );
     _lastGroupIndex = _tabController.index;
     _tabController.addListener(_onTabChanged);
@@ -106,7 +106,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
   }
 
   void _savePrimaryColor(Color? color) {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       // 壁纸包：单组颜色，走壁纸版自己的键；ThemeViewModel 内部会 notifyListeners 让全局重建
       _primaryTextColor = color;
       ref.read(themeProvider).setCustomPrimaryTextColor(color);
@@ -122,7 +122,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
   }
 
   void _saveSecondaryColor(Color? color) {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       // 壁纸包：单组颜色，走壁纸版自己的键；ThemeViewModel 内部会 notifyListeners 让全局重建
       _secondaryTextColor = color;
       ref.read(themeProvider).setCustomSecondaryTextColor(color);
@@ -163,13 +163,13 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
     // 壁纸包：单组颜色，默认色取当前主/次字体色；
     // 主题包：默认色跟随当前分段（主题版/赛博），避免赛博模式下主题版分段显示赛博色
     final Color defaultColor =
-        kWallpaperEdition
+        wallpaperMode
             ? (isPrimary
                 ? ref.read(themeProvider).themeColor.titleColor()
                 : ref.read(themeProvider).themeColor.descColor())
             : (isPrimary ? _previewPrimary : _previewSecondary);
     final Color? custom =
-        kWallpaperEdition
+        wallpaperMode
             ? (isPrimary ? _primaryTextColor : _secondaryTextColor)
             : (isPrimary ? _primaryCustom : _secondaryCustom);
     final Color initialColor = custom ?? defaultColor;
@@ -202,7 +202,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
       child: Scaffold(
         // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
         backgroundColor:
-            kWallpaperEdition ? Colors.transparent : theme.themeColor.bg2Color(),
+            wallpaperMode ? Colors.transparent : theme.themeColor.bg2Color(),
         appBar: QlAppBar(
           canBack: true,
           title: "字体设置",
@@ -243,7 +243,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 分段切换：主题版 / 赛博（壁纸包只有一组深色：隐藏分段、固定深色组）
-              if (!kWallpaperEdition) ...[
+              if (!wallpaperMode) ...[
                 GlassSegmentedTab(
                   tabs: const ["浅色", "深色"],
                   tabController: _tabController,
@@ -275,7 +275,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                               style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight(fontWeight),
-                                color: kWallpaperEdition
+                                color: wallpaperMode
                                     ? theme.customPrimaryTextColor
                                     : _previewPrimary,
                               ),
@@ -288,7 +288,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight(fontWeight),
-                                color: kWallpaperEdition
+                                color: wallpaperMode
                                     ? theme.customSecondaryTextColor
                                     : _previewSecondary,
                               ),
@@ -301,7 +301,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight(fontWeight),
-                                color: kWallpaperEdition
+                                color: wallpaperMode
                                     ? theme.customSecondaryTextColor
                                     : _previewSecondary,
                               ),
@@ -317,7 +317,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                           maxLines: 1,
                           style: TextStyle(
                             fontSize: 12,
-                            color: kWallpaperEdition
+                            color: wallpaperMode
                                 ? theme.customSecondaryTextColor
                                 : _previewSecondary,
                           ),
@@ -438,12 +438,12 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      kWallpaperEdition
+                      wallpaperMode
                           ? "字体颜色"
                           : (_isCyberGroup ? "深色模式字体颜色" : "浅色模式字体颜色"),
                       style: TextStyle(
                         fontSize: 17,
-                        color: kWallpaperEdition
+                        color: wallpaperMode
                             ? theme.customPrimaryTextColor
                             : _previewPrimary,
                       ),
@@ -453,7 +453,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                       "主字体用于标题/任务名，次字体用于时间/描述/命令",
                       style: TextStyle(
                         fontSize: 13,
-                        color: kWallpaperEdition
+                        color: wallpaperMode
                             ? theme.customSecondaryTextColor
                             : _previewSecondary,
                       ),
@@ -461,12 +461,12 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                     const SizedBox(height: 10),
                     _buildColorRow(
                       title: "主字体颜色",
-                      color: kWallpaperEdition
+                      color: wallpaperMode
                           ? (_primaryTextColor ?? theme.themeColor.titleColor())
                           : _previewPrimary,
                       onTap: () => _showColorPicker(true),
                     ),
-                    kWallpaperEdition
+                    wallpaperMode
                         ? const Divider(height: 1, color: Color(0x33FFFFFF))
                         : Divider(
                           height: 1,
@@ -474,7 +474,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                         ),
                     _buildColorRow(
                       title: "次字体颜色",
-                      color: kWallpaperEdition
+                      color: wallpaperMode
                           ? (_secondaryTextColor ?? theme.themeColor.descColor())
                           : _previewSecondary,
                       onTap: () => _showColorPicker(false),
@@ -508,7 +508,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                 title,
                 style: TextStyle(
                   fontSize: 15,
-                  color: kWallpaperEdition
+                  color: wallpaperMode
                       ? theme.customPrimaryTextColor
                       : _previewPrimary,
                 ),
@@ -520,7 +520,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
               decoration: ShapeDecoration(
                 shape: appCornerBorder(
                   radius: 10,
-                  side: kWallpaperEdition
+                  side: wallpaperMode
                       ? const BorderSide(color: Color(0x33FFFFFF), width: 1)
                       : BorderSide(
                         color: theme.themeColor.settingBordorColor(),
@@ -534,7 +534,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
             Icon(
               CupertinoIcons.chevron_right,
               size: 16,
-              color: kWallpaperEdition
+              color: wallpaperMode
                   ? theme.customSecondaryTextColor
                   : _previewSecondary,
             ),
@@ -547,6 +547,6 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
 
 /// 卡片外壳按包分流：壁纸包用壁纸版的 GlassCard，主题包保持主题版的 OtherPageCard。
 Widget _shellCard({required EdgeInsets padding, required Widget child}) =>
-    kWallpaperEdition
+    wallpaperMode
         ? GlassCard(padding: padding, child: child)
         : OtherPageCard.continuous(padding: padding, child: child);

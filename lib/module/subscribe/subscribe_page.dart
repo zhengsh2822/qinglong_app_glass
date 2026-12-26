@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/base_state_widget.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -95,11 +95,11 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     Widget scaffold = Scaffold(
       // 壁纸包：透明，让全局壁纸透出；
       // 主题包：赛博模式下透明让 CyberBackground 的渐变背景透出，苹果模式用主题默认背景
-      backgroundColor: kWallpaperEdition
+      backgroundColor: wallpaperMode
           ? Colors.transparent
           : (isCyber ? Colors.transparent : null),
       floatingActionButton: Visibility(
@@ -156,7 +156,7 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
           // 重采样模糊（进场掉帧、观感生硬），位置保持不动只做透明度过渡。
           // 主题包保持主题版的淡入 + 轻微上移归位（offsetY 14，默认值）。
           return ContentEntrance(
-            offsetY: kWallpaperEdition ? 0 : 14,
+            offsetY: wallpaperMode ? 0 : 14,
             child: body(model, getListByType(model), ref),
           );
         },
@@ -179,7 +179,7 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
     List<Map<String, dynamic>> list,
     WidgetRef ref,
   ) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // ⑨ 悬浮搜索框：搜索框固定悬浮顶部，列表从顶部铺满
     return FloatingSearchBarArea(
       controller: searchText,
@@ -275,9 +275,9 @@ class TaskItemCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 壁纸包：滑动卡（卡片容器 + 滑出操作做成一个组件），壁纸版写法
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return SwipeGlassCard(
         slidableKey: ValueKey(bean["id"] as int),
         margin: EdgeInsets.symmetric(
@@ -629,7 +629,7 @@ class TaskItemCell extends StatelessWidget {
 
   /// 卡片内容（共享转场源）：点击卡片 → 卡片内容隐藏 → 容器从卡片矩形展开订阅详情页
   Widget _buildCardChild(BuildContext context, {required bool isCyber}) {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       // 壁纸包：纯内容，毛玻璃/描边由外层静态外壳（SwipeGlassCard）承载
       return CardTransitionSource(
         sourceBuilder:
@@ -678,18 +678,18 @@ class TaskItemCell extends StatelessWidget {
     // 主题包保持主题版写法（themeColor.xxx()），赛博下也跟随用户自定义字色。
     // 字体：壁纸版三处写死 MiSans，主题版不写（全局主题已设）。
     final Color titleColor =
-        kWallpaperEdition
+        wallpaperMode
             ? CyberColors.titleWhite
             : ref.watch(themeProvider).themeColor.titleColor();
     final Color scheduleColor =
-        kWallpaperEdition
+        wallpaperMode
             ? CyberColors.cyan.withValues(alpha: 0.7)
             : ref.watch(themeProvider).themeColor.descColor();
     final Color urlColor =
-        kWallpaperEdition
+        wallpaperMode
             ? CyberColors.descColor
             : ref.watch(themeProvider).themeColor.descColor();
-    final String? fontFamily = kWallpaperEdition ? 'MiSans' : null;
+    final String? fontFamily = wallpaperMode ? 'MiSans' : null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.start,

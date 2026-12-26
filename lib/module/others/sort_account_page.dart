@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
@@ -45,10 +45,10 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
-      backgroundColor: kWallpaperEdition
+      backgroundColor: wallpaperMode
           ? Colors.transparent
           : (isCyber ? Colors.transparent : null),
       resizeToAvoidBottomInset: false,
@@ -84,7 +84,7 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
         autoScroll: false,
         itemBuilder: (context, e, index) {
           // 列表卡：壁纸包 GlassListItemCard；主题版 CapsuleGlowCard + Material
-          if (kWallpaperEdition) {
+          if (wallpaperMode) {
             return GlassListItemCard(
               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               sigma: 10,

@@ -1,6 +1,6 @@
 # 01 地基：运行时外观
 
-Status: open
+Status: done（检查点 1 已装机核对）
 
 依据：`../spec.md`。
 

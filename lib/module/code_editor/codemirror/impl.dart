@@ -1,12 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/sp_const.dart';
+import 'package:qinglong_app/base/appearance_migration.dart' show modeWallpaper;
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 
 class CodeMirrorOptions {
   CodeMirrorOptions({this.mode = 'shell', this.readOnly = false}) {
     final int style = SpUtil.getInt(spThemeStyle, defValue: modeCyber);
-    theme = (style == modeDark || style == modeCyber) ? "3024-night" : "neat";
+    // 旧深色值、赛博、壁纸模式都是深色配色
+    theme = (style == modeDark || style == modeCyber || style == modeWallpaper)
+        ? "3024-night"
+        : "neat";
     showLineNumber = SpUtil.getBool(spShowLine, defValue: false);
     lineWrap = SpUtil.getBool(spShowWrap, defValue: false);
   }

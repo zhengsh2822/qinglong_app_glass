@@ -4,7 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -97,7 +97,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget body;
     if (_loading) {
@@ -116,7 +116,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
       // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
       // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
       backgroundColor:
-          kWallpaperEdition
+          wallpaperMode
               ? Colors.transparent
               : isCyber
               ? CyberColors.bg
@@ -132,7 +132,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
             child: Icon(
               CupertinoIcons.refresh,
               color:
-                  kWallpaperEdition
+                  wallpaperMode
                       ? isCyber
                           ? CyberColors.cyan
                           : AppleColors.accent
@@ -150,7 +150,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
     return Center(
       child: LoadingWidget(
         color:
-            kWallpaperEdition
+            wallpaperMode
                 ? isCyber
                     ? CyberColors.cyan
                     : AppleColors.accent
@@ -172,7 +172,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
           textAlign: TextAlign.center,
           style: TextStyle(
             color:
-                kWallpaperEdition
+                wallpaperMode
                     ? isCyber
                         ? CyberColors.descColor
                         : AppleColors.textSecondary
@@ -230,7 +230,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
               fontSize: 13,
               fontWeight: _globalFw,
               color:
-                  kWallpaperEdition
+                  wallpaperMode
                       ? isCyber
                           ? CyberColors.descColor
                           : AppleColors.textSecondary
@@ -254,7 +254,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
                         fontSize: isCyber ? 14 : 15,
                         fontWeight: _globalFw,
                         color:
-                            kWallpaperEdition
+                            wallpaperMode
                                 ? isCyber
                                     ? CyberColors.titleWhite
                                     : AppleColors.textPrimary
@@ -277,7 +277,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
                   style: TextStyle(
                     fontSize: 12,
                     color:
-                        kWallpaperEdition
+                        wallpaperMode
                             ? isCyber
                                 ? CyberColors.descColor
                                 : AppleColors.textSecondary
@@ -313,7 +313,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
               style: TextStyle(
                 fontSize: 12,
                 color:
-                    kWallpaperEdition
+                    wallpaperMode
                         ? isCyber
                             ? CyberColors.descColor
                             : AppleColors.textSecondary
@@ -324,7 +324,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
         ),
       ],
     );
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return GlassCard(
         padding: const EdgeInsets.all(14),
         child: content,
@@ -341,7 +341,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
   // 已删除任务标记
   Widget _buildDeletedTag(bool isCyber) {
     final Color color =
-        kWallpaperEdition
+        wallpaperMode
             ? isCyber
                 ? CyberColors.descColor
                 : AppleColors.textSecondary

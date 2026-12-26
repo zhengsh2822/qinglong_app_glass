@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/button.dart';
@@ -35,20 +35,13 @@ class _AppConfigBackupPageState extends ConsumerState<AppConfigBackupPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Color descColor = ref.watch(themeProvider).themeColor.descColor();
     // 备份范围说明是版本专属文案：两个包各用各的，不通用。
     final Widget descText = Text(
-      kWallpaperEdition
-          ? "账号信息（域名 / 用户名 / 别名 / Token）\n"
-              "本地设置（主题、壁纸、字体、模糊、卡片样式、WebDAV、单实例等）\n"
-              "AI 助手（模型与密钥、场景授权、MCP 配置）\n"
-              "京东助手配置（手机号 / 青龙 API 凭据）\n\n"
-              "不含青龙面板数据、AI 会话记录与京东 Cookie。\n"
-              "未登录状态也能导出和导入，备份文件全程加密。"
-          : "账号信息（域名 / 用户名 / 别名 / Token）\n"
-              "本地设置（主题、字体、毛玻璃、单实例、WebDAV 配置等）\n"
-              "AI 助手配置（接口地址 / 模型 / API Key / MCP）\n"
+              "账号信息（域名 / 用户名 / 别名 / Token）\n"
+              "本地设置（外观与壁纸、字体、模糊、卡片样式、WebDAV、单实例等）\n"
+              "AI 助手（接口地址 / 模型 / 密钥 / 场景授权 / MCP 配置）\n"
               "京东助手配置（手机号 / 青龙 API 凭据）\n\n"
               "不含青龙面板数据、AI 会话记录与京东 Cookie。\n"
               "未登录状态也能导出和导入，备份文件全程加密。",
@@ -69,7 +62,7 @@ class _AppConfigBackupPageState extends ConsumerState<AppConfigBackupPage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              kWallpaperEdition
+              wallpaperMode
                   ? GlassCard(
                       margin: EdgeInsets.zero,
                       padding: const EdgeInsets.all(15),
@@ -100,9 +93,7 @@ class _AppConfigBackupPageState extends ConsumerState<AppConfigBackupPage>
               ),
               const SizedBox(height: 18),
               Text(
-                kWallpaperEdition
-                    ? "导入成功后建议重启 App，主题、壁纸等界面设置会完全生效。"
-                    : "导入成功后建议重启 App，主题、字体与 AI 助手服务会完全生效。",
+                    "导入成功后建议重启 App，外观、壁纸、字体与 AI 助手服务会完全生效。",
                 style: TextStyle(fontSize: 12, color: descColor),
               ),
               const SizedBox(height: 30),
@@ -189,9 +180,7 @@ Future<bool> showAppConfigImportFlow(BuildContext context) async {
       context,
       title: "导入成功",
       content:
-          kWallpaperEdition
-              ? "账号与本地设置已恢复。\n主题、壁纸等界面设置需重启 App 后完全生效。"
-              : "账号与本地设置已恢复。\n主题、字体等界面设置需重启 App 后完全生效。",
+              "账号与本地设置已恢复。\n外观、壁纸、字体等界面设置需重启 App 后完全生效。",
       cancelLabel: null,
       confirmLabel: "知道了",
     );

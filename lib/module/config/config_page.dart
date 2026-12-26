@@ -24,7 +24,7 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/utils/utils.dart';
 
 import 'config_viewmodel.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 
@@ -126,7 +126,7 @@ class ConfigPageState extends ConsumerState<ConfigPage>
   Widget build(BuildContext context) {
     super.build(context); // keepAlive 保活（AutomaticKeepAliveClientMixin）
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     return Scaffold(
       appBar: QlAppBar(
         canBack: false,
@@ -266,7 +266,7 @@ class ConfigCell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, ref) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
 
     final Widget configContent = Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
@@ -281,17 +281,17 @@ class ConfigCell extends ConsumerWidget {
                 // 取色、字重、字体按包分流：壁纸包读壁纸版自定义字色（MiSans），
                 // 主题包跟随主题取色和全局字重（四档 400/500/600/700），统一三个模式
                 color:
-                    kWallpaperEdition
+                    wallpaperMode
                         ? (isCyber
                             ? CyberColors.titleWhite
                             : AppleColors.textPrimary)
                         : ref.watch(themeProvider).themeColor.titleColor(),
                 fontSize: 17,
                 fontWeight:
-                    kWallpaperEdition
+                    wallpaperMode
                         ? (isCyber ? null : FontWeight.w600)
                         : FontWeight(ref.watch(textWeightProvider)),
-                fontFamily: kWallpaperEdition ? 'MiSans' : null,
+                fontFamily: wallpaperMode ? 'MiSans' : null,
               ),
             ),
           ),
@@ -312,7 +312,7 @@ class ConfigCell extends ConsumerWidget {
         children: [
           // 卡片外壳按包分流：两版 CardTransitionSource 与卡片的嵌套顺序相反，不能并成一份。
           // 壁纸包 = 转场源包住毛玻璃卡片；主题包 = CapsuleGlowCard 包住转场源（四种外观都在这条分支）
-          if (kWallpaperEdition)
+          if (wallpaperMode)
             Container(
               margin: EdgeInsets.symmetric(
                 horizontal: isCyber ? 12 : AppleColors.spaceMd,

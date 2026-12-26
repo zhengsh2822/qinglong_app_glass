@@ -2,8 +2,7 @@ import 'package:qinglong_app/base/theme.dart' show modeCyber;
 
 /// 壁纸外观值（ADR-0007）：合并版给「壁纸模式」分配的新外观值，不改赛博值（3）的含义。
 ///
-/// 阶段 2（双包形态）还没有把它接到启动流程上：壁纸包靠构建期常量恒为壁纸外观，
-/// 运行时的外观值仍是赛博值。阶段 3 收单包时由启动流程调用 [resolveAppearanceOnLaunch] 接线。
+/// 单包形态由启动流程调用（`migrateAppearanceOnLaunch()`，见 appearance.dart）把它接上线。
 const int modeWallpaper = 4;
 
 /// 首次启动时的外观值迁移（纯函数，不碰存储）。

@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/enable_widget.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
@@ -148,7 +148,7 @@ class _LoginLogPageState extends ConsumerState<LoginLogPage>
   /// 页面背景层按包分开：壁纸版在 body 里多垫一层 [GlassPageBackground]，
   /// 主题版没有这一层。
   Widget _pageBackground({required Widget child}) =>
-      kWallpaperEdition ? GlassPageBackground(child: child) : child;
+      wallpaperMode ? GlassPageBackground(child: child) : child;
 
   Future<void> loadData() async {
     HttpResponse<List<LoginLogBean>> response =

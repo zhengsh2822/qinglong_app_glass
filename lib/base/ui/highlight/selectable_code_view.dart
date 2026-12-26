@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:highlight/highlight.dart' show highlight, Node;
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/highlight/themes/atom_one_dark.dart';
@@ -152,7 +152,7 @@ class _SelectableCodeViewState extends ConsumerState<SelectableCodeView> {
     final int mode = ref.read(themeProvider).themeMode;
     if (_cachedMode == mode && _theme != null) return;
     _cachedMode = mode;
-    _theme = (mode == modeDark || mode == modeCyber)
+    _theme = (mode == modeDark || mode == modeCyber || mode == modeWallpaper)
         ? atomOneDarkTheme
         : githubTheme;
     _cachedBgColor = ref.read(themeProvider).themeColor.codeBgColor();
@@ -248,7 +248,7 @@ class _SelectableCodeViewState extends ConsumerState<SelectableCodeView> {
     return CopyableSelectionArea(
       // 主题包：跟随主题色的实色底（主题版写法）；壁纸包：透明，不能在壁纸上盖一块实色底
       child: ColoredBox(
-        color: kWallpaperEdition
+        color: wallpaperMode
             ? Colors.transparent
             : (_cachedBgColor ?? Colors.transparent),
         child: ListView.builder(

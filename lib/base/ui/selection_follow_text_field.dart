@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
@@ -387,7 +387,7 @@ class _SelectionFollowTextFieldState
       maxLines: widget.maxLines,
       minLines: widget.minLines,
       // 主题包原样透传；壁纸包只保留 hintText（边框、内边距交给外层毛玻璃壳）
-      decoration: kWallpaperEdition
+      decoration: wallpaperMode
           ? InputDecoration(
               hintText: widget.decoration?.hintText,
               border: InputBorder.none,
@@ -401,11 +401,13 @@ class _SelectionFollowTextFieldState
       enabled: widget.enabled,
     );
 
-    if (!kWallpaperEdition) return field;
+    if (!wallpaperMode) return field;
 
     // 壁纸包：与 GlassTextField 一致的毛玻璃壳
     final themeMode = ref.watch(themeProvider).themeMode;
-    final isDark = themeMode == modeDark || themeMode == modeCyber;
+    // 壁纸模式恒为深色配色（ADR-0002），和赛博一样按深色取值
+    final isDark =
+        themeMode == modeDark || ref.watch(themeProvider).usesCyberPalette;
     // 与卡片同色系描边，宽度 0.5（与 GlassTextField 一致）
     final borderColor =
         isDark ? CyberColors.borderGlow : AppleColors.cardBorder;

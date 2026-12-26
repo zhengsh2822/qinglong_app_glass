@@ -2,7 +2,7 @@ import 'package:qinglong_app/utils/share_utils.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -255,7 +255,7 @@ class _InTimeLogPageState extends ConsumerState<InTimeLogPage>
             (_) => Scaffold(
               appBar: QlAppBar(canBack: true, title: "${widget.title} · 完整日志"),
               body:
-                  kWallpaperEdition
+                  wallpaperMode
                       ? GlassPageBackground(child: fullLogBody)
                       : fullLogBody,
             ),
@@ -333,7 +333,7 @@ class _InTimeLogPageState extends ConsumerState<InTimeLogPage>
                 onShowFull: () => _openFullLog(content ?? ""),
               ),
             );
-    return kWallpaperEdition
+    return wallpaperMode
         ? GlassPageBackground(child: bodyContent)
         : bodyContent;
   }

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
@@ -106,7 +106,9 @@ class _GlassTextFieldState extends ConsumerState<GlassTextField> {
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeProvider).themeMode;
-    final isDark = themeMode == modeDark || themeMode == modeCyber;
+    // 壁纸模式恒为深色配色（ADR-0002），和赛博一样按深色取值
+    final isDark =
+        themeMode == modeDark || ref.watch(themeProvider).usesCyberPalette;
     // 与卡片同色系描边，但宽度更细（0.5 vs 卡片 1.0）
     final borderColor =
         isDark ? CyberColors.borderGlow : AppleColors.cardBorder;
@@ -162,7 +164,7 @@ class _GlassTextFieldState extends ConsumerState<GlassTextField> {
     );
 
     // 主题包：实色壳，不使用 BackdropFilter
-    if (!kWallpaperEdition) {
+    if (!wallpaperMode) {
       // 毛玻璃关闭时背景置为完全不透明（纯色）
       final blurEnabled = ref.watch(blurEffectProvider);
       return Container(

@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -660,7 +660,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     required Widget Function(BuildContext) builder,
     bool barrierDismissible = true,
   }) {
-    final isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final isCyber = ref.read(themeProvider).usesCyberPalette;
 
     return showGeneralDialog<T>(
       context: context,
@@ -689,7 +689,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
             final t = curved.value;
 
             // 壁纸包：全屏蒙版的模糊度读「卡片模糊值」，随动画从 0 展开（壁纸版写法）；主题包纯压暗，不用
-            final maskBaseSigma = kWallpaperEdition
+            final maskBaseSigma = wallpaperMode
                 ? SpUtil.getDouble(spCardBlurSigma, defValue: 4)
                 : 0.0;
             return Material(
@@ -702,7 +702,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                     child: GestureDetector(
                       onTap: () => Navigator.of(context).pop(),
                       behavior: HitTestBehavior.opaque,
-                      child: kWallpaperEdition
+                      child: wallpaperMode
                           ? OptimizedFrostedGlass(
                               sigma: maskBaseSigma * t,
                               child: Container(
@@ -761,9 +761,9 @@ class _JdckPageState extends ConsumerState<JdckPage> {
   }
 
   Color _dialogPrimaryColor() {
-    final isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final isCyber = ref.read(themeProvider).usesCyberPalette;
     // 壁纸包：赛博下写死青色（壁纸版写法）；主题包：跟随主题色
-    return kWallpaperEdition && isCyber
+    return wallpaperMode && isCyber
         ? CyberColors.cyan
         : ref.read(themeProvider).primaryColor;
   }
@@ -792,7 +792,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                             '青龙面板登录',
                             style: TextStyle(
                               fontSize: 19,
-                              fontWeight: kWallpaperEdition
+                              fontWeight: wallpaperMode
                                   ? FontWeight.w600
                                   : _globalFw,
                               color: textColor,
@@ -947,7 +947,8 @@ class _JdckPageState extends ConsumerState<JdckPage> {
 
   bool isDarkModeForDialog() {
     final mode = ref.read(themeProvider).themeMode;
-    return mode == modeCyber || mode == modeDark;
+    // 旧深色值、赛博、壁纸模式都是深色配色
+    return mode == modeDark || mode == modeCyber || mode == modeWallpaper;
   }
 
   Widget _buildDialogTextField({
@@ -971,7 +972,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
       labelStyle: TextStyle(
         color: labelColor,
         fontSize: 14,
-        fontWeight: kWallpaperEdition
+        fontWeight: wallpaperMode
             ? FontWeight.w500
             : _globalFw,
       ),
@@ -1011,7 +1012,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                         '添加账号',
                         style: TextStyle(
                           fontSize: 20,
-                          fontWeight: kWallpaperEdition
+                          fontWeight: wallpaperMode
                               ? FontWeight.w600
                               : _globalFw,
                           color: textColor,
@@ -1131,7 +1132,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                         '编辑账号',
                         style: TextStyle(
                           fontSize: 20,
-                          fontWeight: kWallpaperEdition
+                          fontWeight: wallpaperMode
                               ? FontWeight.w600
                               : _globalFw,
                           color: textColor,
@@ -1235,7 +1236,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     if (_selectedPhone == null) return;
 
     // 壁纸包：统一的确认弹窗（壁纸版写法）；主题包：页内自绘的模糊弹窗（主题版写法，见下）
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       showConfirmDialog(
         context,
         title: '确认删除',
@@ -1339,7 +1340,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     final textColor = _dialogTextColor();
     final subTextColor = _dialogSubTextColor();
     final primaryColor = _dialogPrimaryColor();
-    final isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final isCyber = ref.read(themeProvider).usesCyberPalette;
     final tileIconColor = isCyber ? subTextColor : primaryColor;
 
     _showBlurDialog(
@@ -1354,7 +1355,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                   '数据管理',
                   style: TextStyle(
                     fontSize: 19,
-                    fontWeight: kWallpaperEdition
+                    fontWeight: wallpaperMode
                         ? FontWeight.w600
                         : _globalFw,
                     color: textColor,
@@ -1426,7 +1427,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                     title,
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: kWallpaperEdition
+                      fontWeight: wallpaperMode
                           ? FontWeight.w500
                           : _globalFw,
                       color: textColor,
@@ -1480,7 +1481,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                 '恢复数据',
                 style: TextStyle(
                   fontSize: 18,
-                  fontWeight: kWallpaperEdition
+                  fontWeight: wallpaperMode
                       ? FontWeight.w600
                       : _globalFw,
                   color: textColor,
@@ -1627,7 +1628,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
     final Color primaryColor = ref.watch(themeProvider).primaryColor;
 
     Widget body = SafeArea(
@@ -1653,16 +1654,16 @@ class _JdckPageState extends ConsumerState<JdckPage> {
         titleTextStyle: TextStyle(
           color: ref.watch(themeProvider).customPrimaryTextColor,
           fontSize: 17,
-          fontWeight: kWallpaperEdition
+          fontWeight: wallpaperMode
               ? FontWeight.w600
               : _globalFw,
         ),
         // 壁纸包：赛博下图标写死青色（壁纸版写法）；主题包：跟随主题色
         iconTheme: IconThemeData(
-          color: kWallpaperEdition && isCyber ? CyberColors.cyan : primaryColor,
+          color: wallpaperMode && isCyber ? CyberColors.cyan : primaryColor,
         ),
         actionsIconTheme: IconThemeData(
-          color: kWallpaperEdition && isCyber ? CyberColors.cyan : primaryColor,
+          color: wallpaperMode && isCyber ? CyberColors.cyan : primaryColor,
         ),
         title: Text('京东助手'),
         actions: [
@@ -1687,7 +1688,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
         ],
       ),
       // 壁纸包：透明，底色由主题层统一给；主题包：赛博底色或主题底色
-      backgroundColor: kWallpaperEdition
+      backgroundColor: wallpaperMode
           ? Colors.transparent
           : isCyber
           ? CyberColors.bg
@@ -1713,7 +1714,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     // Scaffold body origin (相对屏幕) = AppBar bottom = kToolbarHeight + statusBar
     final double topInStack =
         offset.dy - kToolbarHeight - MediaQuery.of(context).padding.top;
-    final isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final isCyber = ref.watch(themeProvider).usesCyberPalette;
     final primaryColor = ref.watch(themeProvider).primaryColor;
 
     return Stack(
@@ -1734,7 +1735,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
             color: Colors.transparent,
             // 壁纸包：OptimizedFrostedGlass，模糊度读「卡片模糊值」（壁纸版写法）；
             // 主题包：ClipPath + 受「毛玻璃效果」开关控制的卡片（主题版写法）
-            child: kWallpaperEdition
+            child: wallpaperMode
                 ? OptimizedFrostedGlass(
                     sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
                     borderRadius: BorderRadius.circular(
@@ -1774,7 +1775,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
           ),
         ),
         color:
-            kWallpaperEdition
+            wallpaperMode
                 ? (isCyber
                     ? Colors.black.withValues(alpha: 0.5)
                     : const Color(0x80FFFFFF))
@@ -1787,7 +1788,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                     : AppleColors.bgSecondary),
         // 毛玻璃弹层叠加高光内发光，与 CapsuleGlowCard 视觉一致（保留毛玻璃）
         shadows:
-            kWallpaperEdition
+            wallpaperMode
             ? null
             : isCyber
                 ? [
@@ -1885,7 +1886,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                         if (isSelected)
                           Icon(
                             Icons.check,
-                            color: kWallpaperEdition && isCyber
+                            color: wallpaperMode && isCyber
                                 ? CyberColors.cyan
                                 : primaryColor,
                             size: 18,
@@ -1910,7 +1911,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     );
 
     // 主题包：毛玻璃开关关掉时退成实色卡；壁纸包的模糊由外层 OptimizedFrostedGlass 负责，这里不加 BackdropFilter
-    if (kWallpaperEdition || !blurEnabled) {
+    if (wallpaperMode || !blurEnabled) {
       return card;
     }
 
@@ -1944,14 +1945,14 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: (kWallpaperEdition && isCyber ? CyberColors.cyan : primaryColor)
+      color: (wallpaperMode && isCyber ? CyberColors.cyan : primaryColor)
           .withValues(alpha: 0.1),
       child: Row(
         children: [
           Icon(
             Icons.info_outline,
             size: 16,
-            color: kWallpaperEdition && isCyber
+            color: wallpaperMode && isCyber
                 ? CyberColors.cyan
                 : primaryColor,
           ),
@@ -1968,10 +1969,10 @@ class _JdckPageState extends ConsumerState<JdckPage> {
               '去登录',
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: kWallpaperEdition
+                fontWeight: wallpaperMode
                     ? FontWeight.w600
                     : _globalFw,
-                color: kWallpaperEdition && isCyber
+                color: wallpaperMode && isCyber
                     ? CyberColors.cyan
                     : primaryColor,
               ),
@@ -1988,7 +1989,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: ShapeDecoration(
         // 壁纸包：细描边 + 半透明白（壁纸版写法）；主题包：主题版写法
-        shape: kWallpaperEdition
+        shape: wallpaperMode
             ? appCornerBorder(
                 radius: AppleColors.radiusButton,
                 side: BorderSide(
@@ -1997,7 +1998,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                 ),
               )
             : appCornerBorder(radius: AppleColors.radiusButton),
-        color: kWallpaperEdition
+        color: wallpaperMode
             ? (isCyber
                 ? Colors.white.withValues(alpha: 0.08)
                 : Colors.white.withValues(alpha: 0.55))
@@ -2038,7 +2039,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                   key: _selectorKey,
                   onTap: _showPhonePicker,
                   // 壁纸包：外面包一层毛玻璃容器（壁纸版写法）；主题包：不包（主题版写法）
-                  child: kWallpaperEdition
+                  child: wallpaperMode
                       ? OptimizedFrostedGlass(
                           sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
                           borderRadius: BorderRadius.circular(
@@ -2098,7 +2099,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
         ],
     );
     // 壁纸包：GlassCard（壁纸版写法，sigma 10）；主题包：CapsuleGlowCard（主题版写法）
-    return kWallpaperEdition
+    return wallpaperMode
         ? GlassCard(
             margin: const EdgeInsets.all(AppleColors.spaceMd),
             padding: const EdgeInsets.all(AppleColors.spaceSm),
@@ -2161,7 +2162,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
         ),
     );
     // 壁纸包：GlassCard（壁纸版写法，sigma 8、无内边距）；主题包：CapsuleGlowCard（主题版写法）
-    return kWallpaperEdition
+    return wallpaperMode
         ? GlassCard(
             margin: const EdgeInsets.all(AppleColors.spaceMd),
             padding: EdgeInsets.zero,

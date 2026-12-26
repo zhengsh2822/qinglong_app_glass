@@ -42,7 +42,7 @@ class OtherPageCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     return CapsuleGlowCard(
       isCyber: isCyber,

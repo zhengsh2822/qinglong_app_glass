@@ -7,7 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/blur_effect.dart' show blurEffectProvider;
 import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
@@ -36,7 +36,7 @@ const double _kTopTabBlurSigma = 10.0;
 ///   不再依赖框架竞技场（旧实现 Tap×LongPress 竞技场是长按不张/跳格的根因）。
 /// 外部联动：TabController 变更（内容页手势/其他入口）→ 滑块弹簧跟随目标，
 ///   手势进行中（phase != idle）由手势全权接管，避免双向打架。
-/// 视觉按包分流（[kWallpaperEdition]，对外 API 两包一致）：
+/// 视觉按包分流（[wallpaperMode]，对外 API 两包一致）：
 /// - 壁纸包：透明毛玻璃（OptimizedFrostedGlass 大胶囊 100% 不透明纯色 + 渐变滑块 +
 ///   滑块投影），滑块上下留白 3.5，大胶囊无投影
 /// - 主题包：读「毛玻璃开关」blurEffectProvider —— 开启时大胶囊 BackdropFilter 模糊
@@ -79,11 +79,11 @@ class _GlassSegmentedTabState extends ConsumerState<GlassSegmentedTab> {
 
   @override
   Widget build(BuildContext context) {
-    final isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final isCyber = ref.watch(themeProvider).usesCyberPalette;
     final theme = ref.watch(themeProvider);
 
     // 毛玻璃开关（仅主题包）：开启时大胶囊用 BackdropFilter + 半透明底色（alpha 0.45）
-    final bool blurEnabled = !kWallpaperEdition && ref.watch(blurEffectProvider);
+    final bool blurEnabled = !wallpaperMode && ref.watch(blurEffectProvider);
 
     final Color bgColor;
     final Border bgBorder;
@@ -93,7 +93,7 @@ class _GlassSegmentedTabState extends ConsumerState<GlassSegmentedTab> {
     final Color? thumbBottomGlow;
     final Color activeColor;
     final Color inactiveColor;
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       // ===== 壁纸版动态配色 =====
       // 大胶囊/小胶囊边框统一对齐底部导航大胶囊边框：
       //  cyber：半透明青微光 borderGlow（宽 0.5）；其他主题：无边框
@@ -781,8 +781,8 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
                 Positioned(
                   left: _pad + frac * tabWidth,
                   // 滑块上下留白：壁纸包 3.5 / 主题包 2
-                  top: kWallpaperEdition ? 3.5 : 2,
-                  bottom: kWallpaperEdition ? 3.5 : 2,
+                  top: wallpaperMode ? 3.5 : 2,
+                  bottom: wallpaperMode ? 3.5 : 2,
                   width: thumbWidth,
                   child: IgnorePointer(
                     child: Transform(
@@ -793,8 +793,8 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
                         key: const ValueKey('glass_tab_thumb'),
                         decoration: BoxDecoration(
                           // 滑块底色：壁纸包自上而下渐变（壁纸版写法）；主题包纯色（主题版写法）
-                          color: kWallpaperEdition ? null : widget.thumbColor,
-                          gradient: kWallpaperEdition
+                          color: wallpaperMode ? null : widget.thumbColor,
+                          gradient: wallpaperMode
                               ? LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
@@ -808,7 +808,7 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
                           border: widget.thumbBorder,
                           boxShadow: [
                             // 投影：仅壁纸包（壁纸版写法）
-                            if (kWallpaperEdition)
+                            if (wallpaperMode)
                               const BoxShadow(
                                 color: Color(0x2E000000),
                                 blurRadius: 5,
@@ -863,7 +863,7 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
         //   forceOpaqueSolid 纯色本就盖住模糊结果，实时 BackdropFilter 无意义且耗 GPU
         // - 主题包：未开启毛玻璃时用纯色容器；开启时叠 BackdropFilter 模糊层
         final Widget capsule;
-        if (kWallpaperEdition) {
+        if (wallpaperMode) {
           capsule = OptimizedFrostedGlass(
             sigma: 0,
             borderRadius: BorderRadius.circular(22),
@@ -886,7 +886,7 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
         }
 
         // 非赛博给大胶囊加投影：仅主题包（主题版写法）；壁纸版没有
-        final Widget body = kWallpaperEdition
+        final Widget body = wallpaperMode
             ? capsule
             : Container(
                 height: 43,
@@ -966,7 +966,7 @@ class GlassSegmentedTabDelegate extends SliverPersistentHeaderDelegate {
         tabController != oldDelegate.tabController ||
         editMode != oldDelegate.editMode ||
         // travelListenable 实例变化时重建：仅主题包（主题版写法）；壁纸版不比较
-        (!kWallpaperEdition &&
+        (!wallpaperMode &&
             travelListenable != oldDelegate.travelListenable);
   }
 }

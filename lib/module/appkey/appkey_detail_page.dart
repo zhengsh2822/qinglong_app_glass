@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -74,7 +74,7 @@ class _TaskDetailPageState extends ConsumerState<AppKeyDetailDetailPage> {
           ),
           const SizedBox(height: 5),
           // 壁纸包：外包一层透明 Material（壁纸版写法）；主题包保持原样
-          if (kWallpaperEdition)
+          if (wallpaperMode)
             Material(
               color: Colors.transparent,
               child: scopeChips,
@@ -114,7 +114,7 @@ class _TaskDetailPageState extends ConsumerState<AppKeyDetailDetailPage> {
         title: widget.bean["name"] ?? "",
       ),
     // 壁纸包：body 外包 GlassPageBackground（壁纸版写法）；主题包保持原样
-    body: kWallpaperEdition
+    body: wallpaperMode
         ? GlassPageBackground(child: content)
         : content,
     );

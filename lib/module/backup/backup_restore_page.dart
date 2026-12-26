@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/http/api.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
@@ -79,7 +79,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: QlAppBar(title: "备份与恢复"),
@@ -198,7 +198,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
     EdgeInsets? margin,
     EdgeInsets? padding,
     required Widget child,
-  }) => kWallpaperEdition
+  }) => wallpaperMode
       ? GlassCard(margin: margin, padding: padding, child: child)
       : OtherPageCard.continuous(
           margin: margin,
@@ -570,7 +570,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   /// 扫描本地备份很快，不弹（整页遮罩闪一下反而难看，两个包都只置灰按钮）。
   /// 壁纸版重载系统时原来不弹浮层、只置灰按钮，保持不变。
   void _showBusyOverlay(String status) {
-    if (kWallpaperEdition) return;
+    if (wallpaperMode) return;
     QlProgressOverlay.show(context, status: status);
   }
 
@@ -772,7 +772,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
     return showSpringSheet<String>(
       context: context,
       builder: (context) {
-        final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+        final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
         return Container(
           decoration: BoxDecoration(
             color: Colors.transparent,
@@ -888,7 +888,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
     await showSpringSheet<void>(
       context: context,
       builder: (context) {
-        final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+        final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
         return Container(
           decoration: BoxDecoration(
             color: Colors.transparent,
@@ -1042,7 +1042,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
     return showSpringSheet<String>(
       context: context,
       builder: (context) {
-        final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+        final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
         return Container(
           height: MediaQuery.of(context).size.height * 0.85,
           decoration: BoxDecoration(

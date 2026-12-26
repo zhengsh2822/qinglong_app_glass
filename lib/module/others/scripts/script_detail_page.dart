@@ -31,7 +31,7 @@ import '../../config/config_detail_page.dart';
 import '../../home/system_bean.dart';
 import 'script_upload_page.dart';
 import 'script_history_page.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 class ScriptDetailPage extends ConsumerStatefulWidget {
@@ -88,7 +88,7 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
         },
       ),
       // 壁纸包：这里多一条分隔线（壁纸版写法）；主题包没有
-      if (kWallpaperEdition) addDivider(),
+      if (wallpaperMode) addDivider(),
       // 2.23.0+ 面板支持脚本编辑历史（API 密钥方式无该路由，故一并排除）
       if (_supportsHistory()) ...[
         addDivider(),
@@ -238,7 +238,7 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
 
     // 【CyberBackground套用位置】赛博模式下，CyberBackground作为根布局包裹Scaffold
     // Scaffold的backgroundColor设为Colors.transparent，让底层光影渐变透出来

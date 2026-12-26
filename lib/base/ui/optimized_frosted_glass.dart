@@ -156,7 +156,9 @@ class _OptimizedFrostedGlassState extends ConsumerState<OptimizedFrostedGlass> {
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeProvider).themeMode;
-    final isDark = themeMode == modeDark || themeMode == modeCyber;
+    // 壁纸模式恒为深色配色（ADR-0002），和赛博一样按深色取值
+    final isDark =
+        themeMode == modeDark || ref.watch(themeProvider).usesCyberPalette;
     // sigma 上限对齐设置页滑块 max(30)，让用户可自由调节（30 以内全程真实生效）
     final sigma = widget.sigma.clamp(0.0, 30.0);
 

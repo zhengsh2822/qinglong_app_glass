@@ -9,7 +9,7 @@ import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
@@ -283,15 +283,15 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
 
     // 根据主题模式动态选择颜色（壁纸包用壁纸版写死的取色；主题包跟随主题色）
     final Color titleColor =
-        kWallpaperEdition
+        wallpaperMode
             ? CyberColors.titleWhite
             : ref.read(themeProvider).themeColor.titleColor();
     final Color subtitleColor =
-        kWallpaperEdition
+        wallpaperMode
             ? CyberColors.descColor
             : ref.read(themeProvider).themeColor.descColor();
     final Color accentColor =
-        kWallpaperEdition
+        wallpaperMode
             ? CyberColors.cyan
             : ref.watch(themeProvider).primaryColor;
 
@@ -339,8 +339,8 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
       // 壁纸包：列表左右留白（壁纸版写法，GlassCard 自身不带 margin）；主题包不留（见上）
       body = SingleChildScrollView(
         padding: EdgeInsets.only(
-          left: kWallpaperEdition ? AppleColors.spaceMd : 0.0,
-          right: kWallpaperEdition ? AppleColors.spaceMd : 0.0,
+          left: wallpaperMode ? AppleColors.spaceMd : 0.0,
+          right: wallpaperMode ? AppleColors.spaceMd : 0.0,
           top: AppleColors.spaceMd,
           bottom: MediaQuery.of(context).viewPadding.bottom + 30,
         ),
@@ -459,7 +459,7 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
     );
 
     // 壁纸包：GlassCard（壁纸版写法，sigma 10）；主题包：OtherPageCard（主题版写法）
-    return kWallpaperEdition
+    return wallpaperMode
         ? GlassCard(
             sigma: 10,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -485,7 +485,7 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
     // 壁纸包：GlassCard（壁纸版写法，sigma 10）；主题包：OtherPageCard（主题版写法）
     return SizedBox(
       width: double.infinity,
-      child: kWallpaperEdition
+      child: wallpaperMode
           ? GlassCard(
               sigma: 10,
               padding: const EdgeInsets.symmetric(vertical: 14),

@@ -1,7 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/routes.dart';
@@ -30,7 +30,7 @@ class _BackupHubPageState extends ConsumerState<BackupHubPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: QlAppBar(title: "文件备份"),
@@ -79,9 +79,7 @@ class _BackupHubPageState extends ConsumerState<BackupHubPage>
                       title: "App 配置备份",
                       // 备份说明文案按包分开
                       desc:
-                          kWallpaperEdition
-                              ? "账号 + 主题 / 壁纸 / 字体等本地配置，未登录也能导入"
-                              : "账号 + 本地配置 + AI / 京东助手，未登录也能导入",
+                          "账号 + 外观 / 壁纸 / 字体等本地配置 + AI / 京东助手，未登录也能导入",
                       onTap: () {
                         Navigator.of(context).push(
                           appPageRoute(
@@ -106,7 +104,7 @@ class _BackupHubPageState extends ConsumerState<BackupHubPage>
   /// 卡片外壳按包分开：壁纸包用 [GlassCard]，主题包用主题版原来的
   /// [OtherPageCard.continuous]。
   Widget _shellCard({EdgeInsets? margin, required Widget child}) =>
-      kWallpaperEdition
+      wallpaperMode
           ? GlassCard(margin: margin, child: child)
           : OtherPageCard.continuous(margin: margin, child: child);
 

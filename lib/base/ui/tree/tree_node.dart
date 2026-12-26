@@ -270,7 +270,7 @@ class _TreeNodeState extends ConsumerState<TreeNode> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     TreeView? treeView = TreeView.of(context);
     assert(treeView != null, 'TreeView must exist in context');
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final bool closed = (!_isExpanded || !widget.node.expanded) && _controller.isDismissed;
     final nodeWidget = _buildNodeWidget();
 

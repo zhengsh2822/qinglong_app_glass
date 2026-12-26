@@ -215,6 +215,12 @@ class WallpaperService extends ChangeNotifier {
     _applyAutoSwitch();
   }
 
+  Future<void>? _initFuture;
+
+  /// 幂等初始化：单包里壁纸服务只在需要时初始化——启动外观就是壁纸模式时在 runApp 之前等待，
+  /// 否则等运行时切到壁纸模式再初始化（非壁纸外观用不到它，不在冷启动路径上多等一次存储读取）。
+  Future<void> ensureInitialized() => _initFuture ??= init();
+
   // —— 配置变更 API ——
 
   /// 切换背景类型。

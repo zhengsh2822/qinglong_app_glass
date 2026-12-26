@@ -2,7 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/account_page_transition.dart';
@@ -169,14 +169,14 @@ class _QlAppBarState extends ConsumerState<QlAppBar> {
       flexibleSpace: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _openAccountPage,
-        child: kWallpaperEdition
+        child: wallpaperMode
             ? const GlassAppBarContainer(child: SizedBox.expand())
             : const SizedBox.expand(),
       ),
     );
 
     // 壁纸包：直接用 AppBar，顶部毛玻璃由上面的 flexibleSpace 负责
-    if (kWallpaperEdition) return appBar;
+    if (wallpaperMode) return appBar;
 
     // 主题包：外层画主题色渐变（白色主题为实色 + 1px 白边）
     final themeMode = ref.watch(themeProvider).themeMode;

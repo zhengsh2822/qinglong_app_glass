@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -171,10 +171,10 @@ class OtherPageState extends ConsumerState<OtherPage>
   Widget build(BuildContext context) {
     super.build(context);
     final themeState = ref.watch(themeProvider);
-    final bool isCyber = themeState.themeMode == modeCyber;
+    final bool isCyber = themeState.usesCyberPalette;
     _headerIsCyber = isCyber;
     // 壁纸包：缓存顶卡颜色（原因见字段注释）。主题包不缓存，顶卡文字用主题版原来的表达式。
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       _headerTitleColor =
           _headerIsCyber
               ? CyberColors.titleWhite
@@ -206,7 +206,7 @@ class OtherPageState extends ConsumerState<OtherPage>
               _buildUserHeader(),
               // 卡片间距对齐列表页标准（12px，此前 spaceLg 明显宽于其他页）。
               // 主题包的间距写在各卡片的 margin 里，这里不加
-              if (kWallpaperEdition) const SizedBox(height: 12),
+              if (wallpaperMode) const SizedBox(height: 12),
               // APP功能介绍
               _buildAppIntroCard(),
               const SizedBox(height: 12),
@@ -227,7 +227,7 @@ class OtherPageState extends ConsumerState<OtherPage>
       ),
     );
     // 主题包：赛博模式垫 CyberBackground（底部光影）；壁纸包不包，直接透出全局壁纸层（壁纸版写法）
-    if (isCyber && !kWallpaperEdition) {
+    if (isCyber && !wallpaperMode) {
       body = CyberBackground(child: body);
     }
     
@@ -235,7 +235,7 @@ class OtherPageState extends ConsumerState<OtherPage>
       resizeToAvoidBottomInset: false,
       // 壁纸包恒透明（全局壁纸层透出）；主题包按主题版取底色
       backgroundColor:
-          kWallpaperEdition
+          wallpaperMode
               ? Colors.transparent
               : isCyber
               ? CyberColors.bg
@@ -307,7 +307,7 @@ class OtherPageState extends ConsumerState<OtherPage>
   /// - 主题包：主题版卡片，整张卡片包在 CardTransitionSource 里（账号页的转场源）。
   Widget _buildUserHeader() {
     // 主题包：主题版写法——点击后卡片内容隐藏、容器从卡片矩形展开账号页，返回时收回原处（与五列表页同款）
-    if (!kWallpaperEdition) {
+    if (!wallpaperMode) {
       return OtherPageCard.continuous(
         margin: const EdgeInsets.fromLTRB(
           AppleColors.spaceMd,
@@ -405,11 +405,11 @@ class OtherPageState extends ConsumerState<OtherPage>
                         style: TextStyle(
                           // 主题版：跟随自定义字体颜色（赛博走 _customCyberPrimaryOf，非赛博走 _customThemePrimaryOf）
                           // 和全局字重；壁纸版：build 里缓存的颜色 + 固定 w600
-                          color: kWallpaperEdition
+                          color: wallpaperMode
                               ? _headerTitleColor
                               : ref.watch(themeProvider).themeColor.titleColor(),
                           fontSize: 18,
-                          fontWeight: kWallpaperEdition
+                          fontWeight: wallpaperMode
                               ? FontWeight.w600
                               : FontWeight(ref.watch(textWeightProvider)),
                         ),
@@ -428,7 +428,7 @@ class OtherPageState extends ConsumerState<OtherPage>
                           desc.value,
                           style: TextStyle(
                             // 随机语句：主题版走主题的次字体色（赛博/非赛博都走 descColor）；壁纸版用 build 里缓存的颜色
-                            color: kWallpaperEdition
+                            color: wallpaperMode
                                 ? _headerDescColor
                                 : ref.watch(themeProvider).themeColor.descColor(),
                             fontSize: _headerIsCyber ? 12 : 13,
@@ -535,7 +535,7 @@ class OtherPageState extends ConsumerState<OtherPage>
       // 单实例模式：空回调占位消费点击
       return () {};
     }
-    return kWallpaperEdition ? _openAccountPageFromHeader : null;
+    return wallpaperMode ? _openAccountPageFromHeader : null;
   }
 
   /// APP功能介绍卡片
@@ -558,7 +558,7 @@ class OtherPageState extends ConsumerState<OtherPage>
           "APP功能介绍",
           style: TextStyle(
             // 主题版标题跟随全局字重（赛博 16 / 非赛博 17）；壁纸版固定 w600、17
-            fontWeight: kWallpaperEdition
+            fontWeight: wallpaperMode
                 ? FontWeight.w600
                 : FontWeight(ref.watch(textWeightProvider)),
             fontSize: _cardTitleSize,
@@ -568,7 +568,7 @@ class OtherPageState extends ConsumerState<OtherPage>
         const Spacer(),
       ],
     );
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return GlassCard(
         margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
         sigma: 10,
@@ -594,13 +594,13 @@ class OtherPageState extends ConsumerState<OtherPage>
 
   /// 卡片标题字号：主题版赛博 16、非赛博 17；壁纸版固定 17。
   double get _cardTitleSize =>
-      kWallpaperEdition ? 17 : (_headerIsCyber ? 16 : 17);
+      wallpaperMode ? 17 : (_headerIsCyber ? 16 : 17);
 
   /// 「我的」页的卡片外壳按包分流（卡片内容两版共用）：
   /// - 壁纸包：壁纸版的 GlassCard（sigma 10，左右 margin 16）；
   /// - 主题包：主题版的 OtherPageCard.continuous（连续曲率胶囊卡片，margin 用它自己的默认值）。
   Widget _pageCard({required EdgeInsets padding, required Widget child}) {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return GlassCard(
         margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
         sigma: 10,
@@ -739,7 +739,7 @@ class OtherPageState extends ConsumerState<OtherPage>
                 },
               ),
               // 主题版：单实例模式下隐藏「AI 助手」入口（配合按账号槽位隔离策略）；壁纸版无条件展示
-              if (kWallpaperEdition ||
+              if (wallpaperMode ||
                   !SpUtil.getBool(spSingleInstance, defValue: false))
                 _buildFeatureButton(
                   title: "AI 助手",
@@ -901,7 +901,7 @@ class OtherPageState extends ConsumerState<OtherPage>
                 },
               ),
               // 「IP 与代理」主题版排在「修改密码」之前（壁纸版排在「应用设置」之后，见下方展开式）
-              if (!kWallpaperEdition) ipButton,
+              if (!wallpaperMode) ipButton,
               _buildFeatureButton(
                 title: "修改密码",
                 icon: CupertinoIcons.lock_shield,
@@ -942,7 +942,7 @@ class OtherPageState extends ConsumerState<OtherPage>
                 },
               ),
               // 壁纸包专属入口，壁纸版原来的位置：「IP 与代理」之后、「关于软件」之前
-              if (kWallpaperEdition)
+              if (wallpaperMode)
                 ...[ipButton, wallpaperSettingButton, blurButton],
               _buildFeatureButton(
                 title: "关于软件",

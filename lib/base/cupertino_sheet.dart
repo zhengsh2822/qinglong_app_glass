@@ -29,7 +29,7 @@ class CupertinoSheer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, ref) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 提示色统一走 primaryColor（赛博模式下返回 cyan），参与主题切换颜色过渡
     final Color accent = ref.watch(themeProvider).primaryColor;
     final Color textColor =
@@ -83,7 +83,7 @@ class CupertinoSheer extends ConsumerWidget {
 Widget addDivider() {
   return Consumer(
     builder: (context, ref, _) {
-      final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+      final bool isCyber = ref.read(themeProvider).usesCyberPalette;
       if (isCyber) {
         return Container(
           height: 0.5,
@@ -98,8 +98,7 @@ Widget addDivider() {
 
 void showMoreOperate(BuildContext context, List<Widget> list) {
   final bool isCyber =
-      ProviderScope.containerOf(context).read(themeProvider).themeMode ==
-      modeCyber;
+      ProviderScope.containerOf(context).read(themeProvider).usesCyberPalette;
 
   // 统一走弹簧弹层：弹出 / 关闭 / 拖拽松手 / 中途打断
   // 与其它底部弹层共用同一组数值（见 SpringSheetSpec），不再各页各写

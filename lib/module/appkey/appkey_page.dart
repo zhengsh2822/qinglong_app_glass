@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:qinglong_app/base/base_state_widget.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -79,11 +79,11 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     Widget scaffold = Scaffold(
       // 壁纸包：透明，让全局壁纸透出；
       // 主题包：赛博模式下透明让 CyberBackground 的渐变背景透出，苹果模式用主题默认背景
-      backgroundColor: kWallpaperEdition
+      backgroundColor: wallpaperMode
           ? Colors.transparent
           : (isCyber ? Colors.transparent : null),
       floatingActionButton: Visibility(
@@ -136,7 +136,7 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
           // 重采样模糊（进场掉帧），与订阅/依赖管理页同配方。
           // 主题包保持主题版的淡入 + 轻微上移归位（offsetY 14，默认值）。
           return ContentEntrance(
-            offsetY: kWallpaperEdition ? 0 : 14,
+            offsetY: wallpaperMode ? 0 : 14,
             child: body(model, getListByType(model), ref),
           );
         },
@@ -231,7 +231,7 @@ class AppKeyItemCell extends StatelessWidget {
     // 青龙 2.25+：system 为面板内置应用，服务端禁止编辑与删除（403），隐藏入口
     final bool isSystemApp = bean["name"] == "system";
     // 壁纸包：滑动卡（卡片容器 + 滑出操作做成一个组件），壁纸版写法
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return SwipeGlassCard(
         slidableKey: ValueKey(getAppKeyId(bean)),
         isCyber: true,
@@ -293,7 +293,7 @@ class AppKeyItemCell extends StatelessWidget {
     }
     // 主题包：主题版写法（CapsuleGlowCard → ClipPath → Slidable → 纯内容卡片，
     // 滑出按钮色按 isCyber 取，赛博 / 非赛博两条分支都保留）
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 纯内容卡片（无独立阴影；阴影/高光由外层 CapsuleGlowCard 承载，
     // 与 subscribe/env 页面统一，避免阴影被 ClipRRect 裁切）
     final Widget cardChild = _buildCardChild(context);
@@ -403,11 +403,11 @@ class AppKeyItemCell extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(
-        kWallpaperEdition ? 18 : AppleColors.radiusCard,
+        wallpaperMode ? 18 : AppleColors.radiusCard,
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(
-          kWallpaperEdition ? 18 : AppleColors.radiusCard,
+          wallpaperMode ? 18 : AppleColors.radiusCard,
         ),
         onTap: () {
           Navigator.of(context).push(

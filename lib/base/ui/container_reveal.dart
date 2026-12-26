@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 
 /// 共享容器转场的「展开容器」：从 [originRect] 连续展开至全屏的裁剪窗口。
 ///
@@ -128,7 +128,7 @@ class ContainerReveal extends StatelessWidget {
         // 壁纸包：恒做底色渐入（壁纸版的配方。账号页转场在壁纸包里不带模糊，
         // 首帧不透明会在标题位置闪出一块深色块）；主题包：模糊关闭时保持首帧不透明
         final Color baseColor =
-            (kWallpaperEdition || withBlur)
+            (wallpaperMode || withBlur)
                 ? Color.lerp(Colors.transparent, pageBackground, fillT)!
                 : pageBackground;
 

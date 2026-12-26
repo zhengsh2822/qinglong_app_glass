@@ -15,7 +15,7 @@ import 'package:qinglong_app/base/ui/search_cell.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/language_utils.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 import '../../../main.dart';
@@ -114,7 +114,7 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
   }
 
   Widget _buildSearchBar() {
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
     final iconColor = isCyber ? CyberColors.cyan : const Color(0xff5D5E70);
 
     return Padding(
@@ -155,7 +155,7 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
 
     // 【CyberBackground套用位置】赛博模式下，CyberBackground作为根布局包裹Scaffold
     // Scaffold的backgroundColor：赛博下设为Colors.transparent，让底层光影渐变透出来；
@@ -163,7 +163,7 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
     final Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor:
-          kWallpaperEdition
+          wallpaperMode
               ? Colors.transparent
               : isCyber
               ? Colors.transparent

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/container_transform_route.dart';
 import 'package:qinglong_app/base/ui/wallpaper_background.dart';
 import 'package:qinglong_app/module/others/change_account_page.dart';
@@ -23,14 +23,14 @@ Future<void> pushAccountPageFromTitle({
     ContainerTransformRoute(
       sourceRect: sourceRect,
       sourceChild: sourceChild,
-      background: kWallpaperEdition
+      background: wallpaperMode
           ? const WallpaperBackground(cacheBlur: true)
           : null,
       sourceRadius: AppleColors.radiusCard,
       sourceBlurSigma: 0,
       sourceHighlightOpacity: 0,
       sourceBorderColor: Colors.transparent,
-      pageBackground: kWallpaperEdition
+      pageBackground: wallpaperMode
           ? const Color(0xFF080A0D)
           : Theme.of(context).scaffoldBackgroundColor,
       pageBuilder:

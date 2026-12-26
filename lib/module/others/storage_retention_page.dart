@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
@@ -194,7 +194,7 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget body;
     if (_loading) {
@@ -209,8 +209,8 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.only(
           // 列表左右边距只有壁纸版有；主题版的 continuous 卡片通栏
-          left: kWallpaperEdition ? AppleColors.spaceMd : 0,
-          right: kWallpaperEdition ? AppleColors.spaceMd : 0,
+          left: wallpaperMode ? AppleColors.spaceMd : 0,
+          right: wallpaperMode ? AppleColors.spaceMd : 0,
           top: AppleColors.spaceMd,
           bottom: MediaQuery.of(context).viewPadding.bottom + 30,
         ),
@@ -223,14 +223,14 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
     }
 
     // 主题版一侧：赛博外观给整页垫 CyberBackground（壁纸版没有这一步）
-    if (!kWallpaperEdition && isCyber) {
+    if (!wallpaperMode && isCyber) {
       body = CyberBackground(child: body);
     }
 
     return Scaffold(
       // 壁纸包的页面底色由主题层统一给成透明；主题包保持主题版原来的实色背景
       backgroundColor:
-          kWallpaperEdition
+          wallpaperMode
               ? Colors.transparent
               : (isCyber
                   ? CyberColors.bg
@@ -245,7 +245,7 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
   /// 页面背景层按包分开：壁纸版在 body 里多垫一层 [GlassPageBackground]，
   /// 主题版没有这一层。
   Widget _pageBackground({required Widget child}) =>
-      kWallpaperEdition ? GlassPageBackground(child: child) : child;
+      wallpaperMode ? GlassPageBackground(child: child) : child;
 
   /// 卡片外壳按包分开：壁纸包用 [GlassCard]（sigma 10），主题包用主题版原来的
   /// [OtherPageCard.continuous]。
@@ -253,7 +253,7 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
     double sigma = 4,
     EdgeInsets? padding,
     required Widget child,
-  }) => kWallpaperEdition
+  }) => wallpaperMode
       ? GlassCard(sigma: sigma, padding: padding, child: child)
       : OtherPageCard.continuous(padding: padding, child: child);
 

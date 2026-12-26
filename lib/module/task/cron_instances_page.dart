@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
@@ -175,7 +175,7 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget body;
     if (_loading) {
@@ -244,7 +244,7 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
     return Scaffold(
       // 壁纸包：Scaffold 背景必须透明，由路由级 WallpaperBackground 提供背景；
       // 主题包：主题版写法（赛博实色 / 其余外观主题底色）
-      backgroundColor: kWallpaperEdition
+      backgroundColor: wallpaperMode
           ? Colors.transparent
           : (isCyber
                 ? CyberColors.bg
@@ -336,7 +336,7 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
 
     // 卡片外壳按包分流：壁纸包用 GlassCard（壁纸版写法），主题包用主题版的
     // CapsuleGlowCard.continuous；卡片内容只保留一份
-    Widget wrapCard(Widget child) => kWallpaperEdition
+    Widget wrapCard(Widget child) => wallpaperMode
         ? GlassCard(padding: const EdgeInsets.all(14), child: child)
         : CapsuleGlowCard.continuous(
             isCyber: isCyber,

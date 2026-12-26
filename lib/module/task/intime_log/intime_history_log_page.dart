@@ -3,7 +3,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/app_colors.dart';
@@ -170,7 +170,7 @@ class _InTimeHistoryLogPageState extends State<InTimeHistoryLogPage>
         title: widget.title,
       ),
       body:
-          kWallpaperEdition
+          wallpaperMode
               ? GlassPageBackground(child: _buildBody(context))
               : _buildBody(context),
     );

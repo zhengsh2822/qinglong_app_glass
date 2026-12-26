@@ -4,7 +4,7 @@ import 'package:path/path.dart' as ints;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/cupertino_sheet.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
@@ -136,7 +136,7 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
         ),
         Visibility(
           visible: !widget.onlyShowName,
-          child: kWallpaperEdition
+          child: wallpaperMode
               ? GlassCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 15,
@@ -190,7 +190,7 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
             ),
       ],
     );
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return GlassCard(padding: EdgeInsets.zero, child: selector);
     }
     return OtherPageCard(
@@ -219,7 +219,7 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
       ]);
     }
 
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return GestureDetector(
         onTap: () async {
           onUploadTap();

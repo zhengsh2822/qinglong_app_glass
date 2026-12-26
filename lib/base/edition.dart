@@ -1,10 +1,9 @@
-/// 【合并实验】版本开关：一份源码产出两个包。
-///
-/// - 主题包（默认）：不传 `WALLPAPER_EDITION`，行为与合并前的主题版一致。
-/// - 壁纸包：构建时传 `--dart-define=WALLPAPER_EDITION=true`，行为与合并前的壁纸版一致。
-///
-/// 这是阶段 2（双包形态）的过渡做法；阶段 3 把按它分支的外壳代码收成统一入口之后，
-/// 全项目应当搜不到它（见 docs/adr/0005）。
-///
-/// 全项目只允许在这里读取 `WALLPAPER_EDITION`，其它地方一律引用 [kWallpaperEdition]。
-const bool kWallpaperEdition = bool.fromEnvironment('WALLPAPER_EDITION');
+import 'package:qinglong_app/base/appearance.dart';
+
+/// 发布仓库地址（版本专属内容）。ADR-0008：先按外观保留两套——壁纸模式下关于页、应用内
+/// 更新检测、分享链接用壁纸版仓库，其余外观用主题版仓库。合并后的发布方式定下来后只改这里。
+const String kThemeReleaseRepo = 'zhengsh2822/qinglong_app_glass';
+const String kWallpaperReleaseRepo = 'zhengsh2822/qinglong_app_glass_Wallpaper';
+
+/// 当前外观对应的发布仓库（`owner/repo`）
+String get releaseRepo => wallpaperMode ? kWallpaperReleaseRepo : kThemeReleaseRepo;

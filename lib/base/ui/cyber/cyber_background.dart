@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 
 /// 赛博终端全局背景
 ///
@@ -51,11 +51,11 @@ class CyberBackground extends StatelessWidget {
         // 第1层：底色——壁纸包透明（让全局壁纸透过），主题包纯黑；非赛博外观没有这层
         if (isCyber)
           Container(
-            color: kWallpaperEdition ? Colors.transparent : CyberColors.bg,
+            color: wallpaperMode ? Colors.transparent : CyberColors.bg,
           ),
 
         // 第2层（仅主题包赛博外观）：底部光影渐变 — 青色光从底部向上散射
-        if (isCyber && !kWallpaperEdition && showGradient)
+        if (isCyber && !wallpaperMode && showGradient)
           Positioned(
             left: 0,
             right: 0,

@@ -168,7 +168,7 @@ class EditModeButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(themeProvider);
-    final bool isCyber = theme.themeMode == modeCyber;
+    final bool isCyber = theme.usesCyberPalette;
     final Color accent = _resolveAccent(context, theme.primaryColor, isCyber);
 
     final ShapeBorder shape = appCornerBorder(

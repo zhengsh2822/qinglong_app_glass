@@ -107,7 +107,7 @@ class SwipeGlassCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bool cyber =
-        isCyber ?? (ref.watch(themeProvider).themeMode == modeCyber);
+        isCyber ?? (ref.watch(themeProvider).usesCyberPalette);
     final BorderRadius borderRadius = BorderRadius.circular(radius);
     final double effectiveSigma = SpUtil.getDouble(
       spCardBlurSigma,

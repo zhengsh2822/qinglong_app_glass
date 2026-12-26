@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/utils/webdav_backup_utils.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
@@ -97,11 +97,11 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor:
-          kWallpaperEdition
+          wallpaperMode
               ? Colors.transparent
               : ref.watch(themeProvider).themeColor.codeBgColor(),
       appBar: QlAppBar(

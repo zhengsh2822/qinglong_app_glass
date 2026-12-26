@@ -4,7 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -265,7 +265,7 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget content =
         _tabController.index == 0
@@ -294,7 +294,7 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
 
     return Scaffold(
       backgroundColor:
-          kWallpaperEdition
+          wallpaperMode
               ? Colors.transparent
               : isCyber
               ? CyberColors.bg
@@ -518,7 +518,7 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
           ],
         ],
     );
-    return kWallpaperEdition
+    return wallpaperMode
         ? GlassCard(
           margin: EdgeInsets.zero,
           padding: const EdgeInsets.all(14),
@@ -660,7 +660,7 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
           ),
         ],
     );
-    return kWallpaperEdition
+    return wallpaperMode
         ? GlassCard(
           margin: EdgeInsets.zero,
           padding: const EdgeInsets.all(14),

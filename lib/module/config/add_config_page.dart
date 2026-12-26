@@ -21,7 +21,7 @@ import 'package:qinglong_app/utils/file_picker_utils.dart';
 
 import '../others/scripts/script_code_detail_page.dart';
 import 'package:qinglong_app/base/ui/script_image_preview_page.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/upload_pill_button.dart';
@@ -95,7 +95,7 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
                     height: 10,
                   ),
                   // 输入框外壳按包分流：壁纸包用 GlassTextField，主题包保持原来的裸 TextField
-                  if (kWallpaperEdition)
+                  if (wallpaperMode)
                     GlassTextField(
                       focusNode: focusNode,
                       controller: _nameController,
@@ -132,7 +132,7 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
                     height: 10,
                   ),
                   // 上传区外壳按包分流：壁纸包用 GlassCard，主题包保持原来的 Container
-                  if (kWallpaperEdition)
+                  if (wallpaperMode)
                     GlassCard(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 15,
@@ -172,7 +172,7 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
 
   Widget addWidget(BuildContext context) {
     // 上传按钮外壳按包分流：主题包用共享组件 UploadPillButton，壁纸包是页内内联写法
-    if (!kWallpaperEdition) {
+    if (!wallpaperMode) {
       return UploadPillButton(
         onTap: () {
           showMoreOperate(context, [
@@ -348,7 +348,7 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
       },
       behavior: HitTestBehavior.opaque,
       child: Container(
-        height: kWallpaperEdition ? null : 80.0,
+        height: wallpaperMode ? null : 80.0,
         padding: const EdgeInsets.symmetric(
           vertical: 10,
         ),

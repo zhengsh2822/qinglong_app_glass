@@ -2,7 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
@@ -129,7 +129,7 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: QlAppBar(title: "WebDAV备份"),
@@ -307,7 +307,7 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
 
   /// 卡片外壳按包分开：壁纸包用壁纸版的 GlassCard（毛玻璃），
   /// 主题包用主题版原来的 OtherPageCard.continuous。
-  Widget _shellCard(Widget child) => kWallpaperEdition
+  Widget _shellCard(Widget child) => wallpaperMode
       ? GlassCard(margin: EdgeInsets.zero, child: child)
       : OtherPageCard.continuous(margin: EdgeInsets.zero, child: child);
 
@@ -614,7 +614,7 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
       return null;
     }
     if (!mounted) return null;
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     return showSpringSheet<WebDavFile>(
       context: context,
       builder: (sheetContext) {

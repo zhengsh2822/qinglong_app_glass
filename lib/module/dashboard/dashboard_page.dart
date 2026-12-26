@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/api.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/routes.dart';
@@ -275,7 +275,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget body =
         _loading
@@ -299,7 +299,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
       // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
       // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
       backgroundColor:
-          kWallpaperEdition
+          wallpaperMode
               ? Colors.transparent
               : isCyber
               ? CyberColors.bg
@@ -1081,7 +1081,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     Map<String, dynamic>? systemAudit,
     String activeKey,
   ) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final List<String> paragraphs = [];
     if (activeKey == 'panel' && audit != null) {
       if (audit['partial'] == true) {
@@ -1905,7 +1905,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
 
   // 基础卡片容器
   Widget _buildCard({required bool isCyber, required Widget child}) {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       // 统一毛玻璃封装：sigma<=0 时自动退化为纯色（无 BackdropFilter）
       return OptimizedFrostedGlass(
         sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/http/entries_loader.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
@@ -109,7 +109,7 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget body =
         list.isEmpty
             ? const Center(child: LoadingWidget())
@@ -137,7 +137,7 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
                       return const SizedBox.shrink();
                     }
 
-                    if (kWallpaperEdition) {
+                    if (wallpaperMode) {
                       if ((item.isDir ?? false)) {
                         return SwipeGlassCard(
                           slidableKey: ValueKey(item.name ?? ""),
@@ -471,7 +471,7 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
         // 赛博模式下设为透明，让 CyberBackground 的渐变背景透出；苹果模式用主题默认背景；
         // 壁纸包恒透明（背景由路由级 WallpaperBackground 提供）
         backgroundColor:
-            kWallpaperEdition
+            wallpaperMode
                 ? Colors.transparent
                 : isCyber
                 ? Colors.transparent
@@ -494,7 +494,7 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
           },
           title: "任务日志",
         ),
-        body: kWallpaperEdition
+        body: wallpaperMode
             ? GlassPageBackground(child: body)
             : body,
       ),

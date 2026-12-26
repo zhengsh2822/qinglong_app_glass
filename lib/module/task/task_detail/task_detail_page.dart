@@ -10,7 +10,7 @@ import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
@@ -457,7 +457,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
         ],
       ),
       // 壁纸包：壁纸版的 GlassPageBackground；主题包：主题版原样
-      body: kWallpaperEdition ? GlassPageBackground(child: body) : body,
+      body: wallpaperMode ? GlassPageBackground(child: body) : body,
     );
   }
 

@@ -12,7 +12,7 @@ import 'package:qinglong_app/agent/agent_session_store.dart';
 import 'package:qinglong_app/base/ui/agent_toast.dart';
 import 'package:qinglong_app/agent/agent_tools.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -945,7 +945,7 @@ class _AgentPageState extends ConsumerState<AgentPage>
     final action = _pendingAction!;
     // 纯色确认卡片：壁纸版页面背景透明，用卡片实色作底再叠主题色，
     // 避免和对话内容/壁纸叠色透底
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
     final Color solidCard =
         isCyber ? CyberColors.cardBg : AppleColors.bgSecondary;
     // 宽度和对话气泡保持一致（屏宽 82%）并左对齐，不再比消息卡片更宽
@@ -1083,4 +1083,4 @@ class _AgentPageState extends ConsumerState<AgentPage>
 
 /// 页面背景外壳按包分流：壁纸包用壁纸版的 GlassPageBackground，主题包原样。
 Widget _pageBackground(Widget child) =>
-    kWallpaperEdition ? GlassPageBackground(child: child) : child;
+    wallpaperMode ? GlassPageBackground(child: child) : child;

@@ -2,7 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
@@ -21,7 +21,7 @@ import 'package:qinglong_app/base/ui/other_page_card.dart';
 /// - 标题栏 + 右上角关闭按钮
 /// - 标题与列表项字重跟随全局粗细调节（spTextFontWeight）
 ///
-/// 外观按包分流（[kWallpaperEdition]；对外接口两包完全一致）：
+/// 外观按包分流（[wallpaperMode]；对外接口两包完全一致）：
 /// - 壁纸包：弹窗容器 OptimizedFrostedGlass + forceOpaqueSolid（100% 纯色，不跟随
 ///   卡片纯色调节），cyber 青色发光边框 / 其他浅灰边框；选项列表最大高度 = 屏幕高 *
 ///   0.55；选中项 = 主色文字 + 右侧对勾 + 行背景微色，无圆点无分隔线；文案读壁纸版
@@ -55,23 +55,23 @@ Future<void> showSelectorSheet<T>({
   // 同步读取主题状态（在弹窗弹出前一次性读取，避免异步内 ref 失效）
   final container = ProviderScope.containerOf(context);
   final themeModel = container.read(themeProvider);
-  final bool isCyber = themeModel.themeMode == modeCyber;
+  final bool isCyber = themeModel.usesCyberPalette;
   // 弹窗字重跟随全局粗细调节（弹窗为瞬时场景，打开时读取一次）
   final FontWeight fw = FontWeight(container.read(textWeightProvider));
   // 弹窗列表项文案：选中态 = 强调色（保持）；未选中态 = 跟随字体色
   //   - 主标题（label）→ 主字体色；副标题（subtitle）→ 次字体色
   // 壁纸包：壁纸版写法（CyberColors.titleWhite / descColor 读壁纸版自定义字色）；
   // 主题包：主题版写法（走 themeProvider 的 themeColor）
-  final Color mainTextColor = kWallpaperEdition
+  final Color mainTextColor = wallpaperMode
       ? (isCyber ? CyberColors.titleWhite : AppleColors.textPrimary)
       : themeModel.themeColor.titleColor();
-  final Color subTextColor = kWallpaperEdition
+  final Color subTextColor = wallpaperMode
       ? (isCyber ? CyberColors.descColor : AppleColors.textSecondary)
       : themeModel.themeColor.descColor();
   // 强调色：赛博青色；非赛博时壁纸包 AppleColors.accent，主题包跟随主题 primaryColor
   final Color accent = isCyber
       ? CyberColors.cyan
-      : (kWallpaperEdition ? AppleColors.accent : themeModel.primaryColor);
+      : (wallpaperMode ? AppleColors.accent : themeModel.primaryColor);
   final Color dividerColor = isCyber
       ? const Color(0x22FFFFFF)
       : const Color(0xFFE5E5EA);
@@ -86,13 +86,13 @@ Future<void> showSelectorSheet<T>({
             mainAxisSize: MainAxisSize.min,
             children: [
               // 拖动条：壁纸包写死赛博（壁纸版写法）；主题包跟随当前外观
-              kWallpaperEdition
+              wallpaperMode
                   ? const DragHandle(isCyber: true)
                   : DragHandle(isCyber: isCyber),
               Padding(
                 // 标题栏上下内边距：壁纸包 12 / 主题包 10
-                padding: const EdgeInsets.symmetric(
-                  vertical: kWallpaperEdition ? 12.0 : 10.0,
+                padding: EdgeInsets.symmetric(
+                  vertical: wallpaperMode ? 12.0 : 10.0,
                   horizontal: 16,
                 ),
                 child: Row(
@@ -109,7 +109,7 @@ Future<void> showSelectorSheet<T>({
                           color: isCyber
                               ? CyberColors.cyan
                               : AppleColors.textPrimary,
-                          fontFamily: kWallpaperEdition ? 'MiSans' : null,
+                          fontFamily: wallpaperMode ? 'MiSans' : null,
                         ),
                       ),
                     ),
@@ -131,7 +131,7 @@ Future<void> showSelectorSheet<T>({
               ConstrainedBox(
                 constraints: BoxConstraints(
                   maxHeight: MediaQuery.of(context).size.height *
-                      (kWallpaperEdition ? 0.55 : 0.5),
+                      (wallpaperMode ? 0.55 : 0.5),
                 ),
                 child: ListView.builder(
                   shrinkWrap: true,
@@ -143,7 +143,7 @@ Future<void> showSelectorSheet<T>({
                     // 选项行外观按包分流：
                     // - 壁纸包（壁纸版写法）：GestureDetector + 行背景微色，无圆点无分隔线
                     // - 主题包（主题版写法）：_SelectorRow，行首圆点标记 + 行间分隔线
-                    if (kWallpaperEdition) {
+                    if (wallpaperMode) {
                       return GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
@@ -348,7 +348,7 @@ class _SelectorRow<T> extends StatelessWidget {
 ///
 /// 整张卡显示当前选中值的文字，点击后弹出 [showSelectorSheet] 让用户重新选择。
 /// 圆角与其他卡片一致（18），与下拉框外观区分。
-/// 卡片外壳按包分流（[kWallpaperEdition]）：壁纸包 GlassCard / 主题包 OtherPageCard。
+/// 卡片外壳按包分流（[wallpaperMode]）：壁纸包 GlassCard / 主题包 OtherPageCard。
 class SelectorFieldCard extends ConsumerWidget {
   final String hintText;
   final String currentValue;
@@ -365,7 +365,7 @@ class SelectorFieldCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool isCyber = ref.watch(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
     // 字重跟随全局粗细调节
     final FontWeight fw = FontWeight(ref.read(textWeightProvider));
     final String displayText = currentValue.isEmpty ? emptyHint : currentValue;
@@ -384,7 +384,7 @@ class SelectorFieldCard extends ConsumerWidget {
               color: currentValue.isEmpty
                   ? ref.watch(themeProvider).themeColor.descColor()
                   : ref.watch(themeProvider).themeColor.titleColor(),
-              fontFamily: kWallpaperEdition ? 'MiSans' : null,
+              fontFamily: wallpaperMode ? 'MiSans' : null,
             ),
           ),
         ),
@@ -401,7 +401,7 @@ class SelectorFieldCard extends ConsumerWidget {
       behavior: HitTestBehavior.opaque,
       // 触发卡片外壳按包分流（参数各按两版原来的写法）：
       // 壁纸包 GlassCard / 主题包 OtherPageCard
-      child: kWallpaperEdition
+      child: wallpaperMode
           ? GlassCard(
               margin: EdgeInsets.zero,
               padding: const EdgeInsets.symmetric(

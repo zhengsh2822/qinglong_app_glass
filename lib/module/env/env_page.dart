@@ -8,7 +8,7 @@ import 'package:qinglong_app/base/base_state_widget.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
@@ -201,7 +201,7 @@ class EnvPageState extends ConsumerState<EnvPage>
   Widget build(BuildContext context) {
     super.build(context); // keepAlive 保活（AutomaticKeepAliveClientMixin）
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onPanDown: (_) {
@@ -470,7 +470,7 @@ class EnvPageState extends ConsumerState<EnvPage>
 
   Widget searchCell(BuildContext context, WidgetRef ref, EnvViewModel model) {
     // 壁纸包：壁纸版写法（Container 自带高度，只留顶部留白）
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return Container(
         color: Colors.transparent,
         // 只保留顶部留白；底部不设留白，避免与顶部 tab 顶部 padding 拼成宽缝（对齐主题版间距优化）
@@ -674,7 +674,7 @@ class EnvItemCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget cardContent = InkWell(
       // 非编辑模式由外层 CardTransitionSource 接管点击（内层 onTap
       // 为 null 不参与手势仲裁），编辑模式保留勾选行为
@@ -763,7 +763,7 @@ class EnvItemCell extends StatelessWidget {
                                     fontFamily: 'MiSans',
                                     overflow: TextOverflow.ellipsis,
                                     color:
-                                        kWallpaperEdition
+                                        wallpaperMode
                                             ? CyberColors.titleWhite
                                             : ref
                                                 .watch(themeProvider)
@@ -855,7 +855,7 @@ class EnvItemCell extends StatelessWidget {
                         fontFamily: 'MiSans',
                         overflow: TextOverflow.ellipsis,
                       color:
-                          kWallpaperEdition
+                          wallpaperMode
                               ? CyberColors.descColor
                               : ref.watch(themeProvider).themeColor.descColor(),
                       fontSize: 12,
@@ -897,7 +897,7 @@ class EnvItemCell extends StatelessWidget {
         ],
       ),
     );
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       // 壁纸包：滑动卡（卡片容器 + 滑出操作做成一个组件），壁纸版写法
       return SwipeGlassCard(
         slidableKey: ValueKey(bean.sId),
@@ -1131,7 +1131,7 @@ class EnvItemCell extends StatelessWidget {
     bool isCyber,
     Widget cardContent,
   ) {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       // 壁纸包：纯内容——毛玻璃/描边已上移到静态外壳层（SwipeGlassCard），Slidable 只滑内容，
       // ActionPane 按钮落在卡片底板之上（与定时任务/应用管理统一）
       return Material(

@@ -288,7 +288,7 @@ Future<bool?> showConfirmDialog(
   bool danger = false,
 }) {
   final themeState = ProviderScope.containerOf(context).read(themeProvider);
-  final isCyber = themeState.themeMode == modeCyber;
+  final isCyber = themeState.usesCyberPalette;
   final isDark = themeState.themeMode == modeDark;
   final theme = _resolveDialogTheme(
     isCyber,
@@ -392,7 +392,7 @@ Future<String?> showInputDialog(
   List<TextInputFormatter>? inputFormatters,
 }) {
   final themeState = ProviderScope.containerOf(context).read(themeProvider);
-  final isCyber = themeState.themeMode == modeCyber;
+  final isCyber = themeState.usesCyberPalette;
   final isDark = themeState.themeMode == modeDark;
   final theme = _resolveDialogTheme(
     isCyber,
@@ -502,7 +502,7 @@ Future<int?> showFrequencyDialog(
   Future<int?> Function()? valueLoader,
 }) {
   final themeState = ProviderScope.containerOf(context).read(themeProvider);
-  final isCyber = themeState.themeMode == modeCyber;
+  final isCyber = themeState.usesCyberPalette;
   final isDark = themeState.themeMode == modeDark;
   final theme = _resolveDialogTheme(
     isCyber,

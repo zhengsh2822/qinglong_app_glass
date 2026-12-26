@@ -34,7 +34,7 @@ class SelectableChip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
 
     final Color accentColor =
         ref.watch(themeProvider).primaryColor;

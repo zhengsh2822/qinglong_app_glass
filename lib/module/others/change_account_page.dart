@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
@@ -59,7 +59,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
     });
   }
 
-  bool get _isCyber => ref.watch(themeProvider).themeMode == modeCyber;
+  bool get _isCyber => ref.watch(themeProvider).usesCyberPalette;
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +108,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
     final Widget scaffold = Scaffold(
       // 壁纸包：页面底色恒透明（背景由 WallpaperBackground 提供）；
       // 主题版：共享容器转场自带整页底色时透明，否则赛博底色 / 主题默认底色
-      backgroundColor: kWallpaperEdition
+      backgroundColor: wallpaperMode
           ? Colors.transparent
           : entrance != null
           ? Colors.transparent
@@ -247,7 +247,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
       return child;
     }
 
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       // 卡片内容（纯内容，毛玻璃/描边由外层静态外壳承载）
       final Widget cardContent = Material(
         color: Colors.transparent,
@@ -376,9 +376,9 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: kWallpaperEdition ? 'MiSans' : null,
+                    fontFamily: wallpaperMode ? 'MiSans' : null,
                     color:
-                        kWallpaperEdition
+                        wallpaperMode
                             ? CyberColors.titleWhite
                             : ref.watch(themeProvider).themeColor.titleColor(),
                     fontSize: 15,
@@ -391,7 +391,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color:
-                        kWallpaperEdition
+                        wallpaperMode
                             ? CyberColors.descColor
                             : ref.watch(themeProvider).themeColor.descColor(),
                     fontSize: 13,
@@ -484,7 +484,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
 
   /// 添加账号按钮（赛博/非赛博统一布局）
   ///
-  /// 壁纸包（if (kWallpaperEdition) 内）：从卡片共享展开到登录页
+  /// 壁纸包（if (wallpaperMode) 内）：从卡片共享展开到登录页
   /// （ContainerTransformRoute，见 _openAddAccountPage），展开期间隐藏源卡。
   ///
   /// 主题版（其后的代码）：
@@ -495,7 +495,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
   /// 左偏 16/上偏 6/宽 32，源内容整体错位、收回时与真卡瞬间同屏重叠
   /// （曾出现的「文案图标重复错位」根因）。
   Widget addAccount(BuildContext context, int index) {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       final bool isCyber = _isCyber;
       final accentColor =
           isCyber ? CyberColors.cyan : ref.watch(themeProvider).primaryColor;
@@ -560,7 +560,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
       );
     }
 
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 提示色统一走 primaryColor（赛博模式下返回 cyan），参与主题切换颜色过渡
     final accentColor = ref.watch(themeProvider).primaryColor;
     // 统一卡片共享展开组件（与五列表页同款，margin 在组件外层防矩形陷阱）：

@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/edition.dart';
+import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -18,6 +18,7 @@ import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/blur_effect.dart';
 import 'package:qinglong_app/base/ui/button.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
+import 'package:qinglong_app/base/services/wallpaper_service.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/settings_widgets.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
@@ -81,6 +82,9 @@ class _SettingPageState extends ConsumerState<SettingPage>
     }
     return ref.read(themeProvider).themeMode;
   }
+
+  /// 是否「深色那一侧」的外观：赛博或壁纸模式（壁纸模式恒为深色，ADR-0002 / 0008）
+  static bool _isDarkSide(int mode) => mode == modeCyber || mode == modeWallpaper;
 
   /// 切换主题并播放羽化圆形扩散
   ///
@@ -380,7 +384,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
+    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     SystemBean? systemBean;
 
     try {
@@ -410,7 +414,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
     final scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor:
-          kWallpaperEdition
+          wallpaperMode
               ? Colors.transparent
               : isCyber
               ? Colors.transparent
@@ -475,31 +479,29 @@ class _SettingPageState extends ConsumerState<SettingPage>
                             ),
                           ),
                         ),
-                        // 主题版独有的外观开关：壁纸版强制赛博外观，设置页里没有这一项
-                        if (!kWallpaperEdition) ...[
-                          settingsDivider,
-                          // 指针按下位置作为扩散圆心（行内任意位置按下均可记录）
-                          Listener(
-                            onPointerDown: _onThemePointerDown,
-                            child: SettingsSwitchRow(
-                              icon: CupertinoIcons.sun_max,
-                              title: "白色主题",
-                              // 显示值跟随扩散分段目标：反向时开关立刻回位（按钮本身也可打断）
-                              value: _displayThemeMode == modeWhite,
-                              onChanged: (_) {
-                                final int current = _displayThemeMode;
-                                debugPrint(
-                                  '[REVEAL] whiteRow tap display=$current '
-                                  'active=${_revealController != null} seg=$_revealSegmentTarget',
-                                );
-                                _switchThemeWithReveal(
-                                  current == modeWhite ? modeLight : modeWhite,
-                                );
-                                setState(() {});
-                              },
-                            ),
+                        // 外观开关：白色主题
+                        settingsDivider,
+                        // 指针按下位置作为扩散圆心（行内任意位置按下均可记录）
+                        Listener(
+                          onPointerDown: _onThemePointerDown,
+                          child: SettingsSwitchRow(
+                            icon: CupertinoIcons.sun_max,
+                            title: "白色主题",
+                            // 显示值跟随扩散分段目标：反向时开关立刻回位（按钮本身也可打断）
+                            value: _displayThemeMode == modeWhite,
+                            onChanged: (_) {
+                              final int current = _displayThemeMode;
+                              debugPrint(
+                                '[REVEAL] whiteRow tap display=$current '
+                                'active=${_revealController != null} seg=$_revealSegmentTarget',
+                              );
+                              _switchThemeWithReveal(
+                                current == modeWhite ? modeLight : modeWhite,
+                              );
+                              setState(() {});
+                            },
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
@@ -513,8 +515,6 @@ class _SettingPageState extends ConsumerState<SettingPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 壁纸版：「经典页面转场」排在「通用功能」第一行
-                  if (kWallpaperEdition) ...[classicTransitionRow, settingsDivider],
                   SettingsSwitchRow(
                     icon: CupertinoIcons.doc_text,
                     title: "任务自动弹出日志",
@@ -557,9 +557,9 @@ class _SettingPageState extends ConsumerState<SettingPage>
                       setState(() {});
                     },
                   ),
-                  // 主题版独有的 4 个外观开关（壁纸版强制赛博外观，设置页里没有这几项）：
-                  // 这里的「经典页面转场」「深色模式」「毛玻璃效果」「跟随系统」，加上 VIP 卡片里的「白色主题」
-                  if (!kWallpaperEdition) ...[
+                  // 外观开关：「经典页面转场」「深色模式」「壁纸模式」「毛玻璃效果」「跟随系统」，
+                  // 加上 VIP 卡片里的「白色主题」
+                  ...[
                     settingsDivider,
                     classicTransitionRow,
                     settingsDivider,
@@ -569,8 +569,9 @@ class _SettingPageState extends ConsumerState<SettingPage>
                       child: SettingsSwitchRow(
                         icon: CupertinoIcons.moon_circle,
                         title: "深色模式",
-                        // 显示值跟随扩散分段目标：反向时开关立刻回位（按钮本身也可打断）
-                        value: _displayThemeMode == modeCyber,
+                        // 显示值跟随扩散分段目标：反向时开关立刻回位（按钮本身也可打断）。
+                        // 壁纸模式属于深色（ADR-0008）：此时显示为开，关它去浅色
+                        value: _isDarkSide(_displayThemeMode),
                         onChanged: (_) {
                           final int current = _displayThemeMode;
                           debugPrint(
@@ -578,7 +579,31 @@ class _SettingPageState extends ConsumerState<SettingPage>
                             'active=${_revealController != null} seg=$_revealSegmentTarget',
                           );
                           _switchThemeWithReveal(
-                            current == modeCyber ? modeLight : modeCyber,
+                            _isDarkSide(current) ? modeLight : modeCyber,
+                          );
+                          setState(() {});
+                        },
+                      ),
+                    ),
+                    settingsDivider,
+                    // 壁纸模式（ADR-0008）：开 = 壁纸背景 + 玻璃外壳的深色外观，关 = 回到赛博深色。
+                    // 「壁纸设置」「模糊调节」在「我的」页，随这个开关显示 / 隐藏
+                    Listener(
+                      onPointerDown: _onThemePointerDown,
+                      child: SettingsSwitchRow(
+                        icon: CupertinoIcons.photo,
+                        title: "壁纸模式",
+                        value: _displayThemeMode == modeWallpaper,
+                        onChanged: (_) async {
+                          final int current = _displayThemeMode;
+                          if (current != modeWallpaper) {
+                            // 壁纸服务平时不初始化（非壁纸外观用不到）：切过去之前先就绪，
+                            // 否则第一帧只能先画默认渐变
+                            await WallpaperService.instance.ensureInitialized();
+                            if (!mounted) return;
+                          }
+                          _switchThemeWithReveal(
+                            current == modeWallpaper ? modeCyber : modeWallpaper,
                           );
                           setState(() {});
                         },
@@ -747,8 +772,6 @@ class _SettingPageState extends ConsumerState<SettingPage>
       ),
     );
     final Widget page = isCyber ? CyberBackground(child: scaffold) : scaffold;
-    // 壁纸包：壁纸版的设置页没有外观开关，也就没有主题扩散，直接返回页面（壁纸版写法）
-    if (kWallpaperEdition) return page;
     // 主题扩散：下层为实时新主题页，上层为旧主题整页快照（IgnorePointer 便于打断点击）
     return Stack(
       children: [
@@ -765,7 +788,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
   /// - 壁纸包：壁纸版的 SettingsCard（内部是 GlassCard，能透出壁纸）；
   /// - 主题包：主题版的 OtherPageCard（连续曲率胶囊卡片）。
   Widget _editionCard({required Widget child}) {
-    if (kWallpaperEdition) {
+    if (wallpaperMode) {
       return SettingsCard(child: child);
     }
     return OtherPageCard(cornerStyle: AppCornerStyle.continuous, child: child);

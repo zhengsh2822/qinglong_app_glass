@@ -123,11 +123,11 @@ class _TwoFactorSheetState extends ConsumerState<_TwoFactorSheet> {
     return KeyboardAvoidingView(
       child: SpringSheetBody(
         child: GlowSheetContainer(
-          isCyber: theme.themeMode == modeCyber,
+          isCyber: theme.usesCyberPalette,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              DragHandle(isCyber: theme.themeMode == modeCyber),
+              DragHandle(isCyber: theme.usesCyberPalette),
               Flexible(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
