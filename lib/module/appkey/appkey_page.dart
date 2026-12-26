@@ -4,26 +4,27 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/base_state_widget.dart';
+import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
+import 'package:qinglong_app/base/ui/confirm_dialog.dart';
+import 'package:qinglong_app/base/ui/content_entrance.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
 import 'package:qinglong_app/base/ui/floating_search_bar_area.dart';
+import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
 import 'package:qinglong_app/base/ui/tag_chip.dart';
 import 'package:qinglong_app/module/appkey/appkey_detail_page.dart';
 import 'package:qinglong_app/module/appkey/appkey_viewmodel.dart';
 import 'package:qinglong_app/utils/utils.dart';
 
 import 'add_appkey_page.dart';
-import '../../base/ui/container_page_route.dart';
-
-import 'package:qinglong_app/base/ui/content_entrance.dart';
-import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 
 class AppKeyPage extends ConsumerStatefulWidget {
   const AppKeyPage({super.key});
@@ -80,8 +81,11 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
     final _ = ref.watch(themeProvider);
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
     Widget scaffold = Scaffold(
-      // 赛博模式下设为透明，让 CyberBackground 的渐变背景透出；苹果模式用主题默认背景
-      backgroundColor: isCyber ? Colors.transparent : null,
+      // 壁纸包：透明，让全局壁纸透出；
+      // 主题包：赛博模式下透明让 CyberBackground 的渐变背景透出，苹果模式用主题默认背景
+      backgroundColor: kWallpaperEdition
+          ? Colors.transparent
+          : (isCyber ? Colors.transparent : null),
       floatingActionButton: Visibility(
         visible: buttonshow,
         child: FloatingActionButton(
@@ -101,7 +105,8 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
             onTap: () {
               Navigator.of(context)
                   .push(
-                    ContainerPageRoute(
+                    appPageRoute(
+                      blurred: true,
                       builder: (context) => const AddAppKeyPage(bean: {}),
                     ),
                   )
@@ -126,9 +131,12 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
       ),
       body: BaseStateWidget<AppKeyViewModel>(
         builder: (ref, model, child) {
+          // LOADING → CONTENT 切换时内容柔和进场（首次挂载播放一次）。
+          // 纯淡入：列表为毛玻璃卡片，整体位移会迫使 BackdropFilter 逐帧
+          // 重采样模糊（进场掉帧），与订阅/依赖管理页同配方。
+          // 主题包保持主题版的淡入 + 轻微上移归位（offsetY 14，默认值）。
           return ContentEntrance(
-            // LOADING→CONTENT 切换时内容柔和进场（首次挂载播放一次）：
-            // 淡入 + 轻微上移归位，替换"加载完成直接闪现"的生硬切换
+            offsetY: kWallpaperEdition ? 0 : 14,
             child: body(model, getListByType(model), ref),
           );
         },
@@ -149,6 +157,7 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
     List<Map<String, dynamic>> list,
     WidgetRef ref,
   ) {
+    // ⑨ 悬浮搜索框：搜索框固定悬浮顶部，列表从顶部铺满（顶部间距由列表 padding 提供）
     return FloatingSearchBarArea(
       controller: searchText,
       listView: RefreshIndicator(
@@ -160,7 +169,7 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
           data: const IconThemeData(size: 25),
           child: SlidableAutoCloseBehavior(
             child: ListView.separated(
-              // 顶部间距 64 = 搜索框区域(10+44) + 间距10，放在列表内部（滚动时被内容填充，无背景色块）
+              // 顶部间距 64 = 搜索框区域(10+44) + 间距10，放在列表内部（滚动时被内容填充）
               padding: const EdgeInsets.only(top: 64, bottom: 80),
               controller: controller,
               physics: const AlwaysScrollableScrollPhysics(),
@@ -185,6 +194,7 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
                           searchText.text.toLowerCase(),
                         ) ??
                         false)) {
+                  // 卡片间距12px，不用分割线（与定时任务/环境变量一致）
                   return const SizedBox(height: 12);
                 } else {
                   return const SizedBox.shrink();
@@ -218,56 +228,75 @@ class AppKeyItemCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
     // 青龙 2.25+：system 为面板内置应用，服务端禁止编辑与删除（403），隐藏入口
     final bool isSystemApp = bean["name"] == "system";
+    // 壁纸包：滑动卡（卡片容器 + 滑出操作做成一个组件），壁纸版写法
+    if (kWallpaperEdition) {
+      return SwipeGlassCard(
+        slidableKey: ValueKey(getAppKeyId(bean)),
+        isCyber: true,
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        radius: 18,
+        endActions: [
+          if (!isSystemApp)
+            SwipeActionSpec(
+              label: '编辑',
+              icon: CupertinoIcons.pencil_outline,
+              color: const Color(0xFF00F0FF),
+              onTap: () {
+                Navigator.of(context)
+                    .push(
+                      appPageRoute(
+                        blurred: true,
+                        builder: (context) => AddAppKeyPage(bean: bean),
+                      ),
+                    )
+                    .then((value) {
+                      if (!context.mounted) return;
+                      // 编辑页保存后可能留在本页，返回时未必带结果：无条件刷新列表
+                      ref
+                          .read(
+                            SingleAccountPageState.ofAppKeyProvider(context)(
+                              getProviderName(context),
+                            ),
+                          )
+                          .loadData(context);
+                    });
+              },
+            ),
+          SwipeActionSpec(
+            label: '重置',
+            icon: CupertinoIcons.arrow_2_circlepath,
+            color: const Color(0xFFA356D6),
+            onTap: () {
+              WidgetsBinding.instance.endOfFrame.then((value) {
+                if (!context.mounted) return;
+                _reset(context);
+              });
+            },
+          ),
+          if (!isSystemApp)
+            SwipeActionSpec(
+              label: '删除',
+              icon: CupertinoIcons.delete,
+              color: const Color(0xFFFF3D5C),
+              onTap: () {
+                WidgetsBinding.instance.endOfFrame.then((value) {
+                  if (!context.mounted) return;
+                  _del(context, ref);
+                });
+              },
+            ),
+        ],
+        child: _buildCardChild(context),
+      );
+    }
+    // 主题包：主题版写法（CapsuleGlowCard → ClipPath → Slidable → 纯内容卡片，
+    // 滑出按钮色按 isCyber 取，赛博 / 非赛博两条分支都保留）
+    final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
     // 纯内容卡片（无独立阴影；阴影/高光由外层 CapsuleGlowCard 承载，
     // 与 subscribe/env 页面统一，避免阴影被 ClipRRect 裁切）
-    Widget cardChild = Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppleColors.radiusCard),
-        onTap: () {
-          Navigator.of(context).push(
-            ContainerPageRoute(
-              builder: (context) => AppKeyDetailDetailPage(bean),
-            ),
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  bean["name"] ?? "",
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight(ref.watch(textWeightProvider)),
-                    color: ref.watch(themeProvider).themeColor.titleColor(),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  runSpacing: 6,
-                  spacing: 6,
-                  children:
-                      AppKeyViewModel.getScopeNames(
-                        (bean["scopes"] as List<dynamic>?),
-                      ).map((e) => TagChip(label: e)).toList(),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    final Widget cardChild = _buildCardChild(context);
     // 统一结构：CapsuleGlowCard（外层阴影/高光，赛博/非赛博一致）→
     // ClipRRect(18) → Slidable → 纯内容卡片（与 subscribe/env 对齐）
     return CapsuleGlowCard.continuous(
@@ -302,7 +331,7 @@ class AppKeyItemCell extends StatelessWidget {
                 onTap: () {
                     Navigator.of(context)
                         .push(
-                          ContainerPageRoute(
+                          appPageRoute(
                             builder: (context) => AddAppKeyPage(bean: bean),
                           ),
                         )
@@ -363,6 +392,71 @@ class AppKeyItemCell extends StatelessWidget {
             ],
           ),
           child: cardChild,
+        ),
+      ),
+    );
+  }
+
+  /// 卡片主体（两包共用）：透明 Material + InkWell
+  /// 圆角：壁纸包 18（壁纸版写法）；主题包 AppleColors.radiusCard（主题版写法）
+  Widget _buildCardChild(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(
+        kWallpaperEdition ? 18 : AppleColors.radiusCard,
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(
+          kWallpaperEdition ? 18 : AppleColors.radiusCard,
+        ),
+        onTap: () {
+          Navigator.of(context).push(
+            appPageRoute(
+              // 壁纸版写法：进入详情页时加深底层模糊
+              blurred: true,
+              builder: (context) => AppKeyDetailDetailPage(bean),
+            ),
+          );
+        },
+        child: _buildCardContent(context),
+      ),
+    );
+  }
+
+  /// 卡片内容：应用名 + scopes 标签（完整展示全部权限标签，Wrap 自动换行）
+  Widget _buildCardContent(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: SizedBox(
+        // 固定宽度：强制撑满卡片可用宽度，杜绝随标签数量自适应（对齐主题版）
+        width: double.infinity,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              bean["name"] ?? "",
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                overflow: TextOverflow.ellipsis,
+                color: ref.watch(themeProvider).themeColor.titleColor(),
+                fontSize: 16,
+                // 跟随全局字重调节（spTextFontWeight），与主题版一致
+                fontWeight: FontWeight(ref.watch(textWeightProvider)),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              runSpacing: 6,
+              spacing: 6,
+              children:
+                  AppKeyViewModel.getScopeNames(
+                    (bean["scopes"] as List<dynamic>?),
+                  ).map((e) => TagChip(label: e)).toList(),
+            ),
+          ],
         ),
       ),
     );

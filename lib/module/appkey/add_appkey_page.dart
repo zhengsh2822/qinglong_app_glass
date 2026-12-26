@@ -4,22 +4,30 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/http/http.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/module/appkey/appkey_viewmodel.dart';
 import 'package:qinglong_app/utils/extension.dart';
 
 import '../../base/commit_button.dart';
 import '../../base/ql_app_bar.dart';
-import '../../base/ui/keyboard_inset.dart';
 import '../../base/single_account_page.dart';
+import '../../base/ui/glass_card.dart';
+import '../../base/ui/glass_text_field.dart';
+import '../../base/ui/keyboard_inset.dart';
 import '../../base/ui/selectable_chip.dart';
 import '../subscribe/add_subscribe_page.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
+
+
 class AddAppKeyPage extends ConsumerStatefulWidget {
   final Map<String, dynamic> bean;
 
-  const AddAppKeyPage({super.key, required this.bean});
+  const AddAppKeyPage({
+    super.key,
+    required this.bean,
+  });
 
   @override
   ConsumerState<AddAppKeyPage> createState() => _AddAppKeyPageState();
@@ -114,6 +122,211 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
     final Color titleColor =
         isCyber ? CyberColors.titleWhite : AppleColors.textPrimary;
 
+    // 页面内容两包共用。壁纸包在 body 里垫 GlassPageBackground（壁纸版写法），主题包不垫（主题版写法）
+    final Widget content = SingleChildScrollView(
+      primary: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          Padding(
+            // 左右留白：壁纸包 16（壁纸版写法）；主题包 15（主题版写法）
+            padding: const EdgeInsets.symmetric(
+              horizontal: kWallpaperEdition ? 16 : 15,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(
+                  height: 15,
+                ),
+                const TitleWidget(
+                  "名称",
+                  required: true,
+                ),
+                const SizedBox(
+                  height: 10,
+                ),
+                // 壁纸包：GlassTextField（内置可复制菜单）；主题包：主题版的裸 TextField
+                kWallpaperEdition
+                    ? GlassTextField(
+                        controller: _nameController,
+                        hintText: "请输入名称",
+                        maxLines: 3,
+                        minLines: 1,
+                    )
+                    : TextField(
+                        contextMenuBuilder: copyableEditableTextMenu,
+                        controller: _nameController,
+                        maxLines: 3,
+                        minLines: 1,
+                        textAlignVertical: TextAlignVertical.center,
+                        decoration: const InputDecoration(hintText: "请输入名称"),
+                        autofocus: false,
+                    ),
+              ],
+            ),
+          ),
+          Padding(
+            // 左右留白：壁纸包 16（壁纸版写法）；主题包 15（主题版写法）
+            padding: const EdgeInsets.symmetric(
+              horizontal: kWallpaperEdition ? 16 : 15,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(
+                  height: 15,
+                ),
+                const TitleWidget(
+                  "权限",
+                  required: true,
+                ),
+                const SizedBox(
+                  height: 10,
+                ),
+                // 权限平铺多选（SelectableChip 点击切换选中），与主题版一致
+                Wrap(
+                  runSpacing: 8,
+                  spacing: 8,
+                  children: _allPermissions.map((e) {
+                    final selected = selectedPermissions.contains(e);
+                    return SelectableChip(
+                      label: e,
+                      selected: selected,
+                      onToggle: (value) {
+                        setState(() {
+                          if (value) {
+                            selectedPermissions.add(e);
+                          } else {
+                            selectedPermissions.remove(e);
+                          }
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(
+                  height: 15,
+                ),
+                const TitleWidget(
+                  "自定义权限",
+                  required: false,
+                ),
+                const SizedBox(
+                  height: 10,
+                ),
+                // 青龙新增权限时手动输入 scope key，无需等 App 更新
+                Row(
+                  children: [
+                    Expanded(
+                      // 壁纸包：GlassTextField（内置可复制菜单），壁纸版写法；
+                      // 主题包：主题版的裸 TextField
+                      child: kWallpaperEdition
+                          ? GlassTextField(
+                              controller: _customScopeController,
+                              hintText: "青龙新增的 scope key，如 subscriptions",
+                              textInputAction: TextInputAction.done,
+                              onEditingComplete: _addCustomScope,
+                              // 单行输入：禁止换行导致输入框变高，与右侧「添加」按钮对齐
+                              maxLines: 1,
+                              minLines: 1,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 10,
+                              ),
+                          )
+                          : TextField(
+                              contextMenuBuilder: copyableEditableTextMenu,
+                              controller: _customScopeController,
+                              textInputAction: TextInputAction.done,
+                              onSubmitted: (_) => _addCustomScope(),
+                              decoration: const InputDecoration(
+                                hintText: "青龙新增的 scope key，如 subscriptions",
+                              ),
+                          ),
+                    ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: _addCustomScope,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accentColor.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: accentColor.withValues(alpha: 0.5),
+                          ),
+                        ),
+                        child: Text(
+                          "添加",
+                          style: TextStyle(fontSize: 13, color: accentColor),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_customScopes.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _customScopes.map((s) {
+                      // 可删除的自定义 scope 标签（点击删除）
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() => _customScopes.remove(s));
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.only(
+                            left: 10,
+                            right: 6,
+                            top: 4,
+                            bottom: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: accentColor.withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                s,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: titleColor,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                CupertinoIcons.xmark_circle_fill,
+                                size: 14,
+                                color: accentColor,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
@@ -130,160 +343,13 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
                 ? "编辑应用"
                 : "新增应用",
       ),
+      // 与主题版一致：无卡片平铺，字段宽度 = 屏宽-32（左右留白16），
+      // 与内容/标签数量无关，天然固定宽度（杜绝自适应宽窄不一）
       body: KeyboardAvoidingView(
-        child: SingleChildScrollView(
-        primary: true,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 15),
-                  const TitleWidget("名称", required: true),
-                  const SizedBox(height: 10),
-                  TextField(
-                    contextMenuBuilder: copyableEditableTextMenu,
-                    controller: _nameController,
-                    maxLines: 3,
-                    minLines: 1,
-                    textAlignVertical: TextAlignVertical.center,
-                    decoration: const InputDecoration(hintText: "请输入名称"),
-                    autofocus: false,
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 15),
-                  const TitleWidget("权限", required: true),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    runSpacing: 8,
-                    spacing: 8,
-                    children:
-                        _allPermissions.map((e) {
-                          final selected = selectedPermissions.contains(e);
-                          return SelectableChip(
-                            label: e,
-                            selected: selected,
-                            onToggle: (value) {
-                              setState(() {
-                                if (value) {
-                                  selectedPermissions.add(e);
-                                } else {
-                                  selectedPermissions.remove(e);
-                                }
-                              });
-                            },
-                          );
-                        }).toList(),
-                  ),
-                  const SizedBox(height: 15),
-                  const TitleWidget("自定义权限", required: false),
-                  const SizedBox(height: 10),
-                  // 青龙新增权限时手动输入 scope key，无需等 App 更新
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          contextMenuBuilder: copyableEditableTextMenu,
-                          controller: _customScopeController,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _addCustomScope(),
-                          decoration: const InputDecoration(
-                            hintText: "青龙新增的 scope key，如 subscriptions",
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      GestureDetector(
-                        onTap: _addCustomScope,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: accentColor.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: accentColor.withValues(alpha: 0.5),
-                            ),
-                          ),
-                          child: Text(
-                            "添加",
-                            style: TextStyle(fontSize: 13, color: accentColor),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_customScopes.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children:
-                          _customScopes.map((s) {
-                            // 可删除的自定义 scope 标签（点击删除）
-                            return GestureDetector(
-                              onTap: () {
-                                setState(() => _customScopes.remove(s));
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.only(
-                                  left: 10,
-                                  right: 6,
-                                  top: 4,
-                                  bottom: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: accentColor.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: accentColor.withValues(alpha: 0.4),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      s,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: titleColor,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Icon(
-                                      CupertinoIcons.xmark_circle_fill,
-                                      size: 14,
-                                      color: accentColor,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      )),
+        child: kWallpaperEdition
+            ? GlassPageBackground(child: content)
+            : content,
+      ),
     );
   }
 
@@ -330,8 +396,8 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
       response = await SingleAccountPageState.ofApi(context).addAppKey(data);
     }
     EasyLoading.dismiss();
-
     if (!mounted) return;
+
     if (response.success) {
       final bool editing =
           widget.bean.containsKey("_id") || widget.bean.containsKey("id");
