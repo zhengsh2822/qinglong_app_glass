@@ -430,7 +430,6 @@ class _PathActionSheetState extends ConsumerState<_PathActionSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
-    final bool isCyber = theme.usesCyberPalette;
     final Color descColor = theme.themeColor.descColor();
     final Color dividerColor = ref
         .watch(themeProvider)
@@ -438,11 +437,10 @@ class _PathActionSheetState extends ConsumerState<_PathActionSheet> {
         .dividerColor();
     return SpringSheetBody(
       child: GlowSheetContainer(
-        isCyber: isCyber,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            DragHandle(isCyber: isCyber),
+            DragHandle(),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
               child: Column(

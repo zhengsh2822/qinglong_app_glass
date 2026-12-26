@@ -227,16 +227,12 @@ class OtherPageState extends ConsumerState<OtherPage>
       ),
     );
     // 主题包：赛博模式垫 CyberBackground（底部光影）；壁纸包不包，直接透出全局壁纸层（壁纸版写法）
-    if (isCyber && !wallpaperMode) {
-      body = CyberBackground(child: body);
-    }
+    body = AppPage(child: body);
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
       // 壁纸包恒透明（全局壁纸层透出）；主题包按主题版取底色
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : ref.watch(themeProvider).themeColor.pageBg(),
+      backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       body: body,
     );
   }

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 
@@ -42,14 +41,10 @@ class OtherPageCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
-
     return CapsuleGlowCard(
-      isCyber: isCyber,
       isPinned: false,
       margin:
-          margin ??
-          const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
+          margin ?? const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
       padding: padding,
       borderRadius: const BorderRadius.all(
         Radius.circular(AppleColors.radiusCard),

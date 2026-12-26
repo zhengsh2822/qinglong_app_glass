@@ -30,7 +30,6 @@ class _BackupHubPageState extends ConsumerState<BackupHubPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: QlAppBar(title: "文件备份"),
@@ -78,8 +77,7 @@ class _BackupHubPageState extends ConsumerState<BackupHubPage>
                       icon: CupertinoIcons.device_phone_portrait,
                       title: "App 配置备份",
                       // 备份说明文案按包分开
-                      desc:
-                          "账号 + 外观 / 壁纸 / 字体等本地配置 + AI / 京东助手，未登录也能导入",
+                      desc: "账号 + 外观 / 壁纸 / 字体等本地配置 + AI / 京东助手，未登录也能导入",
                       onTap: () {
                         Navigator.of(context).push(
                           appPageRoute(
@@ -97,7 +95,7 @@ class _BackupHubPageState extends ConsumerState<BackupHubPage>
         ),
       ),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   /// 聚合页入口：整块区域（图标 + 标题 + 说明 + 箭头）都可点击
@@ -105,8 +103,8 @@ class _BackupHubPageState extends ConsumerState<BackupHubPage>
   /// [OtherPageCard.continuous]。
   Widget _shellCard({EdgeInsets? margin, required Widget child}) =>
       wallpaperMode
-          ? GlassCard(margin: margin, child: child)
-          : OtherPageCard.continuous(margin: margin, child: child);
+      ? GlassCard(margin: margin, child: child)
+      : OtherPageCard.continuous(margin: margin, child: child);
 
   Widget _buildEntry({
     required IconData icon,

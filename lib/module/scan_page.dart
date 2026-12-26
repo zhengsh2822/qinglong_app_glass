@@ -47,11 +47,8 @@ class ScanPageState extends ConsumerState<ScanPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
+      backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       appBar: QlAppBar(
         title: "扫描缺失的依赖",
         backCall: () {
@@ -76,7 +73,7 @@ class ScanPageState extends ConsumerState<ScanPage> {
           ? GlassPageBackground(child: scanWidget())
           : scanWidget(),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   void _startScan() async {

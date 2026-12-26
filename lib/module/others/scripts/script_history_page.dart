@@ -222,7 +222,6 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Color primaryText = ref.watch(themeProvider).customPrimaryTextColor;
     final Color secondaryText = ref
         .watch(themeProvider)
@@ -358,6 +357,6 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
         ],
       ),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 }

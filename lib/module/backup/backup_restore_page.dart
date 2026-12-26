@@ -79,7 +79,6 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: QlAppBar(title: "备份与恢复"),
@@ -181,7 +180,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
         ),
       ),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   // ==================== 三件套本地备份（原文件备份页内容） ====================
@@ -766,14 +765,12 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
     return showSpringSheet<String>(
       context: context,
       builder: (context) {
-        final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
         return Container(
           decoration: BoxDecoration(
             color: Colors.transparent,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           ),
           child: GlowSheetContainer(
-            isCyber: isCyber,
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
               child: SafeArea(
@@ -887,14 +884,12 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
     await showSpringSheet<void>(
       context: context,
       builder: (context) {
-        final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
         return Container(
           decoration: BoxDecoration(
             color: Colors.transparent,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           ),
           child: GlowSheetContainer(
-            isCyber: isCyber,
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
               child: SafeArea(
@@ -1044,7 +1039,6 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
     return showSpringSheet<String>(
       context: context,
       builder: (context) {
-        final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
         return Container(
           height: MediaQuery.of(context).size.height * 0.85,
           decoration: BoxDecoration(
@@ -1052,7 +1046,6 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           ),
           child: GlowSheetContainer(
-            isCyber: isCyber,
             child: Column(
               children: [
                 Container(

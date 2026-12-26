@@ -201,7 +201,6 @@ class EnvPageState extends ConsumerState<EnvPage>
   Widget build(BuildContext context) {
     super.build(context); // keepAlive 保活（AutomaticKeepAliveClientMixin）
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onPanDown: (_) {
@@ -450,7 +449,7 @@ class EnvPageState extends ConsumerState<EnvPage>
             // 两种外观下保持同一棵树（背景层随外观增减），不写
             // `isCyber ? CyberBackground(child: content) : content`：那样每切换一次外观
             // NestedScrollView 就重建一次，全局键保活的列表会拿着已销毁的旧滚动控制器
-            return CyberBackground(isCyber: isCyber, child: content);
+            return AppPage(child: content);
           },
           model: SingleAccountPageState.ofEnvProvider(context)(
             getProviderName(context),
@@ -968,7 +967,7 @@ class EnvItemCell extends StatelessWidget {
           // 壁纸版写法：展开详情页时加深底层模糊
           blurSigma: 6,
           blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
-          child: _buildCardChild(context, isCyber, cardContent),
+          child: _buildCardChild(context, cardContent),
         ),
       );
     }
@@ -976,7 +975,6 @@ class EnvItemCell extends StatelessWidget {
     if (isCyber) {
       // 赛博模式：用 CyberSlidable（Material elevation 光晕）
       return CapsuleGlowCard.continuous(
-        isCyber: true,
         isPinned: false,
         margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
         child: CyberSlidable(
@@ -1035,13 +1033,12 @@ class EnvItemCell extends StatelessWidget {
               },
             ),
           ],
-          child: _buildCardChild(context, isCyber, cardContent),
+          child: _buildCardChild(context, cardContent),
         ),
       );
     }
 
     return CapsuleGlowCard.continuous(
-      isCyber: false,
       isPinned: false,
       margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
       child: ClipPath(
@@ -1061,7 +1058,6 @@ class EnvItemCell extends StatelessWidget {
                 color: const Color(0xff2F9BD8),
                 icon: CupertinoIcons.doc_on_doc,
                 label: '复制',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () => _copyEnv(bean, context),
               ),
@@ -1077,7 +1073,6 @@ class EnvItemCell extends StatelessWidget {
                 color: const Color(0xff5D5E70),
                 icon: CupertinoIcons.pencil_outline,
                 label: '编辑',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   Navigator.of(context)
@@ -1105,7 +1100,6 @@ class EnvItemCell extends StatelessWidget {
                     ? Icons.dnd_forwardslash
                     : Icons.check_circle_outline_sharp,
                 label: bean.status == 0 ? '禁用' : '启用',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () => enableEnv(context),
               ),
@@ -1114,23 +1108,18 @@ class EnvItemCell extends StatelessWidget {
                 color: const Color(0xffEA4D3E),
                 icon: CupertinoIcons.delete,
                 label: '删除',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () => delEnv(context, ref),
               ),
             ],
           ),
-          child: _buildCardChild(context, isCyber, cardContent),
+          child: _buildCardChild(context, cardContent),
         ),
       ),
     );
   }
 
-  Widget _buildCardChild(
-    BuildContext context,
-    bool isCyber,
-    Widget cardContent,
-  ) {
+  Widget _buildCardChild(BuildContext context, Widget cardContent) {
     if (wallpaperMode) {
       // 壁纸包：纯内容——毛玻璃/描边已上移到静态外壳层（SwipeGlassCard），Slidable 只滑内容，
       // ActionPane 按钮落在卡片底板之上（与定时任务/应用管理统一）

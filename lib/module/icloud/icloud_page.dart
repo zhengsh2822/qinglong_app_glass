@@ -41,11 +41,8 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : ref.watch(themeProvider).themeColor.pageBgClear(),
+      backgroundColor: ref.watch(themeProvider).themeColor.pageBgClear(),
       appBar: QlAppBar(title: "文件备份"),
       body: SingleChildScrollView(
         primary: true,
@@ -368,7 +365,7 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
         ),
       ),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   /// 卡片外壳按包分开：壁纸包用壁纸版的 SettingsCard（毛玻璃），

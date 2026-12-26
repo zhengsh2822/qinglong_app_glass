@@ -266,11 +266,10 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget content = _tabController.index == 0
-        ? _buildTriggersTab(isCyber)
-        : _buildDailyTab(isCyber);
+        ? _buildTriggersTab()
+        : _buildDailyTab();
 
     // 沉浸式悬浮 tab：列表与滚动内容铺满整个 body，卡片从 tab 下方穿过
     Widget body = Stack(
@@ -288,14 +287,10 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
       ],
     );
 
-    if (isCyber) {
-      body = CyberBackground(child: body);
-    }
+    body = AppPage(child: body);
 
     return Scaffold(
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : ref.watch(themeProvider).themeColor.pageBg(),
+      backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(
         title: widget.cronName.isEmpty ? '触发记录' : widget.cronName,
         canBack: true,
@@ -316,7 +311,7 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
     );
   }
 
-  Widget _buildTriggersTab(bool isCyber) {
+  Widget _buildTriggersTab() {
     if (_triggerLoading) {
       return Center(
         child: LoadingWidget(
@@ -356,7 +351,7 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
           if (index == _triggers.length) {
             return _buildMoreFooter();
           }
-          return _buildTriggerCard(isCyber, _triggers[index]);
+          return _buildTriggerCard(_triggers[index]);
         },
       ),
     );
@@ -393,7 +388,7 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
     );
   }
 
-  Widget _buildTriggerCard(bool isCyber, Map<String, dynamic> row) {
+  Widget _buildTriggerCard(Map<String, dynamic> row) {
     final String state = row['state']?.toString() ?? '';
     final String source = row['source']?.toString() ?? '';
     final String? reason = row['reason']?.toString();
@@ -518,7 +513,6 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
             child: cardChild,
           )
         : CapsuleGlowCard.continuous(
-            isCyber: isCyber,
             isPinned: false,
             padding: const EdgeInsets.all(14),
             child: cardChild,
@@ -540,7 +534,7 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
     );
   }
 
-  Widget _buildDailyTab(bool isCyber) {
+  Widget _buildDailyTab() {
     if (_dailyLoading) {
       return Center(
         child: LoadingWidget(
@@ -587,13 +581,13 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
               ),
             );
           }
-          return _buildDailyCard(isCyber, _daily[index - 1]);
+          return _buildDailyCard(_daily[index - 1]);
         },
       ),
     );
   }
 
-  Widget _buildDailyCard(bool isCyber, Map<String, dynamic> row) {
+  Widget _buildDailyCard(Map<String, dynamic> row) {
     String n(dynamic v) => (v ?? 0).toString();
     final Color titleColor = ref.watch(themeProvider).themeColor.titleColor();
     final Color descColor = ref.watch(themeProvider).themeColor.descColor();
@@ -665,7 +659,6 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
             child: cardChild,
           )
         : CapsuleGlowCard.continuous(
-            isCyber: isCyber,
             isPinned: false,
             padding: const EdgeInsets.all(14),
             child: cardChild,

@@ -53,7 +53,6 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 表单内容（两个包共用；卡片外壳按版本分流：壁纸包 GlassCard，主题包 OtherPageCard）
     final Widget formColumn = Column(
       mainAxisSize: MainAxisSize.min,
@@ -98,9 +97,7 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
 
     final Widget scaffold = Scaffold(
       // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
+      backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
         canBack: true,
@@ -148,7 +145,7 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         ),
       ),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   void submit() async {

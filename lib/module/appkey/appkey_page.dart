@@ -79,13 +79,10 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     Widget scaffold = Scaffold(
       // 壁纸包：透明，让全局壁纸透出；
       // 主题包：赛博模式下透明让 CyberBackground 的渐变背景透出，苹果模式用主题默认背景
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
+      backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       floatingActionButton: Visibility(
         visible: buttonshow,
         child: FloatingActionButton(
@@ -149,7 +146,7 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
         },
       ),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   Widget body(
@@ -234,7 +231,6 @@ class AppKeyItemCell extends StatelessWidget {
     if (wallpaperMode) {
       return SwipeGlassCard(
         slidableKey: ValueKey(getAppKeyId(bean)),
-        isCyber: true,
         margin: const EdgeInsets.symmetric(horizontal: 16),
         radius: 18,
         endActions: [
@@ -293,14 +289,12 @@ class AppKeyItemCell extends StatelessWidget {
     }
     // 主题包：主题版写法（CapsuleGlowCard → ClipPath → Slidable → 纯内容卡片，
     // 滑出按钮色按 isCyber 取，赛博 / 非赛博两条分支都保留）
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 纯内容卡片（无独立阴影；阴影/高光由外层 CapsuleGlowCard 承载，
     // 与 subscribe/env 页面统一，避免阴影被 ClipRRect 裁切）
     final Widget cardChild = _buildCardChild(context);
     // 统一结构：CapsuleGlowCard（外层阴影/高光，赛博/非赛博一致）→
     // ClipRRect(18) → Slidable → 纯内容卡片（与 subscribe/env 对齐）
     return CapsuleGlowCard.continuous(
-      isCyber: isCyber,
       isPinned: false,
       margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
       child: ClipPath(
@@ -319,7 +313,6 @@ class AppKeyItemCell extends StatelessWidget {
                   color: ref.watch(themeProvider).themeColor.mutedAccent(),
                   icon: CupertinoIcons.pencil_outline,
                   label: '编辑',
-                  cyberMode: isCyber,
                   width: double.infinity,
                   cornerRadius: 12,
                   iconSize: 22,
@@ -350,7 +343,6 @@ class AppKeyItemCell extends StatelessWidget {
                 color: AppColors.purple,
                 icon: CupertinoIcons.arrow_2_circlepath,
                 label: '重置',
-                cyberMode: isCyber,
                 width: double.infinity,
                 cornerRadius: 12,
                 iconSize: 22,
@@ -372,7 +364,6 @@ class AppKeyItemCell extends StatelessWidget {
                       .dangerBrightColor(),
                   icon: CupertinoIcons.delete,
                   label: '删除',
-                  cyberMode: isCyber,
                   width: double.infinity,
                   cornerRadius: 12,
                   iconSize: 22,

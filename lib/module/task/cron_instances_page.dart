@@ -174,7 +174,6 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget body;
     if (_loading) {
@@ -230,22 +229,18 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
                 ),
               );
             }
-            return _buildItemCard(isCyber, index);
+            return _buildItemCard(index);
           },
         ),
       );
     }
 
-    if (isCyber) {
-      body = CyberBackground(child: body);
-    }
+    body = AppPage(child: body);
 
     return Scaffold(
       // 壁纸包：Scaffold 背景必须透明，由路由级 WallpaperBackground 提供背景；
       // 主题包：主题版写法（赛博实色 / 其余外观主题底色）
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : (ref.watch(themeProvider).themeColor.pageBg()),
+      backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(
         title: widget.cronName.isEmpty ? '运行实例' : widget.cronName,
         canBack: true,
@@ -319,7 +314,7 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
     return '${hours}h${minutes % 60}m';
   }
 
-  Widget _buildItemCard(bool isCyber, int index) {
+  Widget _buildItemCard(int index) {
     final row = _items[index];
     final int id = (row['id'] as num?)?.toInt() ?? 0;
     final int status = (row['status'] as num?)?.toInt() ?? 1;
@@ -335,7 +330,6 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
     Widget wrapCard(Widget child) => wallpaperMode
         ? GlassCard(padding: const EdgeInsets.all(14), child: child)
         : CapsuleGlowCard.continuous(
-            isCyber: isCyber,
             isPinned: false,
             padding: const EdgeInsets.all(14),
             child: child,

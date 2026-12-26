@@ -12,17 +12,15 @@ import 'package:qinglong_app/base/theme.dart';
 /// - 赛博：深色 cardBg + 青色发光边框(alpha 0.2) + 青色顶部高光
 ///   + 青色内发光 + 青色外发光
 class GlowSheetContainer extends StatelessWidget {
-  final bool isCyber;
   final Widget child;
 
-  const GlowSheetContainer({
-    super.key,
-    required this.isCyber,
-    required this.child,
-  });
+  const GlowSheetContainer({super.key, required this.child});
 
   @override
   Widget build(BuildContext context) {
+    // 赛博发光样式按外观取，调用方不传
+    final bool isCyber = context.themeColors.onDarkPalette;
+
     final List<BoxShadow> glow;
     final Color bg;
     final BorderSide border;
@@ -96,9 +94,7 @@ class GlowSheetContainer extends StatelessWidget {
 
 /// 顶部圆角拖拽条（底部弹层通用）
 class DragHandle extends StatelessWidget {
-  final bool isCyber;
-
-  const DragHandle({super.key, required this.isCyber});
+  const DragHandle({super.key});
 
   @override
   Widget build(BuildContext context) {

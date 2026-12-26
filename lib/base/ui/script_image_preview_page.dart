@@ -47,7 +47,6 @@ class ScriptImagePreviewPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       backgroundColor: ref.watch(themeProvider).themeColor.codePageBg(),
       appBar: QlAppBar(
@@ -65,7 +64,7 @@ class ScriptImagePreviewPage extends ConsumerWidget {
       ),
     );
     // 赛博模式：CyberBackground 包裹透明 Scaffold，与脚本详情页同款处理
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 }
 

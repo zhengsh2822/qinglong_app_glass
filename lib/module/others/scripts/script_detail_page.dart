@@ -233,7 +233,6 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
 
     // 【CyberBackground套用位置】赛博模式下，CyberBackground作为根布局包裹Scaffold
     // Scaffold的backgroundColor设为Colors.transparent，让底层光影渐变透出来
@@ -297,9 +296,7 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
     );
 
     // 赛博模式：CyberBackground包裹透明Scaffold，光影渐变穿透整个页面
-    return isCyber
-        ? CyberBackground(showGradient: false, child: scaffold)
-        : scaffold;
+    return AppPage(showGradient: false, child: scaffold);
   }
 
   Future<void> loadData() async {

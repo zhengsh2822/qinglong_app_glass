@@ -41,16 +41,13 @@ class _UpdateMaxAccountPageState extends ConsumerState<UpdateMaxAccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget page = GestureDetector(
       onTap: () {
         FocusManager.instance.primaryFocus?.unfocus();
       },
       child: Scaffold(
         // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
-        backgroundColor: wallpaperMode
-            ? Colors.transparent
-            : (ref.watch(themeProvider).themeColor.scaffoldBg()),
+        backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
         resizeToAvoidBottomInset: false,
         appBar: QlAppBar(
           canBack: true,
@@ -109,7 +106,7 @@ class _UpdateMaxAccountPageState extends ConsumerState<UpdateMaxAccountPage> {
         ),
       ),
     );
-    return isCyber ? CyberBackground(child: page) : page;
+    return AppPage(child: page);
   }
 
   void commit(BuildContext context) {

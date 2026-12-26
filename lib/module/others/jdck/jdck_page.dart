@@ -655,8 +655,6 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     required Widget Function(BuildContext) builder,
     bool barrierDismissible = true,
   }) {
-    final isCyber = ref.read(themeProvider).usesCyberPalette;
-
     return showGeneralDialog<T>(
       context: context,
       useRootNavigator: false,
@@ -721,7 +719,6 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 380),
                               child: CapsuleGlowCard.continuous(
-                                isCyber: isCyber,
                                 padding: const EdgeInsets.fromLTRB(
                                   28,
                                   28,
@@ -1556,22 +1553,19 @@ class _JdckPageState extends ConsumerState<JdckPage> {
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
     final Color primaryColor = ref.watch(themeProvider).primaryColor;
 
     Widget body = SafeArea(
       child: Column(
         children: [
-          _buildStatusBar(isCyber, primaryColor),
-          _buildControlPanel(isCyber, primaryColor),
-          Expanded(child: _buildWebView(isCyber)),
+          _buildStatusBar(primaryColor),
+          _buildControlPanel(primaryColor),
+          Expanded(child: _buildWebView()),
         ],
       ),
     );
 
-    if (isCyber) {
-      body = CyberBackground(child: body);
-    }
+    body = AppPage(child: body);
 
     return Scaffold(
       appBar: AppBar(
@@ -1610,9 +1604,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
         ],
       ),
       // 壁纸包：透明，底色由主题层统一给；主题包：赛博底色或主题底色
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : ref.watch(themeProvider).themeColor.pageBg(),
+      backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       // 弹窗作为页面 Stack 子 widget — 跟随页面 lifecycle
       // tabbar 切换页面隐藏时弹窗自动跟随隐藏
       // Stack 嵌套坐标系：弹窗用 screen 坐标，通过 _buildPhoneListOverlay 内部减去 AppBar/statusBar
@@ -1634,7 +1626,6 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     // Scaffold body origin (相对屏幕) = AppBar bottom = kToolbarHeight + statusBar
     final double topInStack =
         offset.dy - kToolbarHeight - MediaQuery.of(context).padding.top;
-    final isCyber = ref.watch(themeProvider).usesCyberPalette;
     final primaryColor = ref.watch(themeProvider).primaryColor;
 
     return Stack(
@@ -1662,7 +1653,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                       ref.watch(themeProvider).themeColor.jdckCardRadius(),
                     ),
                     forceOpaqueSolid: true,
-                    child: _buildPhoneListCard(isCyber, primaryColor),
+                    child: _buildPhoneListCard(primaryColor),
                   )
                 : ClipPath(
                     clipper: ShapeBorderClipper(
@@ -1673,7 +1664,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                             .jdckCardRadius(),
                       ),
                     ),
-                    child: _buildPhoneListCard(isCyber, primaryColor),
+                    child: _buildPhoneListCard(primaryColor),
                   ),
           ),
         ),
@@ -1682,7 +1673,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
   }
 
   /// 账号选择下拉卡片（主题包：受「毛玻璃效果」开关控制，关掉退成实色卡；壁纸包：只出容器，模糊由外层负责）
-  Widget _buildPhoneListCard(bool isCyber, Color primaryColor) {
+  Widget _buildPhoneListCard(Color primaryColor) {
     final bool blurEnabled = ref.watch(blurEffectProvider);
 
     final card = Container(
@@ -1779,7 +1770,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
   }
 
   /// 青龙登录状态指示条
-  Widget _buildStatusBar(bool isCyber, Color primaryColor) {
+  Widget _buildStatusBar(Color primaryColor) {
     if (_qlLoggedIn) {
       return Container(
         width: double.infinity,
@@ -1829,7 +1820,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     );
   }
 
-  Widget _buildControlPanel(bool isCyber, Color primaryColor) {
+  Widget _buildControlPanel(Color primaryColor) {
     // 账号选择框：内容两包共用；外壳和取色按包分开
     final Widget selectorBox = Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -1890,7 +1881,6 @@ class _JdckPageState extends ConsumerState<JdckPage> {
               Icons.add,
               '添加',
               _showAddPhoneDialog,
-              isCyber,
               primaryColor,
             ),
             const SizedBox(width: AppleColors.spaceSm),
@@ -1898,7 +1888,6 @@ class _JdckPageState extends ConsumerState<JdckPage> {
               Icons.delete_outline,
               '删除',
               _showDeleteConfirmDialog,
-              isCyber,
               primaryColor,
             ),
           ],
@@ -1906,19 +1895,12 @@ class _JdckPageState extends ConsumerState<JdckPage> {
         const SizedBox(height: AppleColors.spaceSm),
         Row(
           children: [
-            _buildActionButton(
-              Icons.input,
-              '输入',
-              _inputPhone,
-              isCyber,
-              primaryColor,
-            ),
+            _buildActionButton(Icons.input, '输入', _inputPhone, primaryColor),
             const SizedBox(width: AppleColors.spaceSm),
             _buildActionButton(
               Icons.cookie_outlined,
               '获取',
               _getCookie,
-              isCyber,
               primaryColor,
             ),
             const SizedBox(width: AppleColors.spaceSm),
@@ -1926,7 +1908,6 @@ class _JdckPageState extends ConsumerState<JdckPage> {
               Icons.refresh,
               '重置',
               _resetWebView,
-              isCyber,
               primaryColor,
             ),
           ],
@@ -1942,7 +1923,6 @@ class _JdckPageState extends ConsumerState<JdckPage> {
             child: panelChild,
           )
         : CapsuleGlowCard.continuous(
-            isCyber: isCyber,
             isPinned: false,
             margin: const EdgeInsets.all(AppleColors.spaceMd),
             padding: const EdgeInsets.all(AppleColors.spaceSm),
@@ -1954,7 +1934,6 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     IconData icon,
     String label,
     VoidCallback onPressed,
-    bool isCyber,
     Color primaryColor,
   ) {
     return Expanded(
@@ -1973,7 +1952,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     );
   }
 
-  Widget _buildWebView(bool isCyber) {
+  Widget _buildWebView() {
     final Widget webContent = ClipPath(
       clipper: ShapeBorderClipper(
         shape: appCornerBorder(radius: AppleColors.radiusCard),
@@ -2002,7 +1981,6 @@ class _JdckPageState extends ConsumerState<JdckPage> {
             child: webContent,
           )
         : CapsuleGlowCard.continuous(
-            isCyber: isCyber,
             isPinned: false,
             margin: const EdgeInsets.all(AppleColors.spaceMd),
             child: webContent,

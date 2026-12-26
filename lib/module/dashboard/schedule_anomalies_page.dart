@@ -215,19 +215,14 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
-    Widget body = _buildBody(isCyber);
-    if (isCyber) {
-      body = CyberBackground(child: body);
-    }
+    Widget body = _buildBody();
+    body = AppPage(child: body);
 
     return Scaffold(
       // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
       // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : ref.watch(themeProvider).themeColor.pageBg(),
+      backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(
         title: '$_kindTitle · $_sourceName',
         canBack: true,
@@ -248,7 +243,7 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
     );
   }
 
-  Widget _buildBody(bool isCyber) {
+  Widget _buildBody() {
     if (_loading) {
       return Center(
         child: LoadingWidget(
@@ -353,7 +348,7 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
                 padding: EdgeInsets.only(
                   bottom: i == _rows.length - 1 ? 0 : 12,
                 ),
-                child: _buildRowCard(isCyber, entry.value),
+                child: _buildRowCard(entry.value),
               );
             }),
           if (_total > _pageSize) ...[
@@ -415,7 +410,7 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
     );
   }
 
-  Widget _buildRowCard(bool isCyber, Map<String, dynamic> row) {
+  Widget _buildRowCard(Map<String, dynamic> row) {
     final Color titleColor = ref.watch(themeProvider).themeColor.titleColor();
     final Color descColor = ref.watch(themeProvider).themeColor.descColor();
     final String taskId = row['task']?.toString() ?? '-';
@@ -500,7 +495,6 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
       );
     }
     return CapsuleGlowCard.continuous(
-      isCyber: isCyber,
       isPinned: false,
       padding: const EdgeInsets.all(14),
       child: content,

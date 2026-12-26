@@ -75,9 +75,7 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
     final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
+      backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
         title: "通知设置",
@@ -259,7 +257,7 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
         ),
       ),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   void initData() {

@@ -65,7 +65,6 @@ class _AboutPageState extends ConsumerState<AboutPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 标题字重跟随全局粗细调节
     _globalFw = FontWeight(ref.watch(textWeightProvider));
     SystemBean? systemBean;
@@ -81,9 +80,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
     final Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
       // 壁纸包恒透明（全局壁纸层透出）；主题包：赛博透明让 CyberBackground 的渐变透出，否则主题底色
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : ref.watch(themeProvider).themeColor.pageBgClear(),
+      backgroundColor: ref.watch(themeProvider).themeColor.pageBgClear(),
       appBar: QlAppBar(canBack: true, title: "关于软件"),
       body: SingleChildScrollView(
         child: SizedBox(
@@ -478,7 +475,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
         ),
       ),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   /// 卡片外壳按包分流（卡片内容两版相同）：

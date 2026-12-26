@@ -22,7 +22,6 @@ import 'package:qinglong_app/base/theme.dart';
 /// 用法：定时任务列表卡片（Slidable 外层）、我的页面卡片等列表项容器。
 class CapsuleGlowCard extends StatelessWidget {
   final Widget child;
-  final bool isCyber;
   final bool isPinned;
 
   /// 定时任务页面专属置顶新样式（仅定时任务传 true）：
@@ -46,7 +45,6 @@ class CapsuleGlowCard extends StatelessWidget {
   const CapsuleGlowCard({
     super.key,
     required this.child,
-    required this.isCyber,
     this.isPinned = false,
     this.newPinnedStyle = false,
     this.glowIntensity = 0.5,
@@ -64,7 +62,6 @@ class CapsuleGlowCard extends StatelessWidget {
   const CapsuleGlowCard.continuous({
     super.key,
     required this.child,
-    required this.isCyber,
     this.isPinned = false,
     this.newPinnedStyle = false,
     this.glowIntensity = 0.5,
@@ -76,6 +73,8 @@ class CapsuleGlowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 赛博发光样式按外观取（深色配色：赛博 / 壁纸模式），调用方不传
+    final bool isCyber = context.themeColors.onDarkPalette;
     final double g = glowIntensity.clamp(0.0, 1.0);
     final double boost = isPinned ? 1.25 : 1.0;
     final List<BoxShadow> glow;

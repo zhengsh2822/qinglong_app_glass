@@ -231,7 +231,6 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
                   if ((item.isDir ?? false)) {
                     if (isCyber) {
                       return CapsuleGlowCard.continuous(
-                        isCyber: true,
                         isPinned: false,
                         // 卡片化：与壁纸版一致的逐项卡片（主题版卡片语言）
                         margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -270,7 +269,6 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
                       );
                     }
                     return CapsuleGlowCard.continuous(
-                      isCyber: false,
                       isPinned: false,
                       // 卡片化：与壁纸版一致的逐项卡片（主题版卡片语言）
                       margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -299,7 +297,6 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
                                     deleteFold(item);
                                   });
                                 },
-                                cyberMode: false,
                                 width: double.infinity,
                                 cornerRadius: 12,
                                 iconSize: 22,
@@ -325,7 +322,6 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
                   } else {
                     if (isCyber) {
                       return CapsuleGlowCard.continuous(
-                        isCyber: true,
                         isPinned: false,
                         // 卡片化：与壁纸版一致的逐项卡片（主题版卡片语言）
                         margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -381,7 +377,6 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
                       );
                     }
                     return CapsuleGlowCard.continuous(
-                      isCyber: false,
                       isPinned: false,
                       // 卡片化：与壁纸版一致的逐项卡片（主题版卡片语言）
                       margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -410,7 +405,6 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
                                     deleteFold(item);
                                   });
                                 },
-                                cyberMode: false,
                                 width: double.infinity,
                                 cornerRadius: 12,
                                 iconSize: 22,
@@ -464,9 +458,7 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
       child: Scaffold(
         // 赛博模式下设为透明，让 CyberBackground 的渐变背景透出；苹果模式用主题默认背景；
         // 壁纸包恒透明（背景由路由级 WallpaperBackground 提供）
-        backgroundColor: wallpaperMode
-            ? Colors.transparent
-            : ref.watch(themeProvider).themeColor.scaffoldBg(),
+        backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
         floatingActionButton: Visibility(
           visible: buttonshow,
           child: FloatingActionButton(
@@ -488,7 +480,7 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
         body: wallpaperMode ? GlassPageBackground(child: body) : body,
       ),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   Future<void> loadData() async {

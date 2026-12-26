@@ -129,7 +129,6 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: QlAppBar(title: "WebDAV备份"),
@@ -171,7 +170,7 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
         ),
       ),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   // ==================== 服务器配置 ====================
@@ -397,9 +396,8 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
       await _guardCert(
         () => WebDavBackupUtils.backupAll(
           _index,
-          onProgress:
-              (stage, progress) =>
-                  QlProgressOverlay.update(status: stage, progress: progress),
+          onProgress: (stage, progress) =>
+              QlProgressOverlay.update(status: stage, progress: progress),
         ),
         status: "备份中",
       );
@@ -430,11 +428,10 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
         () => WebDavBackupUtils.downloadBackup(
           _index,
           file.name,
-          onReceiveProgress:
-              (received, total) => QlProgressOverlay.update(
-                status: "下载备份",
-                progress: total > 0 ? received / total : null,
-              ),
+          onReceiveProgress: (received, total) => QlProgressOverlay.update(
+            status: "下载备份",
+            progress: total > 0 ? received / total : null,
+          ),
         ),
         status: "下载备份",
       );
@@ -540,9 +537,8 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
         () => WebDavBackupUtils.backupFullPanel(
           _index,
           _selected.toList(),
-          onProgress:
-              (stage, progress) =>
-                  QlProgressOverlay.update(status: stage, progress: progress),
+          onProgress: (stage, progress) =>
+              QlProgressOverlay.update(status: stage, progress: progress),
         ),
         status: "全量备份中",
       );
@@ -573,9 +569,8 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
           _index,
           file.name,
           pass,
-          onProgress:
-              (stage, progress) =>
-                  QlProgressOverlay.update(status: stage, progress: progress),
+          onProgress: (stage, progress) =>
+              QlProgressOverlay.update(status: stage, progress: progress),
         ),
         status: "下载备份",
       );
@@ -614,13 +609,11 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
       return null;
     }
     if (!mounted) return null;
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     return showSpringSheet<WebDavFile>(
       context: context,
       builder: (sheetContext) {
         return SpringSheetBody(
           child: GlowSheetContainer(
-            isCyber: isCyber,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.of(sheetContext).size.height * 0.65,
@@ -628,7 +621,7 @@ class _WebDavPageState extends ConsumerState<WebDavPage>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DragHandle(isCyber: isCyber),
+                  DragHandle(),
                   Text(
                     "选择备份文件",
                     style: TextStyle(

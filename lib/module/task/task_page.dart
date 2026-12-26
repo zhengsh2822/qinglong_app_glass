@@ -258,7 +258,6 @@ class TaskPageState extends ConsumerState<TaskPage>
     if (!wallpaperMode) {
       _globalFw = FontWeight(ref.watch(textWeightProvider));
     }
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     if (widget.onlyShowPullRepo) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -581,7 +580,7 @@ class TaskPageState extends ConsumerState<TaskPage>
           // `isCyber ? CyberBackground(child: taskBody) : taskBody`：那样每切换一次外观
           // NestedScrollView 就重建一次，refreshKey 保活的列表会拿着已销毁的旧滚动控制器
           // （搜索栏不再跟随列表收起、松手惯性滚动失效，重启 App 才恢复）
-          return CyberBackground(isCyber: isCyber, child: taskBody);
+          return AppPage(child: taskBody);
         }(),
       ),
     );
@@ -1175,7 +1174,6 @@ class TaskItemCell extends StatelessWidget {
       // 复用 CyberSlidable 组件（与 appkey_page/change_account_page 一致），
       // 它的 CustomSlidableAction 用 Material elevation 渲染赛博按钮光晕
       return CapsuleGlowCard.continuous(
-        isCyber: true,
         isPinned: bean.isPinned == 1,
         newPinnedStyle: true,
         margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
@@ -1269,7 +1267,6 @@ class TaskItemCell extends StatelessWidget {
 
     final bool isPinnedT = bean.isPinned == 1;
     return CapsuleGlowCard.continuous(
-      isCyber: false,
       isPinned: isPinnedT,
       newPinnedStyle: true,
       margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
@@ -1289,7 +1286,6 @@ class TaskItemCell extends StatelessWidget {
                 color: ref.watch(themeProvider).themeColor.mutedAccent(),
                 icon: CupertinoIcons.pencil_outline,
                 label: '编辑',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   Navigator.of(context).push(
@@ -1307,7 +1303,6 @@ class TaskItemCell extends StatelessWidget {
                     ? CupertinoIcons.pin
                     : CupertinoIcons.pin_slash,
                 label: (bean.isPinned ?? 0) == 0 ? '置顶' : '取消',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   WidgetsBinding.instance.endOfFrame.then((_) {
@@ -1323,7 +1318,6 @@ class TaskItemCell extends StatelessWidget {
                     ? CupertinoIcons.eye_slash
                     : CupertinoIcons.checkmark_alt_circle,
                 label: bean.isDisabled! == 0 ? '禁用' : '启用',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   WidgetsBinding.instance.endOfFrame.then((_) {
@@ -1337,7 +1331,6 @@ class TaskItemCell extends StatelessWidget {
                 color: ref.watch(themeProvider).themeColor.dangerDeepColor(),
                 icon: CupertinoIcons.delete,
                 label: '删除',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   WidgetsBinding.instance.endOfFrame.then((_) {
@@ -1360,7 +1353,6 @@ class TaskItemCell extends StatelessWidget {
                     ? CupertinoIcons.memories
                     : CupertinoIcons.stop_circle,
                 label: bean.status! == 1 ? '运行' : '停止',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   if (bean.status! == 1) {
@@ -1379,7 +1371,6 @@ class TaskItemCell extends StatelessWidget {
                 color: const Color(0xff606467),
                 icon: CupertinoIcons.text_justifyleft,
                 label: '日志',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () => logCron(context, ref),
               ),

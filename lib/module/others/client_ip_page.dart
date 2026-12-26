@@ -191,7 +191,6 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget body;
     if (_loading) {
@@ -214,26 +213,22 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
             bottom: MediaQuery.of(context).viewPadding.bottom + 30,
           ),
           children: [
-            if (_errorMsg != null) _buildErrorCard(isCyber),
-            _buildProxyCard(isCyber),
+            if (_errorMsg != null) _buildErrorCard(),
+            _buildProxyCard(),
             const SizedBox(height: AppleColors.spaceMd),
-            _buildDiagnoseCard(isCyber),
+            _buildDiagnoseCard(),
             const SizedBox(height: AppleColors.spaceMd),
-            _buildBlacklistCard(isCyber),
+            _buildBlacklistCard(),
           ],
         ),
       );
     }
 
-    if (isCyber) {
-      body = CyberBackground(child: body);
-    }
+    body = AppPage(child: body);
 
     return Scaffold(
       // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : ref.watch(themeProvider).themeColor.pageBg(),
+      backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       // 标题用「IP 与代理」（主题版写法，已拍板两包统一）
       appBar: QlAppBar(title: 'IP 与代理', canBack: true),
       body: KeyboardAvoidingView(
@@ -243,7 +238,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
     );
   }
 
-  Widget _buildErrorCard(bool isCyber) {
+  Widget _buildErrorCard() {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppleColors.spaceMd),
       child: _shellCard(
@@ -259,7 +254,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
     );
   }
 
-  Widget _buildCardTitle(String title, bool isCyber) {
+  Widget _buildCardTitle(String title) {
     return Text(
       title,
       style: TextStyle(
@@ -271,7 +266,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
   }
 
   // 可信代理解析配置
-  Widget _buildProxyCard(bool isCyber) {
+  Widget _buildProxyCard() {
     final Color desc = ref.watch(themeProvider).themeColor.descColor();
     final String sourceText = _source == 'environment'
         ? '环境变量 QL_TRUST_PROXY'
@@ -282,7 +277,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildCardTitle('可信代理解析', isCyber),
+          _buildCardTitle('可信代理解析'),
           const SizedBox(height: 6),
           Text(
             '影响面板如何识别客户端真实 IP，取值同 Express trust proxy：'
@@ -353,7 +348,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
   }
 
   // 访问链路诊断
-  Widget _buildDiagnoseCard(bool isCyber) {
+  Widget _buildDiagnoseCard() {
     final Color desc = ref.watch(themeProvider).themeColor.descColor();
     final Map<String, dynamic>? d = _diagnose;
     final List hops = (d?['hops'] as List?) ?? const [];
@@ -365,7 +360,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildCardTitle('访问链路诊断', isCyber),
+          _buildCardTitle('访问链路诊断'),
           const SizedBox(height: 6),
           Text(
             '查看面板实际识别到的客户端 IP 与经过的代理跳数',
@@ -460,7 +455,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
   }
 
   // 登录 IP 黑名单
-  Widget _buildBlacklistCard(bool isCyber) {
+  Widget _buildBlacklistCard() {
     final Color desc = ref.watch(themeProvider).themeColor.descColor();
 
     return _shellCard(
@@ -468,7 +463,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildCardTitle('登录 IP 黑名单', isCyber),
+          _buildCardTitle('登录 IP 黑名单'),
           const SizedBox(height: 6),
           Text(
             '黑名单中的 IP 将无法登录面板（仅支持单个 IPv4/IPv6，不支持网段）',

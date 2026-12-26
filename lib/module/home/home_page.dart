@@ -400,11 +400,10 @@ class HomePageState extends ConsumerState<HomePage> {
       context: context,
       builder: (ctx) => SpringSheetBody(
         child: GlowSheetContainer(
-          isCyber: ref.read(themeProvider).usesCyberPalette,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              DragHandle(isCyber: ref.read(themeProvider).usesCyberPalette),
+              const DragHandle(),
               ...rows.asMap().entries.map((entry) {
                 final int index = entry.key;
                 final CupertinoSheer item = entry.value as CupertinoSheer;

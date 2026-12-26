@@ -19,7 +19,6 @@ class DialogButton extends StatelessWidget {
   final VoidCallback onTap;
   final bool primary;
   final bool danger;
-  final bool isCyber;
   final Color primaryColor;
 
   const DialogButton({
@@ -28,7 +27,6 @@ class DialogButton extends StatelessWidget {
     required this.onTap,
     this.primary = false,
     this.danger = false,
-    required this.isCyber,
     required this.primaryColor,
   });
 
@@ -187,7 +185,6 @@ Widget _buildDialogPage({
   required _DialogTheme theme,
   required Animation<double> animation,
   VoidCallback? onBarrierTap,
-  bool isCyber = false,
 }) {
   final curved = CurvedAnimation(
     parent: animation,
@@ -224,7 +221,6 @@ Widget _buildDialogPage({
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 380),
                         child: CapsuleGlowCard.continuous(
-                          isCyber: isCyber,
                           isPinned: false,
                           child: child,
                         ),
@@ -243,7 +239,6 @@ Widget _buildDialogPage({
 
 Widget _buildDialogButtons({
   required _DialogTheme theme,
-  required bool isCyber,
   required String? cancelLabel,
   required String confirmLabel,
   required bool danger,
@@ -256,7 +251,6 @@ Widget _buildDialogButtons({
         DialogButton(
           label: cancelLabel,
           onTap: onCancel,
-          isCyber: isCyber,
           primaryColor: theme.primaryAction,
         ),
         const SizedBox(width: 12),
@@ -266,7 +260,6 @@ Widget _buildDialogButtons({
         onTap: onConfirm,
         primary: !danger,
         danger: danger,
-        isCyber: isCyber,
         primaryColor: theme.primaryAction,
       ),
     ],
@@ -308,7 +301,6 @@ Future<bool?> showConfirmDialog(
         context: context,
         animation: animation,
         theme: theme,
-        isCyber: isCyber,
         onBarrierTap: () => Navigator.of(context).pop(false),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
@@ -360,7 +352,6 @@ Future<bool?> showConfirmDialog(
                 const SizedBox(height: 24),
                 _buildDialogButtons(
                   theme: theme,
-                  isCyber: isCyber,
                   cancelLabel: cancelLabel,
                   confirmLabel: confirmLabel,
                   danger: danger,
@@ -412,7 +403,6 @@ Future<String?> showInputDialog(
         context: context,
         animation: animation,
         theme: theme,
-        isCyber: isCyber,
         onBarrierTap: () => Navigator.of(context).pop(),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
@@ -467,7 +457,6 @@ Future<String?> showInputDialog(
               const SizedBox(height: 24),
               _buildDialogButtons(
                 theme: theme,
-                isCyber: isCyber,
                 cancelLabel: cancelLabel,
                 confirmLabel: confirmLabel,
                 danger: false,
@@ -522,7 +511,6 @@ Future<int?> showFrequencyDialog(
         context: context,
         animation: animation,
         theme: theme,
-        isCyber: isCyber,
         onBarrierTap: () => Navigator.of(context).pop(),
         child: _FrequencyDialogContent(
           title: title,
@@ -532,7 +520,6 @@ Future<int?> showFrequencyDialog(
           initialValue: initialValue,
           controller: controller,
           theme: theme,
-          isCyber: isCyber,
           valueLoader: valueLoader,
         ),
       );
@@ -551,7 +538,6 @@ class _FrequencyDialogContent extends StatefulWidget {
   final int initialValue;
   final TextEditingController controller;
   final _DialogTheme theme;
-  final bool isCyber;
   final Future<int?> Function()? valueLoader;
 
   const _FrequencyDialogContent({
@@ -562,7 +548,6 @@ class _FrequencyDialogContent extends StatefulWidget {
     required this.initialValue,
     required this.controller,
     required this.theme,
-    required this.isCyber,
     required this.valueLoader,
   });
 
@@ -709,7 +694,6 @@ class _FrequencyDialogContentState extends State<_FrequencyDialogContent> {
           const SizedBox(height: 24),
           _buildDialogButtons(
             theme: widget.theme,
-            isCyber: widget.isCyber,
             cancelLabel: '取消',
             confirmLabel: '确定',
             danger: false,

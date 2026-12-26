@@ -126,7 +126,6 @@ class ConfigPageState extends ConsumerState<ConfigPage>
   Widget build(BuildContext context) {
     super.build(context); // keepAlive 保活（AutomaticKeepAliveClientMixin）
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     return Scaffold(
       appBar: QlAppBar(
         canBack: false,
@@ -233,7 +232,7 @@ class ConfigPageState extends ConsumerState<ConfigPage>
                 );
           // 与环境变量页、定时任务页同一写法：两种外观下保持同一棵树（背景层随外观增减），
           // 切换外观时列表和滚动位置原样保留，不整棵重建
-          return CyberBackground(isCyber: isCyber, child: content);
+          return AppPage(child: content);
         },
         model: SingleAccountPageState.ofConfigProvider(context)(
           getProviderName(context),
@@ -263,8 +262,6 @@ class ConfigCell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, ref) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
-
     final Widget configContent = Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
       child: Row(
@@ -356,7 +353,6 @@ class ConfigCell extends ConsumerWidget {
             // 卡片外壳（CapsuleGlowCard）保持可见，收回时无缝衔接。
             // configContent 为无状态配置（无 GlobalKey），child 与 source 复用安全
             CapsuleGlowCard.continuous(
-              isCyber: isCyber,
               isPinned: false,
               margin: EdgeInsets.symmetric(
                 horizontal: AppleColors.spaceMd,

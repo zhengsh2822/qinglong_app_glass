@@ -79,7 +79,6 @@ class _GlassSegmentedTabState extends ConsumerState<GlassSegmentedTab> {
 
   @override
   Widget build(BuildContext context) {
-    final isCyber = ref.watch(themeProvider).usesCyberPalette;
     final theme = ref.watch(themeProvider);
 
     // 毛玻璃开关（仅主题包）：开启时大胶囊用 BackdropFilter + 半透明底色（alpha 0.45）
@@ -168,7 +167,6 @@ class _GlassSegmentedTabState extends ConsumerState<GlassSegmentedTab> {
                 thumbBottomGlow: thumbBottomGlow,
                 activeColor: activeColor,
                 inactiveColor: inactiveColor,
-                isCyber: isCyber,
                 blurEnabled: blurEnabled,
               ),
             ),
@@ -194,7 +192,6 @@ class _LiquidTabBarSlider extends StatefulWidget {
   final Color? thumbBottomGlow;
   final Color activeColor;
   final Color inactiveColor;
-  final bool isCyber;
 
   /// 主题包：毛玻璃开关（见 _GlassSegmentedTabState.build）；壁纸包恒 false
   final bool blurEnabled;
@@ -211,7 +208,6 @@ class _LiquidTabBarSlider extends StatefulWidget {
     required this.thumbBottomGlow,
     required this.activeColor,
     required this.inactiveColor,
-    required this.isCyber,
     required this.blurEnabled,
   });
 

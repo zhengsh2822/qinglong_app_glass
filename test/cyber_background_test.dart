@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/theme_scope.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 
 /// 记录自己被创建了几次的探针：用来判断切换外观时子树有没有被重建
@@ -43,10 +45,13 @@ Finder _stack() => find.descendant(
 void main() {
   setUp(() => _ProbeState.created = 0);
 
-  testWidgets('默认画赛博背景层（底色 + 光影），内容在最后', (tester) async {
+  testWidgets('赛博配色：画赛博背景层（底色 + 光影），内容在最后', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: CyberBackground(child: SizedBox.expand()),
+      MaterialApp(
+        home: ThemeColorsScope(
+          colors: CyberThemeColors(),
+          child: CyberBackground(child: SizedBox.expand()),
+        ),
       ),
     );
 
@@ -55,6 +60,22 @@ void main() {
     expect(stack.children.length, 3);
     expect(stack.children.last, isA<KeyedSubtree>());
     expect(_backgroundLayers(), findsNWidgets(2));
+  });
+
+  testWidgets('浅色配色：不画背景层，组件还在树上，只剩内容一格', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ThemeColorsScope(
+          colors: LightThemeColors(),
+          child: AppPage(child: SizedBox.expand()),
+        ),
+      ),
+    );
+
+    expect(find.byType(AppPage), findsOneWidget);
+    final Stack stack = tester.widget<Stack>(_stack());
+    expect(stack.children.length, 1);
+    expect(_backgroundLayers(), findsNothing);
   });
 
   testWidgets('isCyber 为 false：组件还在树上，只剩内容一格', (tester) async {

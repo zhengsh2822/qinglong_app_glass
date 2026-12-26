@@ -106,8 +106,7 @@ class SwipeGlassCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool cyber =
-        isCyber ?? (ref.watch(themeProvider).usesCyberPalette);
+    final bool cyber = isCyber ?? (ref.watch(themeProvider).usesCyberPalette);
     final BorderRadius borderRadius = BorderRadius.circular(radius);
     final double effectiveSigma = SpUtil.getDouble(
       spCardBlurSigma,
@@ -118,31 +117,29 @@ class SwipeGlassCard extends ConsumerWidget {
       borderRadius: borderRadius,
       style: cornerStyle,
       side: BorderSide(
-        color:
-            pinnedHighlight
-                ? CyberColors.cyan.withValues(alpha: 0.85)
-                : CyberColors.cardStroke,
+        color: pinnedHighlight
+            ? CyberColors.cyan.withValues(alpha: 0.85)
+            : CyberColors.cardStroke,
         width: pinnedHighlight ? 1.2 : 1,
       ),
     );
 
-    final Widget slidable =
-        cyber
-            ? CyberSlidable(
-              slidableKey: slidableKey,
-              enabled: enabled,
-              borderRadius: radius,
-              startActions: _toCyberActions(startActions),
-              endActions: _toCyberActions(endActions),
-              child: child,
-            )
-            : Slidable(
-              key: slidableKey,
-              enabled: enabled,
-              startActionPane: _buildNormalPane(context, startActions),
-              endActionPane: _buildNormalPane(context, endActions),
-              child: child,
-            );
+    final Widget slidable = cyber
+        ? CyberSlidable(
+            slidableKey: slidableKey,
+            enabled: enabled,
+            borderRadius: radius,
+            startActions: _toCyberActions(startActions),
+            endActions: _toCyberActions(endActions),
+            child: child,
+          )
+        : Slidable(
+            key: slidableKey,
+            enabled: enabled,
+            startActionPane: _buildNormalPane(context, startActions),
+            endActionPane: _buildNormalPane(context, endActions),
+            child: child,
+          );
 
     return Container(
       margin: margin,
@@ -189,21 +186,19 @@ class SwipeGlassCard extends ConsumerWidget {
     return ActionPane(
       motion: const ScrollMotion(),
       extentRatio: extentRatio,
-      children:
-          actions
-              .map(
-                (a) => AppSlideButton(
-                  context: context,
-                  color: a.normalColor ?? a.color,
-                  icon: a.normalIcon ?? a.icon,
-                  onTap: a.onTap,
-                  label: a.showNormalLabel ? (a.normalLabel ?? a.label) : null,
-                  cyberMode: false,
-                  width: double.infinity,
-                  cornerRadius: normalButtonRadius,
-                ),
-              )
-              .toList(),
+      children: actions
+          .map(
+            (a) => AppSlideButton(
+              context: context,
+              color: a.normalColor ?? a.color,
+              icon: a.normalIcon ?? a.icon,
+              onTap: a.onTap,
+              label: a.showNormalLabel ? (a.normalLabel ?? a.label) : null,
+              width: double.infinity,
+              cornerRadius: normalButtonRadius,
+            ),
+          )
+          .toList(),
     );
   }
 }

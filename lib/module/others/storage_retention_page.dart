@@ -191,7 +191,6 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget body;
     if (_loading) {
@@ -212,23 +211,19 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
           bottom: MediaQuery.of(context).viewPadding.bottom + 30,
         ),
         children: [
-          _buildPolicyCard(isCyber),
+          _buildPolicyCard(),
           const SizedBox(height: AppleColors.spaceMd),
-          _buildCleanupCard(isCyber),
+          _buildCleanupCard(),
         ],
       );
     }
 
     // 主题版一侧：赛博外观给整页垫 CyberBackground（壁纸版没有这一步）
-    if (!wallpaperMode && isCyber) {
-      body = CyberBackground(child: body);
-    }
+    body = AppPage(child: body);
 
     return Scaffold(
       // 壁纸包的页面底色由主题层统一给成透明；主题包保持主题版原来的实色背景
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : (ref.watch(themeProvider).themeColor.pageBg()),
+      backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(title: '存储清理', canBack: true),
       body: KeyboardAvoidingView(child: _pageBackground(child: body)),
     );
@@ -249,7 +244,7 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
       ? GlassCard(sigma: sigma, padding: padding, child: child)
       : OtherPageCard.continuous(padding: padding, child: child);
 
-  Widget _buildCardTitle(String title, bool isCyber) {
+  Widget _buildCardTitle(String title) {
     return Text(
       title,
       style: TextStyle(
@@ -288,7 +283,7 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
   }
 
   // 保留策略
-  Widget _buildPolicyCard(bool isCyber) {
+  Widget _buildPolicyCard() {
     final Color desc = ref.watch(themeProvider).themeColor.descColor();
     return _shellCard(
       sigma: 10,
@@ -296,7 +291,7 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildCardTitle('保留策略', isCyber),
+          _buildCardTitle('保留策略'),
           const SizedBox(height: 6),
           Text(
             '超过保留天数的历史数据会被清理；填 0 表示不清理该类型（最大 $_maxDays 天）',
@@ -339,7 +334,7 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
   }
 
   // 清理
-  Widget _buildCleanupCard(bool isCyber) {
+  Widget _buildCleanupCard() {
     final Color desc = ref.watch(themeProvider).themeColor.descColor();
     final Map<String, dynamic>? p = _preview;
 
@@ -349,7 +344,7 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildCardTitle('立即清理', isCyber),
+          _buildCardTitle('立即清理'),
           const SizedBox(height: 6),
           Text(
             '按上面的天数清理历史数据，并可清空依赖安装缓存、压缩数据库',

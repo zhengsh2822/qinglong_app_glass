@@ -279,7 +279,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget body = _loading
-        ? _buildLoading(isCyber)
+        ? _buildLoading()
         : (_errorMsg != null &&
                   _overview == null &&
                   _system == null &&
@@ -288,19 +288,15 @@ class DashboardPageState extends ConsumerState<DashboardPage>
                   _topTime.isEmpty &&
                   _topCount.isEmpty &&
                   _labels.isEmpty
-              ? _buildError(isCyber)
+              ? _buildError()
               : _buildContent(isCyber));
 
-    if (isCyber) {
-      body = CyberBackground(child: body);
-    }
+    body = AppPage(child: body);
 
     return Scaffold(
       // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
       // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : ref.watch(themeProvider).themeColor.pageBg(),
+      backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(
         title: '仪表盘',
         canBack: true,
@@ -321,7 +317,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     );
   }
 
-  Widget _buildLoading(bool isCyber) {
+  Widget _buildLoading() {
     return Center(
       child: LoadingWidget(
         color: ref.watch(themeProvider).primaryColor,
@@ -330,7 +326,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     );
   }
 
-  Widget _buildError(bool isCyber) {
+  Widget _buildError() {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 30),
@@ -453,20 +449,12 @@ class DashboardPageState extends ConsumerState<DashboardPage>
       children: [
         Row(
           children: [
+            Expanded(child: _buildStatCell('总任务', '$total', CyberColors.cyan)),
             Expanded(
-              child: _buildStatCell(isCyber, '总任务', '$total', CyberColors.cyan),
+              child: _buildStatCell('已启用', '$enabled', CyberColors.neonGreen),
             ),
             Expanded(
               child: _buildStatCell(
-                isCyber,
-                '已启用',
-                '$enabled',
-                CyberColors.neonGreen,
-              ),
-            ),
-            Expanded(
-              child: _buildStatCell(
-                isCyber,
                 '已禁用',
                 '$disabled',
                 ref.watch(themeProvider).themeColor.descColor(),
@@ -478,16 +466,10 @@ class DashboardPageState extends ConsumerState<DashboardPage>
         Row(
           children: [
             Expanded(
-              child: _buildStatCell(
-                isCyber,
-                '今日执行',
-                '$todayRuns',
-                CyberColors.cyan,
-              ),
+              child: _buildStatCell('今日执行', '$todayRuns', CyberColors.cyan),
             ),
             Expanded(
               child: _buildStatCell(
-                isCyber,
                 '今日成功',
                 '$todaySuccess',
                 CyberColors.neonGreen,
@@ -499,7 +481,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
             ),
             Expanded(
               child: _buildStatCell(
-                isCyber,
                 '今日失败',
                 '$todayFail',
                 CyberColors.neonRed,
@@ -516,7 +497,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
           children: [
             Expanded(
               child: _buildStatCell(
-                isCyber,
                 '成功率',
                 '$successRate%',
                 CyberColors.neonGreen,
@@ -524,7 +504,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
             ),
             Expanded(
               child: _buildStatCell(
-                isCyber,
                 '平均耗时',
                 _formatTime(avgTime),
                 CyberColors.cyan,
@@ -635,9 +614,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
               style: TextStyle(fontSize: 12, color: descColor),
             )
           else if (showPanel)
-            ..._buildAuditPanel(isCyber, audit)
+            ..._buildAuditPanel(audit)
           else
-            ..._buildSystemAuditPanel(isCyber, systemAudit!),
+            ..._buildSystemAuditPanel(systemAudit!),
           if (audit != null && systemAudit == null) ...[
             const SizedBox(height: 8),
             Text(
@@ -650,7 +629,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     );
   }
 
-  List<Widget> _buildAuditPanel(bool isCyber, Map<String, dynamic> a) {
+  List<Widget> _buildAuditPanel(Map<String, dynamic> a) {
     final int expected = _intOf(a, 'expected');
     final int observed = _intOf(a, 'observed');
     final int missing = _intOf(a, 'missing');
@@ -666,7 +645,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
         : '${(onTime / expected * 100).toStringAsFixed(1)}%';
 
     return [
-      _buildStatGrid(isCyber, [
+      _buildStatGrid([
         (label: '计划触发次数', value: '$expected', onTap: null, color: null),
         (
           label: '未收到触发记录',
@@ -715,14 +694,13 @@ class DashboardPageState extends ConsumerState<DashboardPage>
       ]),
       const SizedBox(height: 8),
       _buildFoldRow(
-        isCyber,
         '查看启动耗时',
         _schedTimingsExpanded,
         () => setState(() => _schedTimingsExpanded = !_schedTimingsExpanded),
       ),
       if (_schedTimingsExpanded) ...[
         const SizedBox(height: 10),
-        _buildStatGrid(isCyber, [
+        _buildStatGrid([
           (
             label: '触发时间偏差 P95',
             value: _fmtP95(a['triggerDeviationP95']),
@@ -752,7 +730,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     ];
   }
 
-  List<Widget> _buildSystemAuditPanel(bool isCyber, Map<String, dynamic> s) {
+  List<Widget> _buildSystemAuditPanel(Map<String, dynamic> s) {
     final int expected = _intOf(s, 'expected');
     final int observed = _intOf(s, 'observed');
     final int missing = _intOf(s, 'missing');
@@ -772,9 +750,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     final Color descColor = ref.watch(themeProvider).themeColor.descColor();
 
     return [
-      _buildSubTitle(isCyber, '按计划统计'),
+      _buildSubTitle('按计划统计'),
       const SizedBox(height: 10),
-      _buildStatGrid(isCyber, [
+      _buildStatGrid([
         (label: '计划触发次数', value: '$expected', onTap: null, color: null),
         (label: '有触发记录的计划', value: '$observed', onTap: null, color: null),
         (
@@ -787,9 +765,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
         ),
       ]),
       const SizedBox(height: 14),
-      _buildSubTitle(isCyber, '按触发记录统计（共 $totalRecords 条）'),
+      _buildSubTitle('按触发记录统计（共 $totalRecords 条）'),
       const SizedBox(height: 10),
-      _buildStatGrid(isCyber, [
+      _buildStatGrid([
         (
           label: '命令启动次数',
           value: '$actualStarts',
@@ -836,7 +814,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
       ],
       const SizedBox(height: 8),
       _buildFoldRow(
-        isCyber,
         '查看最近 25 次计划触发',
         _schedRecentExpanded,
         () => setState(() => _schedRecentExpanded = !_schedRecentExpanded),
@@ -844,16 +821,13 @@ class DashboardPageState extends ConsumerState<DashboardPage>
       if (_schedRecentExpanded && recent.isNotEmpty) ...[
         const SizedBox(height: 8),
         ...recent.map(
-          (e) => _buildRecentScheduleRow(
-            isCyber,
-            Map<String, dynamic>.from(e as Map),
-          ),
+          (e) => _buildRecentScheduleRow(Map<String, dynamic>.from(e as Map)),
         ),
       ],
     ];
   }
 
-  Widget _buildSubTitle(bool isCyber, String text) {
+  Widget _buildSubTitle(String text) {
     return Text(
       text,
       style: TextStyle(
@@ -864,12 +838,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     );
   }
 
-  Widget _buildFoldRow(
-    bool isCyber,
-    String label,
-    bool expanded,
-    VoidCallback onTap,
-  ) {
+  Widget _buildFoldRow(String label, bool expanded, VoidCallback onTap) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -899,7 +868,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   Widget _buildStatGrid(
-    bool isCyber,
     List<({String label, String value, VoidCallback? onTap, Color? color})>
     cells,
   ) {
@@ -915,7 +883,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
             children: [
               Expanded(
                 child: _buildStatCell(
-                  isCyber,
                   c1.label,
                   c1.value,
                   c1.color ?? CyberColors.cyan,
@@ -927,7 +894,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
                 child: c2 == null
                     ? const SizedBox()
                     : _buildStatCell(
-                        isCyber,
                         c2.label,
                         c2.value,
                         c2.color ?? CyberColors.cyan,
@@ -942,7 +908,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     return Column(children: rows);
   }
 
-  Widget _buildRecentScheduleRow(bool isCyber, Map<String, dynamic> row) {
+  Widget _buildRecentScheduleRow(Map<String, dynamic> row) {
     final String taskId = row['task']?.toString() ?? '-';
     final String name = (row['name']?.toString() ?? '').isNotEmpty
         ? row['name'].toString()
@@ -1152,17 +1118,12 @@ class DashboardPageState extends ConsumerState<DashboardPage>
       title: '今日耗时 Top 5',
       icon: CupertinoIcons.timer,
       children: [
-        _buildTableHeader(
-          isCyber,
-          ['#', '定时任务', '平均耗时', '最长单次'],
-          flex: [1, 3, 2, 2],
-        ),
+        _buildTableHeader(['#', '定时任务', '平均耗时', '最长单次'], flex: [1, 3, 2, 2]),
         const SizedBox(height: 6),
         ..._topTime.asMap().entries.map((entry) {
           final i = entry.key;
           final row = entry.value;
           return _buildTableRow(
-            isCyber,
             [
               '${row['rank'] ?? (i + 1)}',
               row['name']?.toString() ?? '-',
@@ -1185,7 +1146,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
       icon: CupertinoIcons.flame,
       children: [
         _buildTableHeader(
-          isCyber,
           ['#', '定时任务', '次数', '平均耗时', '成功率'],
           flex: [1, 3, 1, 2, 2],
         ),
@@ -1195,7 +1155,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
           final row = entry.value;
           final rate = row['successRate']?.toString() ?? '0';
           return _buildTableRow(
-            isCyber,
             [
               '${row['rank'] ?? (i + 1)}',
               row['name']?.toString() ?? '-',
@@ -1219,14 +1178,12 @@ class DashboardPageState extends ConsumerState<DashboardPage>
       icon: CupertinoIcons.tag,
       children: [
         _buildTableHeader(
-          isCyber,
           ['标签', '任务数', '今日执行', '成功率', '平均耗时'],
           flex: [3, 1, 2, 2, 2],
         ),
         const SizedBox(height: 6),
         ..._labels.map((row) {
           return _buildTableRow(
-            isCyber,
             [
               row['label']?.toString() ?? '-',
               '${row['count'] ?? 0}',
@@ -1260,19 +1217,13 @@ class DashboardPageState extends ConsumerState<DashboardPage>
           children: [
             Expanded(
               child: _buildStatCell(
-                isCyber,
                 '运行中',
                 '$runningCount',
                 CyberColors.neonGreen,
               ),
             ),
             Expanded(
-              child: _buildStatCell(
-                isCyber,
-                '排队中',
-                '$queuedCount',
-                AppColors.warning,
-              ),
+              child: _buildStatCell('排队中', '$queuedCount', AppColors.warning),
             ),
             const Expanded(child: SizedBox()),
           ],
@@ -1307,7 +1258,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
             final name = m['name']?.toString() ?? '-';
             final pid = m['pid']?.toString() ?? '-';
             final elapsed = (m['elapsed'] as num?)?.toInt() ?? 0;
-            return _buildRunningTask(isCyber, id, name, pid, elapsed);
+            return _buildRunningTask(id, name, pid, elapsed);
           }),
         ],
         if (idleTasks.isNotEmpty) ...[
@@ -1368,13 +1319,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     );
   }
 
-  Widget _buildRunningTask(
-    bool isCyber,
-    int id,
-    String name,
-    String pid,
-    int elapsed,
-  ) {
+  Widget _buildRunningTask(int id, String name, String pid, int elapsed) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
@@ -1465,12 +1410,11 @@ class DashboardPageState extends ConsumerState<DashboardPage>
       title: '系统资源',
       icon: CupertinoIcons.gauge,
       children: [
-        _buildInfoRow(isCyber, '系统平台', platform),
-        _buildInfoRow(isCyber, 'CPU 核心', '$cpus'),
+        _buildInfoRow('系统平台', platform),
+        _buildInfoRow('CPU 核心', '$cpus'),
         if (cpuUsagePercent != null) ...[
           const SizedBox(height: 8),
           _buildProgress(
-            isCyber,
             'CPU 使用率',
             '${cpuUsagePercent.toStringAsFixed(1)}%',
             cpuUsagePercent / 100,
@@ -1478,19 +1422,17 @@ class DashboardPageState extends ConsumerState<DashboardPage>
         ],
         if (loadAvg != null && loadAvg.length >= 3) ...[
           const SizedBox(height: 8),
-          _buildLoadAvgChart(isCyber, cpus, loadAvg),
+          _buildLoadAvgChart(cpus, loadAvg),
         ],
-        _buildInfoRow(isCyber, '运行时长', _formatUptime(uptime)),
+        _buildInfoRow('运行时长', _formatUptime(uptime)),
         const SizedBox(height: 10),
         _buildProgress(
-          isCyber,
           '内存使用',
           '${_formatBytes(memUsed)} / ${_formatBytes(memTotal)}',
           memPercentVal / 100,
         ),
         const SizedBox(height: 8),
         _buildProgress(
-          isCyber,
           '堆内存',
           '${heapUsed.toStringAsFixed(1)} MB / ${heapTotal.toStringAsFixed(1)} MB',
           heapTotal > 0 ? heapUsed / heapTotal : 0,
@@ -1499,7 +1441,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
         if (_system!['diskTotal'] != null) ...[
           const SizedBox(height: 8),
           _buildProgress(
-            isCyber,
             '磁盘容量',
             '${_formatBytes((_system!['diskUsed'] as num?)?.toDouble() ?? 0)} / '
                 '${_formatBytes((_system!['diskTotal'] as num?)?.toDouble() ?? 0)}',
@@ -1518,7 +1459,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   // 系统平均负载可视化图表
   // loadAvg 为 1/5/15 分钟平均负载，以 CPU 核心数为基准计算负载比率
   // 比率 < 70% 绿色（轻松），70-100% 橙色（较忙），> 100% 红色（过载）
-  Widget _buildLoadAvgChart(bool isCyber, int cpus, List<dynamic> loadAvg) {
+  Widget _buildLoadAvgChart(int cpus, List<dynamic> loadAvg) {
     final labels = ['1分钟', '5分钟', '15分钟'];
     final values = loadAvg.map((e) => (e as num?)?.toDouble() ?? 0).toList();
 
@@ -1602,11 +1543,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   // 表格行
-  Widget _buildTableHeader(
-    bool isCyber,
-    List<String> cells, {
-    required List<int> flex,
-  }) {
+  Widget _buildTableHeader(List<String> cells, {required List<int> flex}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -1630,7 +1567,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   Widget _buildTableRow(
-    bool isCyber,
     List<String> cells, {
     required List<int> flex,
     bool highlight = false,
@@ -1664,7 +1600,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
 
   // 统计单元格（onTap 非空时可点击，标签右侧显示小箭头提示）
   Widget _buildStatCell(
-    bool isCyber,
     String label,
     String value,
     Color color, {
@@ -1711,12 +1646,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   // 进度条
-  Widget _buildProgress(
-    bool isCyber,
-    String label,
-    String value,
-    double percent,
-  ) {
+  Widget _buildProgress(String label, String value, double percent) {
     final color = ref.watch(themeProvider).primaryColor;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1755,7 +1685,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   // 信息行
-  Widget _buildInfoRow(bool isCyber, String label, String value) {
+  Widget _buildInfoRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -1846,7 +1776,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     return SizedBox(
       width: double.infinity,
       child: CapsuleGlowCard.continuous(
-        isCyber: isCyber,
         isPinned: false,
         padding: const EdgeInsets.all(16),
         child: child,

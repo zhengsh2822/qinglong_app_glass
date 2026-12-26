@@ -86,7 +86,7 @@ class CupertinoSheer extends ConsumerWidget {
 Widget addDivider() {
   return Consumer(
     builder: (context, ref, _) {
-      final bool isCyber = ref.read(themeProvider).usesCyberPalette;
+      final bool isCyber = context.themeColors.onDarkPalette;
       if (isCyber) {
         return Container(
           height: 0.5,
@@ -100,24 +100,16 @@ Widget addDivider() {
 }
 
 void showMoreOperate(BuildContext context, List<Widget> list) {
-  final bool isCyber = ProviderScope.containerOf(context)
-      .read(themeProvider)
-      .usesCyberPalette;
-
   // 统一走弹簧弹层：弹出 / 关闭 / 拖拽松手 / 中途打断
   // 与其它底部弹层共用同一组数值（见 SpringSheetSpec），不再各页各写
   showSpringSheet<void>(
     context: context,
-    builder: (ctx) => _buildSheet(ctx, list, isCyber: isCyber),
+    builder: (ctx) => _buildSheet(ctx, list),
   );
 }
 
 /// 构建底部弹层：主列表 + 独立取消胶囊
-Widget _buildSheet(
-  BuildContext context,
-  List<Widget> list, {
-  required bool isCyber,
-}) {
+Widget _buildSheet(BuildContext context, List<Widget> list) {
   // 过滤出操作项（兼容旧 addDivider() 调用，弹层自动在项之间加对称分隔线）
   final List<CupertinoSheer> items = list.whereType<CupertinoSheer>().toList();
   final Color textColor = context.themeColors.sheetTitleText();
@@ -133,11 +125,10 @@ Widget _buildSheet(
       children: [
         // 主列表
         GlowSheetContainer(
-          isCyber: isCyber,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              DragHandle(isCyber: isCyber),
+              const DragHandle(),
               Divider(height: 0.5, color: dividerColor),
               ...items.asMap().entries.map((entry) {
                 final int index = entry.key;
@@ -156,7 +147,6 @@ Widget _buildSheet(
         // 取消按钮（独立胶囊，与列表分离）；SpringSheetTrailing 让它比主卡片略滞后
         SpringSheetTrailing(
           child: GlowSheetContainer(
-            isCyber: isCyber,
             child: Material(
               color: Colors.transparent,
               child: InkWell(

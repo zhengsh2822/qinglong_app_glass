@@ -55,7 +55,6 @@ Future<void> showSelectorSheet<T>({
   // 同步读取主题状态（在弹窗弹出前一次性读取，避免异步内 ref 失效）
   final container = ProviderScope.containerOf(context);
   final themeModel = container.read(themeProvider);
-  final bool isCyber = themeModel.usesCyberPalette;
   // 弹窗字重跟随全局粗细调节（弹窗为瞬时场景，打开时读取一次）
   final FontWeight fw = FontWeight(container.read(textWeightProvider));
   // 弹窗列表项文案：选中态 = 强调色（保持）；未选中态 = 跟随字体色
@@ -77,14 +76,11 @@ Future<void> showSelectorSheet<T>({
     builder: (ctx) {
       return SpringSheetBody(
         child: GlowSheetContainer(
-          isCyber: isCyber,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               // 拖动条：壁纸包写死赛博（壁纸版写法）；主题包跟随当前外观
-              wallpaperMode
-                  ? const DragHandle(isCyber: true)
-                  : DragHandle(isCyber: isCyber),
+              const DragHandle(),
               Padding(
                 // 标题栏上下内边距：壁纸包 12 / 主题包 10
                 padding: EdgeInsets.symmetric(
@@ -201,7 +197,6 @@ Future<void> showSelectorSheet<T>({
                     return _SelectorRow(
                       option: option,
                       selected: selected,
-                      isCyber: isCyber,
                       mainTextColor: mainTextColor,
                       subTextColor: subTextColor,
                       dividerColor: dividerColor,
@@ -230,7 +225,6 @@ Future<void> showSelectorSheet<T>({
 class _SelectorRow<T> extends StatelessWidget {
   final SelectorOption<T> option;
   final bool selected;
-  final bool isCyber;
   final Color mainTextColor;
   final Color subTextColor;
   final Color dividerColor;
@@ -242,7 +236,6 @@ class _SelectorRow<T> extends StatelessWidget {
   const _SelectorRow({
     required this.option,
     required this.selected,
-    required this.isCyber,
     required this.mainTextColor,
     required this.subTextColor,
     required this.dividerColor,

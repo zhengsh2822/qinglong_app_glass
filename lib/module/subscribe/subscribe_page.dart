@@ -95,13 +95,10 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     Widget scaffold = Scaffold(
       // 壁纸包：透明，让全局壁纸透出；
       // 主题包：赛博模式下透明让 CyberBackground 的渐变背景透出，苹果模式用主题默认背景
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
+      backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       floatingActionButton: Visibility(
         visible: buttonshow,
         child: FloatingActionButton(
@@ -168,7 +165,7 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
     );
     // 骨架机制已移除：容器转场 + PageSnapshot 冻结帧下，推入动画期间挂载的
     // 是页面自身 loading（轻量），重列表在数据到位后才挂载并柔和进场。
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   Widget body(
@@ -378,9 +375,8 @@ class TaskItemCell extends StatelessWidget {
 
   /// 赛博模式：Slidable + 赛博颜色（与非赛博模式结构一致）
   Widget _buildCyber(BuildContext context) {
-    final bool isCyber = true; // build() 已判断为赛博模式
+    // build() 已判断为赛博模式
     return CapsuleGlowCard.continuous(
-      isCyber: true,
       isPinned: false,
       margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
       child: ClipPath(
@@ -397,7 +393,6 @@ class TaskItemCell extends StatelessWidget {
                 color: const Color(0xFF00F0FF),
                 icon: CupertinoIcons.pencil_outline,
                 label: '编辑',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   Navigator.of(context)
@@ -427,7 +422,6 @@ class TaskItemCell extends StatelessWidget {
                     ? Icons.dnd_forwardslash
                     : Icons.check_circle_outline_sharp,
                 label: (bean["is_disabled"] ?? 0) != 1 ? '禁用' : '启用',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   WidgetsBinding.instance.endOfFrame.then((value) {
@@ -441,7 +435,6 @@ class TaskItemCell extends StatelessWidget {
                 color: const Color(0xFFFF3D5C),
                 icon: CupertinoIcons.delete,
                 label: '删除',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   WidgetsBinding.instance.endOfFrame.then((value) {
@@ -464,7 +457,6 @@ class TaskItemCell extends StatelessWidget {
                     ? CupertinoIcons.memories
                     : CupertinoIcons.stop_circle,
                 label: bean["status"] == 1 ? '运行' : '停止',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   if (bean["status"] == 1) {
@@ -479,7 +471,6 @@ class TaskItemCell extends StatelessWidget {
                 color: const Color(0xFF00FF94),
                 icon: CupertinoIcons.text_justifyleft,
                 label: '日志',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   Future.delayed(const Duration(milliseconds: 250), () {
@@ -498,9 +489,8 @@ class TaskItemCell extends StatelessWidget {
 
   /// 非赛博模式：保留原 Slidable 实现
   Widget _buildNormal(BuildContext context) {
-    final bool isCyber = false; // build() 已判断为非赛博模式
+    // build() 已判断为非赛博模式
     return CapsuleGlowCard.continuous(
-      isCyber: false,
       isPinned: false,
       margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
       child: ClipPath(
@@ -518,7 +508,6 @@ class TaskItemCell extends StatelessWidget {
                 color: const Color(0xff5D5E70),
                 icon: CupertinoIcons.pencil_outline,
                 label: '编辑',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   Navigator.of(context)
@@ -548,7 +537,6 @@ class TaskItemCell extends StatelessWidget {
                     ? Icons.dnd_forwardslash
                     : Icons.check_circle_outline_sharp,
                 label: (bean["is_disabled"] ?? 0) != 1 ? '禁用' : '启用',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   WidgetsBinding.instance.endOfFrame.then((value) {
@@ -562,7 +550,6 @@ class TaskItemCell extends StatelessWidget {
                 color: const Color(0xffEA4D3E),
                 icon: CupertinoIcons.delete,
                 label: '删除',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   WidgetsBinding.instance.endOfFrame.then((value) {
@@ -584,7 +571,6 @@ class TaskItemCell extends StatelessWidget {
                     ? CupertinoIcons.memories
                     : CupertinoIcons.stop_circle,
                 label: bean["status"] == 1 ? '运行' : '停止',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   if (bean["status"] == 1) {
@@ -599,7 +585,6 @@ class TaskItemCell extends StatelessWidget {
                 color: const Color(0xff606467),
                 icon: CupertinoIcons.text_justifyleft,
                 label: '日志',
-                cyberMode: isCyber,
                 width: double.infinity,
                 onTap: () {
                   Future.delayed(const Duration(milliseconds: 250), () {

@@ -275,7 +275,6 @@ class _TreeNodeState extends ConsumerState<TreeNode>
   Widget build(BuildContext context) {
     TreeView? treeView = TreeView.of(context);
     assert(treeView != null, 'TreeView must exist in context');
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final bool closed =
         (!_isExpanded || !widget.node.expanded) && _controller.isDismissed;
     final nodeWidget = _buildNodeWidget();
@@ -293,7 +292,6 @@ class _TreeNodeState extends ConsumerState<TreeNode>
               color: ref.watch(themeProvider).themeColor.dangerColor(),
               icon: CupertinoIcons.delete,
               label: '删除',
-              cyberMode: isCyber,
               width: 60,
               onTap: () {
                 WidgetsBinding.instance.endOfFrame.then((timeStamp) {

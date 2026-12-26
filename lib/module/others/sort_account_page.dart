@@ -47,12 +47,9 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
+      backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
         title: "账号排序",
@@ -94,7 +91,6 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
               );
             }
             return CapsuleGlowCard.continuous(
-              isCyber: isCyber,
               isPinned: false,
               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Material(
@@ -117,7 +113,7 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
         ),
       ),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   Widget buildCell(TokenBean model) {

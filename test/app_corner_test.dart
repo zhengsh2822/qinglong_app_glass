@@ -95,8 +95,7 @@ void main() {
 
     test('连续曲率与普通圆角是不同轮廓', () {
       const rect = Rect.fromLTWH(0, 0, 300, 120);
-      final continuous =
-          appCornerBorder(radius: 24).getOuterPath(rect);
+      final continuous = appCornerBorder(radius: 24).getOuterPath(rect);
       final circular = appCornerBorder(
         radius: 24,
         style: AppCornerStyle.circular,
@@ -134,7 +133,9 @@ void main() {
       );
     });
 
-    testWidgets('3x DPR 下 Material/InkWell/ShapeDecoration 正常绘制', (tester) async {
+    testWidgets('3x DPR 下 Material/InkWell/ShapeDecoration 正常绘制', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
@@ -184,7 +185,6 @@ void main() {
             home: Scaffold(
               body: Center(
                 child: CapsuleGlowCard(
-                  isCyber: false,
                   cornerStyle: style,
                   child: const SizedBox(width: 300, height: 100),
                 ),

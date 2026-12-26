@@ -158,9 +158,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final bool isCyber = _isCyber();
     Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
+      backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       body: KeyboardAvoidingView(
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: systemUiOverlayStyleFor(ref.watch(themeProvider).themeMode),
@@ -183,7 +181,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           height: MediaQuery.of(context).size.height / 10,
                         ),
                         // 标题
-                        _buildHeader(isCyber),
+                        _buildHeader(),
                         SizedBox(
                           height: MediaQuery.of(context).size.height / 18,
                         ),
@@ -196,10 +194,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   horizontal: 20,
                                   vertical: 24,
                                 ),
-                                child: _buildFormFields(isCyber),
+                                child: _buildFormFields(),
                               )
                             : CapsuleGlowCard.continuous(
-                                isCyber: isCyber,
                                 isPinned: false,
                                 glowIntensity: 0.5,
                                 borderRadius: const BorderRadius.all(
@@ -209,7 +206,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   horizontal: 20,
                                   vertical: 24,
                                 ),
-                                child: _buildFormFields(isCyber),
+                                child: _buildFormFields(),
                               ),
                         const SizedBox(height: 12),
                       ],
@@ -219,10 +216,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   _buildRememberPassword(isCyber),
                   const SizedBox(height: 30),
                   // 登录按钮
-                  _buildLoginButton(isCyber),
+                  _buildLoginButton(),
                   const SizedBox(height: 16),
                   // 未登录状态也可从加密备份恢复账号与本地配置
-                  _buildImportBackupEntry(isCyber),
+                  _buildImportBackupEntry(),
                   const SizedBox(height: 16),
                   // 历史账号
                   _buildHistoryAccounts(),
@@ -236,9 +233,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final hasLoggedInAccount = getIt<MultiAccountUserInfoViewModel>().tokenBeans
         .any((bean) => bean.token != null && bean.token!.isNotEmpty);
 
-    final Widget content = isCyber
-        ? CyberBackground(child: scaffold)
-        : scaffold;
+    final Widget content = AppPage(child: scaffold);
 
     // 添加新账号 → 返回上一级；已有账号登录 → 返回首页；全新安装无账号 → 退出App
     if (widget.fromAddNewAccount || !hasLoggedInAccount) {
@@ -277,7 +272,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   /// 标题
-  Widget _buildHeader(bool isCyber) {
+  Widget _buildHeader() {
     final TextStyle titleStyle = TextStyle(
       fontSize: 26,
       fontWeight: FontWeight.bold,
@@ -399,27 +394,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   /// 表单字段
-  Widget _buildFormFields(bool isCyber) {
+  Widget _buildFormFields() {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildField(
-          isCyber,
           label: '域名',
           controller: _hostController,
           hint: 'http://1.1.1.1:5700（支持 IPv6）',
         ),
         const SizedBox(height: 16),
         _buildField(
-          isCyber,
           label: '账户',
           controller: _userNameController,
           hint: '请输入账户',
         ),
         const SizedBox(height: 16),
         _buildField(
-          isCyber,
           label: '密码',
           controller: _passwordController,
           hint: '请输入密码',
@@ -427,7 +419,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         ),
         const SizedBox(height: 16),
         _buildField(
-          isCyber,
           label: '别名',
           controller: _aliasController,
           hint: '请输入别名(选填),仅用于展示',
@@ -438,8 +429,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   /// 单个表单字段
-  Widget _buildField(
-    bool isCyber, {
+  Widget _buildField({
     required String label,
     required TextEditingController controller,
     required String hint,
@@ -548,7 +538,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   /// 登录按钮
-  Widget _buildLoginButton(bool isCyber) {
+  Widget _buildLoginButton() {
     final canClick = canClickLoginBtn();
     return Shake(
       preferences: const AnimationPreferences(
@@ -658,7 +648,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   /// 未登录状态导入 App 配置备份（账号 + 本地设置）
-  Widget _buildImportBackupEntry(bool isCyber) {
+  Widget _buildImportBackupEntry() {
     final Color color = wallpaperMode
         ? (ref.watch(themeProvider).themeColor.loginDescText())
         : ref.watch(themeProvider).themeColor.descColor();
@@ -706,7 +696,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (getIt<MultiAccountUserInfoViewModel>().historyAccounts.isEmpty) {
       return const SizedBox.shrink();
     }
-    final bool isCyber = _isCyber();
     return SafeArea(
       top: false,
       child: SizedBox(
@@ -714,7 +703,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         child: Center(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => _showHistoryAccountsSheet(isCyber),
+            onTap: () => _showHistoryAccountsSheet(),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -743,14 +732,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   /// 历史账号底部弹窗（统一弹簧弹层 + 高光卡片）
-  void _showHistoryAccountsSheet(bool isCyber) {
+  void _showHistoryAccountsSheet() {
     showSpringSheet(
       context: context,
       builder: (sheetContext) {
         final accounts = getIt<MultiAccountUserInfoViewModel>().historyAccounts;
         return SpringSheetBody(
           child: GlowSheetContainer(
-            isCyber: isCyber,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.of(context).size.height * 0.7,
@@ -758,7 +746,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DragHandle(isCyber: isCyber),
+                  DragHandle(),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: 12,
@@ -787,7 +775,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       padding: const EdgeInsets.only(bottom: 20),
                       itemCount: accounts.length,
                       itemBuilder: (context, index) =>
-                          _buildHistoryAccountCard(accounts[index], isCyber),
+                          _buildHistoryAccountCard(accounts[index]),
                     ),
                   ),
                 ],
@@ -801,7 +789,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   /// 历史账号卡片：壁纸包统一使用 GlassListItemCard（模糊由 SP spCardBlurSigma 调节）；
   /// 主题包为统一高光内发光设计
-  Widget _buildHistoryAccountCard(UserInfoBean bean, bool isCyber) {
+  Widget _buildHistoryAccountCard(UserInfoBean bean) {
     final isDark = ref.read(themeProvider).themeMode == modeDark;
     // 取色：壁纸分支用壁纸版原来的表达式（其中的非赛博分支在壁纸包里是死代码）；
     // 主题分支保持主题版写法，不引入写死的 CyberColors
@@ -888,7 +876,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       );
     }
     return CapsuleGlowCard.continuous(
-      isCyber: isCyber,
       isPinned: false,
       glowIntensity: 0.5,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

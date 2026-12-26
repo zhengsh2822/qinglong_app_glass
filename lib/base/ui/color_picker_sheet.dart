@@ -58,11 +58,10 @@ class _ColorPickerSheetState extends ConsumerState<ColorPickerSheet> {
 
     return SpringSheetBody(
       child: GlowSheetContainer(
-        isCyber: theme.usesCyberPalette,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            DragHandle(isCyber: theme.usesCyberPalette),
+            DragHandle(),
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),

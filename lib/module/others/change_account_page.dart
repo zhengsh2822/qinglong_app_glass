@@ -230,8 +230,8 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
     );
     // 共享容器转场自带整页底色，不能再叠加 CyberBackground；
     // 其它入口（animation 为空）保持原赛博背景。
-    if (isCyber && entrance == null) {
-      return CyberBackground(child: scaffold);
+    if (entrance == null) {
+      return AppPage(child: scaffold);
     }
     return scaffold;
   }
@@ -242,7 +242,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
     int index,
     bool isCyber,
   ) {
-    final child = _buildCell(userInfo, index, isCyber);
+    final child = _buildCell(userInfo, index);
 
     if (userInfo.host == null || userInfo.host!.isEmpty) {
       return child;
@@ -258,7 +258,6 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
 
       return SwipeGlassCard(
         slidableKey: ValueKey(userInfo.host),
-        isCyber: isCyber,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         endActions: [
           SwipeActionSpec(
@@ -276,7 +275,6 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
 
     // 卡片容器（复用 CapsuleGlowCard 高光内发光设计，与账号排序页统一）
     Widget card = CapsuleGlowCard.continuous(
-      isCyber: isCyber,
       isPinned: false,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Material(
@@ -313,7 +311,6 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
             color: const Color(0xffEA4D3E),
             icon: CupertinoIcons.delete,
             onTap: () => _confirmDelete(userInfo, index),
-            cyberMode: false,
             width: double.infinity,
             cornerRadius: 12,
             iconSize: 22,
@@ -361,7 +358,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
   }
 
   /// 账号单元格内容（赛博/非赛博统一布局：host + alias + 状态指示器）
-  Widget _buildCell(UserInfoViewModel model, int index, bool isCyber) {
+  Widget _buildCell(UserInfoViewModel model, int index) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
@@ -399,14 +396,14 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
             ),
           ),
           const SizedBox(width: 8),
-          _buildStatus(model, isCyber),
+          _buildStatus(model),
         ],
       ),
     );
   }
 
   /// 状态指示器（赛博/非赛博统一：圆点 + 文本）
-  Widget _buildStatus(UserInfoViewModel model, bool isCyber) {
+  Widget _buildStatus(UserInfoViewModel model) {
     final bool loggedIn = model.token != null && model.token!.isNotEmpty;
     final Color color = loggedIn
         ? (ref.watch(themeProvider).themeColor.successAccentColor())
@@ -553,7 +550,6 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
       );
     }
 
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 提示色统一走 primaryColor（赛博模式下返回 cyan），参与主题切换颜色过渡
     final accentColor = ref.watch(themeProvider).primaryColor;
     // 统一卡片共享展开组件（与五列表页同款，margin 在组件外层防矩形陷阱）：
@@ -563,7 +559,6 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: CardTransitionSource(
         child: CapsuleGlowCard.continuous(
-          isCyber: isCyber,
           isPinned: false,
           child: Material(
             color: Colors.transparent,

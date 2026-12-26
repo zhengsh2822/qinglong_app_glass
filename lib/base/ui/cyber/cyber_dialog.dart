@@ -27,8 +27,8 @@ class CyberDialog {
       barrierLabel: 'CyberDialog',
       barrierColor: Colors.transparent,
       transitionDuration: transitionDuration,
-      transitionBuilder:
-          (context, animation, secondaryAnimation, child) => child,
+      transitionBuilder: (context, animation, secondaryAnimation, child) =>
+          child,
       pageBuilder: (context, animation, secondaryAnimation) {
         final curved = CurvedAnimation(
           parent: animation,
@@ -62,8 +62,12 @@ class CyberDialog {
                             padding: padding,
                             // 与项目统一弹窗同款高光内发光卡（赛博配色）
                             child: CapsuleGlowCard.continuous(
-                              isCyber: true,
-                              padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
+                              padding: const EdgeInsets.fromLTRB(
+                                28,
+                                28,
+                                28,
+                                24,
+                              ),
                               child: child,
                             ),
                           ),
@@ -432,8 +436,8 @@ Future<String?> showEditScriptDialog(
               confirmLabel: '保存',
               danger: false,
               onCancel: () => Navigator.of(context).pop(),
-              onConfirm:
-                  () => Navigator.of(context).pop(contentController.text),
+              onConfirm: () =>
+                  Navigator.of(context).pop(contentController.text),
             ),
           ],
         ),
@@ -484,10 +488,7 @@ Future<String?> showCyberInputDialog(
               obscureText: obscureText,
               autofocus: true,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: CyberColors.titleWhite,
-                fontSize: 14,
-              ),
+              style: TextStyle(color: CyberColors.titleWhite, fontSize: 14),
               decoration: CyberInputDecoration.standard.copyWith(
                 hintText: hintText,
               ),

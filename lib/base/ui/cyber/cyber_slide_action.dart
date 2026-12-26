@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/theme_scope.dart';
 
 /// 通用滑动操作按钮 — 圆角 + 主题自适应
 ///
@@ -28,7 +29,9 @@ class AppSlideButton extends StatelessWidget {
   final double innerGap; // 按钮圆角矩形上下左右内间距
   final double glowBlur;
   final double glowOpacity;
-  final bool cyberMode; // 赛博模式开关
+
+  /// 赛博样式（描边 + 外发光）开关；不传按外观取（深色配色开）
+  final bool? cyberMode;
 
   const AppSlideButton({
     super.key,
@@ -46,14 +49,15 @@ class AppSlideButton extends StatelessWidget {
     this.innerGap = 5,
     this.glowBlur = 5,
     this.glowOpacity = 0.45,
-    this.cyberMode = true,
+    this.cyberMode,
   });
 
   @override
   Widget build(BuildContext buildContext) {
+    final bool cyber = cyberMode ?? context.themeColors.onDarkPalette;
     final ShapeBorder shape = appCornerBorder(
       radius: cornerRadius,
-      side: cyberMode
+      side: cyber
           ? BorderSide(color: color.withValues(alpha: 0.7), width: 0.5)
           : BorderSide.none,
     );
@@ -64,7 +68,7 @@ class AppSlideButton extends StatelessWidget {
         decoration: ShapeDecoration(
           shape: shape,
           color: color,
-          shadows: cyberMode
+          shadows: cyber
               ? [
                   BoxShadow(
                     color: color.withValues(alpha: glowOpacity),
@@ -140,7 +144,7 @@ class CyberSlideButton extends AppSlideButton {
     super.innerGap,
     super.glowBlur,
     super.glowOpacity,
-  }) : super(cyberMode: true);
+  }) : super();
 }
 
 /// 编辑模式功能按钮（赛博模式：胶囊形外发光 + 主题色；普通模式：图标+文字）

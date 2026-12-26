@@ -98,27 +98,22 @@ class DashboardTaskResultPageState
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget body;
     if (_loading) {
-      body = _buildLoading(isCyber);
+      body = _buildLoading();
     } else if (_items.isEmpty) {
-      body = _buildEmpty(isCyber);
+      body = _buildEmpty();
     } else {
-      body = _buildContent(isCyber);
+      body = _buildContent();
     }
 
-    if (isCyber) {
-      body = CyberBackground(child: body);
-    }
+    body = AppPage(child: body);
 
     return Scaffold(
       // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
       // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : ref.watch(themeProvider).themeColor.pageBg(),
+      backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(
         title: widget.isSuccess ? '今日成功' : '今日失败',
         canBack: true,
@@ -141,7 +136,7 @@ class DashboardTaskResultPageState
     );
   }
 
-  Widget _buildLoading(bool isCyber) {
+  Widget _buildLoading() {
     return Center(
       child: LoadingWidget(
         color: wallpaperMode
@@ -152,7 +147,7 @@ class DashboardTaskResultPageState
     );
   }
 
-  Widget _buildEmpty(bool isCyber) {
+  Widget _buildEmpty() {
     final String text =
         _errorMsg ?? (widget.isSuccess ? '今日暂无成功的任务' : '今日暂无失败的任务');
     return Center(
@@ -172,7 +167,7 @@ class DashboardTaskResultPageState
     );
   }
 
-  Widget _buildContent(bool isCyber) {
+  Widget _buildContent() {
     return RefreshIndicator(
       onRefresh: _loadData,
       child: ListView.separated(
@@ -185,13 +180,13 @@ class DashboardTaskResultPageState
         ),
         itemCount: _items.length,
         separatorBuilder: (_, _) => const SizedBox(height: AppleColors.spaceMd),
-        itemBuilder: (context, index) => _buildItemCard(isCyber, index),
+        itemBuilder: (context, index) => _buildItemCard(index),
       ),
     );
   }
 
   /// 单个任务明细卡片：任务名（+已删除标签）/ 命令 + 次数 + 最新日志入口
-  Widget _buildItemCard(bool isCyber, int index) {
+  Widget _buildItemCard(int index) {
     final row = _items[index];
     final int id = (row['id'] as num?)?.toInt() ?? 0;
     final String name = row['name']?.toString() ?? '-';
@@ -250,7 +245,7 @@ class DashboardTaskResultPageState
                   ),
                   if (deleted) ...[
                     const SizedBox(width: 6),
-                    _buildDeletedTag(isCyber),
+                    _buildDeletedTag(),
                   ],
                 ],
               ),
@@ -310,7 +305,6 @@ class DashboardTaskResultPageState
       return GlassCard(padding: const EdgeInsets.all(14), child: content);
     }
     return CapsuleGlowCard.continuous(
-      isCyber: isCyber,
       isPinned: false,
       padding: const EdgeInsets.all(14),
       child: content,
@@ -318,7 +312,7 @@ class DashboardTaskResultPageState
   }
 
   // 已删除任务标记
-  Widget _buildDeletedTag(bool isCyber) {
+  Widget _buildDeletedTag() {
     final Color color = wallpaperMode
         ? ref.watch(themeProvider).themeColor.searchDescText()
         : ref.watch(themeProvider).themeColor.descColor();

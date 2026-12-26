@@ -35,16 +35,15 @@ class _AppConfigBackupPageState extends ConsumerState<AppConfigBackupPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Color descColor = ref.watch(themeProvider).themeColor.descColor();
     // 备份范围说明是版本专属文案：两个包各用各的，不通用。
     final Widget descText = Text(
-              "账号信息（域名 / 用户名 / 别名 / Token）\n"
-              "本地设置（外观与壁纸、字体、模糊、卡片样式、WebDAV、单实例等）\n"
-              "AI 助手（接口地址 / 模型 / 密钥 / 场景授权 / MCP 配置）\n"
-              "京东助手配置（手机号 / 青龙 API 凭据）\n\n"
-              "不含青龙面板数据、AI 会话记录与京东 Cookie。\n"
-              "未登录状态也能导出和导入，备份文件全程加密。",
+      "账号信息（域名 / 用户名 / 别名 / Token）\n"
+      "本地设置（外观与壁纸、字体、模糊、卡片样式、WebDAV、单实例等）\n"
+      "AI 助手（接口地址 / 模型 / 密钥 / 场景授权 / MCP 配置）\n"
+      "京东助手配置（手机号 / 青龙 API 凭据）\n\n"
+      "不含青龙面板数据、AI 会话记录与京东 Cookie。\n"
+      "未登录状态也能导出和导入，备份文件全程加密。",
       style: TextStyle(fontSize: 13, height: 1.6, color: descColor),
     );
     final Widget scaffold = Scaffold(
@@ -93,7 +92,7 @@ class _AppConfigBackupPageState extends ConsumerState<AppConfigBackupPage>
               ),
               const SizedBox(height: 18),
               Text(
-                    "导入成功后建议重启 App，外观、壁纸、字体与 AI 助手服务会完全生效。",
+                "导入成功后建议重启 App，外观、壁纸、字体与 AI 助手服务会完全生效。",
                 style: TextStyle(fontSize: 12, color: descColor),
               ),
               const SizedBox(height: 30),
@@ -102,7 +101,7 @@ class _AppConfigBackupPageState extends ConsumerState<AppConfigBackupPage>
         ),
       ),
     );
-    return isCyber ? CyberBackground(child: scaffold) : scaffold;
+    return AppPage(child: scaffold);
   }
 
   Future<void> _export() async {
@@ -179,8 +178,7 @@ Future<bool> showAppConfigImportFlow(BuildContext context) async {
     await showConfirmDialog(
       context,
       title: "导入成功",
-      content:
-              "账号与本地设置已恢复。\n外观、壁纸、字体等界面设置需重启 App 后完全生效。",
+      content: "账号与本地设置已恢复。\n外观、壁纸、字体等界面设置需重启 App 后完全生效。",
       cancelLabel: null,
       confirmLabel: "知道了",
     );

@@ -390,7 +390,6 @@ class _SettingPageState extends ConsumerState<SettingPage>
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     SystemBean? systemBean;
 
     try {
@@ -419,9 +418,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
     // 壁纸包：恒透明，让全局壁纸层透过（壁纸版写法）
     final scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : ref.watch(themeProvider).themeColor.pageBgClear(),
+      backgroundColor: ref.watch(themeProvider).themeColor.pageBgClear(),
       appBar: QlAppBar(title: "系统设置"),
       body: SpringScrollView(
         child: Column(
@@ -770,7 +767,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
         ),
       ),
     );
-    final Widget page = isCyber ? CyberBackground(child: scaffold) : scaffold;
+    final Widget page = AppPage(child: scaffold);
     // 主题扩散：下层为实时新主题页，上层为旧主题整页快照（IgnorePointer 便于打断点击）
     return Stack(
       children: [

@@ -14,7 +14,6 @@ import 'package:qinglong_app/base/ui/search_cell.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/language_utils.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 import '../../../main.dart';
@@ -156,16 +155,13 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
 
     // 【CyberBackground套用位置】赛博模式下，CyberBackground作为根布局包裹Scaffold
     // Scaffold的backgroundColor：赛博下设为Colors.transparent，让底层光影渐变透出来；
     // 壁纸包恒为透明（透出全局壁纸，壁纸版写法）；主题包非赛博跟随主题色（主题版写法）
     final Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : ref.watch(themeProvider).themeColor.codePageBg(),
+      backgroundColor: ref.watch(themeProvider).themeColor.codePageBg(),
       appBar: QlAppBar(
         canBack: true,
         backCall: () {
@@ -174,7 +170,7 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
           if (preResult == result) {
             Navigator.of(context).pop(result);
           } else {
-            _showExitConfirm(isCyber);
+            _showExitConfirm();
           }
         },
         title: '编辑${widget.title}',
@@ -342,13 +338,11 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
     );
 
     // 赛博模式：CyberBackground包裹透明Scaffold，光影渐变穿透整个页面
-    return isCyber
-        ? CyberBackground(showGradient: true, child: scaffold)
-        : scaffold;
+    return AppPage(showGradient: true, child: scaffold);
   }
 
   /// 退出确认弹窗（赛博模式用高斯模糊弹窗，非赛博用CupertinoAlertDialog）
-  void _showExitConfirm(bool isCyber) {
+  void _showExitConfirm() {
     showConfirmDialog(
       context,
       title: '温馨提示',
