@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/button.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/settings_widgets.dart';
@@ -35,6 +37,23 @@ class _AppConfigBackupPageState extends ConsumerState<AppConfigBackupPage>
   Widget build(BuildContext context) {
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
     final Color descColor = ref.watch(themeProvider).themeColor.descColor();
+    // 备份范围说明是版本专属文案：两个包各用各的，不通用。
+    final Widget descText = Text(
+      kWallpaperEdition
+          ? "账号信息（域名 / 用户名 / 别名 / Token）\n"
+              "本地设置（主题、壁纸、字体、模糊、卡片样式、WebDAV、单实例等）\n"
+              "AI 助手（模型与密钥、场景授权、MCP 配置）\n"
+              "京东助手（账号、面板绑定、Cookie / Token）\n\n"
+              "不含青龙面板数据与 AI 会话记录。\n"
+              "未登录状态也能导出和导入，备份文件全程加密。"
+          : "账号信息（域名 / 用户名 / 别名 / Token）\n"
+              "本地设置（主题、字体、毛玻璃、单实例、WebDAV 配置等）\n"
+              "AI 助手配置（接口地址 / 模型 / API Key / MCP）\n"
+              "京东助手配置（手机号 / 青龙 API 凭据）\n\n"
+              "不含青龙面板数据、AI 会话记录与京东 Cookie。\n"
+              "未登录状态也能导出和导入，备份文件全程加密。",
+      style: TextStyle(fontSize: 13, height: 1.6, color: descColor),
+    );
     final Widget scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: QlAppBar(title: "App 配置备份"),
@@ -50,21 +69,19 @@ class _AppConfigBackupPageState extends ConsumerState<AppConfigBackupPage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              OtherPageCard.continuous(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(15),
-                  child: Text(
-                    "账号信息（域名 / 用户名 / 别名 / Token）\n"
-                    "本地设置（主题、字体、毛玻璃、单实例、WebDAV 配置等）\n"
-                    "AI 助手配置（接口地址 / 模型 / API Key / MCP）\n"
-                    "京东助手配置（手机号 / 青龙 API 凭据）\n\n"
-                    "不含青龙面板数据、AI 会话记录与京东 Cookie。\n"
-                    "未登录状态也能导出和导入，备份文件全程加密。",
-                    style: TextStyle(fontSize: 13, height: 1.6, color: descColor),
-                  ),
-                ),
-              ),
+              kWallpaperEdition
+                  ? GlassCard(
+                      margin: EdgeInsets.zero,
+                      padding: const EdgeInsets.all(15),
+                      child: descText,
+                    )
+                  : OtherPageCard.continuous(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(15),
+                        child: descText,
+                      ),
+                    ),
               const SizedBox(height: 25),
               ButtonWidget(
                 title: _busy ? "处理中…" : "导出 App 配置",
@@ -83,7 +100,9 @@ class _AppConfigBackupPageState extends ConsumerState<AppConfigBackupPage>
               ),
               const SizedBox(height: 18),
               Text(
-                "导入成功后建议重启 App，主题、字体与 AI 助手服务会完全生效。",
+                kWallpaperEdition
+                    ? "导入成功后建议重启 App，主题、壁纸等界面设置会完全生效。"
+                    : "导入成功后建议重启 App，主题、字体与 AI 助手服务会完全生效。",
                 style: TextStyle(fontSize: 12, color: descColor),
               ),
               const SizedBox(height: 30),
@@ -169,7 +188,10 @@ Future<bool> showAppConfigImportFlow(BuildContext context) async {
     await showConfirmDialog(
       context,
       title: "导入成功",
-      content: "账号与本地设置已恢复。\n主题、字体等界面设置需重启 App 后完全生效。",
+      content:
+          kWallpaperEdition
+              ? "账号与本地设置已恢复。\n主题、壁纸等界面设置需重启 App 后完全生效。"
+              : "账号与本地设置已恢复。\n主题、字体等界面设置需重启 App 后完全生效。",
       cancelLabel: null,
       confirmLabel: "知道了",
     );

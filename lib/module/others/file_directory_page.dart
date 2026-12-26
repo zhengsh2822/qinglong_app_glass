@@ -8,7 +8,7 @@ import 'package:qinglong_app/utils/extension.dart';
 
 import '../../base/theme.dart';
 import 'scripts/script_code_detail_page.dart';
-import '../../base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 class FileDirectoryPage extends ConsumerStatefulWidget {
   final String path;
@@ -45,10 +45,11 @@ class _FileDirectoryPageState extends ConsumerState<FileDirectoryPage> {
             onTap: () async {
               if (isDirectly) {
                 Navigator.of(context).push(
-                  ContainerPageRoute(
+                  appPageRoute(
                     builder: (context) => FileDirectoryPage(
                       path: paths[index],
                     ),
+                    blurred: true,
                   ),
                 );
               } else {
@@ -56,13 +57,14 @@ class _FileDirectoryPageState extends ConsumerState<FileDirectoryPage> {
                   String content = await File(paths[index]).readAsString();
                   if (!context.mounted) return;
                   Navigator.of(context).push(
-                    ContainerPageRoute(
+                    appPageRoute(
                       builder: (context) => ScriptCodeDetailPage(
                         title: paths[index].replaceAll(widget.path, "").replaceAll("/", ""),
                         content: content,
                         absPath: paths[index],
                         canRestore: true,
                       ),
+                      blurred: true,
                     ),
                   );
                 } catch (e) {
