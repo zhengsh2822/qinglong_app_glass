@@ -116,7 +116,7 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
             showConfirmDialog(
               context,
               title: "温馨提示",
-              content: "你编辑的内容还没用提交,确定退出吗?",
+              content: "你编辑的内容还没有提交,确定退出吗?",
             ).then((confirmed) {
               if (!context.mounted) return;
               if (confirmed != true) return;
