@@ -6,15 +6,17 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
-import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
+import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/glass_text_field.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/utils/extension.dart';
-import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
 /// 存储保留策略与清理（青龙 2.22 新增）
 ///
@@ -160,9 +162,10 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
           title: '确认清理',
           content: '将按上面的保留天数永久删除历史运行实例与执行统计，并清空勾选的依赖缓存，操作不可撤销。',
           danger: true,
+          confirmLabel: '确认清理',
         ) ==
         true;
-    if (ok != true) return;
+    if (!ok) return;
     if (!mounted) return;
 
     EasyLoading.show(status: "清理中");
@@ -205,6 +208,9 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
       body = ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.only(
+          // 列表左右边距只有壁纸版有；主题版的 continuous 卡片通栏
+          left: kWallpaperEdition ? AppleColors.spaceMd : 0,
+          right: kWallpaperEdition ? AppleColors.spaceMd : 0,
           top: AppleColors.spaceMd,
           bottom: MediaQuery.of(context).viewPadding.bottom + 30,
         ),
@@ -216,20 +222,40 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
       );
     }
 
-    if (isCyber) {
+    // 主题版一侧：赛博外观给整页垫 CyberBackground（壁纸版没有这一步）
+    if (!kWallpaperEdition && isCyber) {
       body = CyberBackground(child: body);
     }
 
     return Scaffold(
+      // 壁纸包的页面底色由主题层统一给成透明；主题包保持主题版原来的实色背景
       backgroundColor:
-          isCyber
-              ? CyberColors.bg
-              : ref.watch(themeProvider).themeColor.bg2Color(),
+          kWallpaperEdition
+              ? Colors.transparent
+              : (isCyber
+                  ? CyberColors.bg
+                  : ref.watch(themeProvider).themeColor.bg2Color()),
       appBar: QlAppBar(title: '存储清理', canBack: true),
       body: KeyboardAvoidingView(
-        child: body),
+        child: _pageBackground(child: body),
+      ),
     );
   }
+
+  /// 页面背景层按包分开：壁纸版在 body 里多垫一层 [GlassPageBackground]，
+  /// 主题版没有这一层。
+  Widget _pageBackground({required Widget child}) =>
+      kWallpaperEdition ? GlassPageBackground(child: child) : child;
+
+  /// 卡片外壳按包分开：壁纸包用 [GlassCard]（sigma 10），主题包用主题版原来的
+  /// [OtherPageCard.continuous]。
+  Widget _shellCard({
+    double sigma = 4,
+    EdgeInsets? padding,
+    required Widget child,
+  }) => kWallpaperEdition
+      ? GlassCard(sigma: sigma, padding: padding, child: child)
+      : OtherPageCard.continuous(padding: padding, child: child);
 
   Widget _buildCardTitle(String title, bool isCyber) {
     return Text(
@@ -253,25 +279,16 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
       children: [
         Text(label, style: TextStyle(fontSize: 13, color: desc)),
         const SizedBox(height: 6),
-        CupertinoTextField(
-          contextMenuBuilder: copyableEditableTextMenu,
+        GlassTextField(
           controller: controller,
           keyboardType: TextInputType.number,
-          placeholder: hint,
+          hintText: hint,
+          maxLines: 1,
+          // 全局字重：合并版 GlassTextField 支持传字重（输入文字和占位提示一起生效）
+          fontWeight: _globalFw,
           style: TextStyle(
             fontSize: 14,
-            fontWeight: _globalFw,
             color: ref.watch(themeProvider).themeColor.titleColor(),
-          ),
-          placeholderStyle: TextStyle(
-            fontSize: 14,
-            fontWeight: _globalFw,
-            color: desc,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: desc.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(10),
           ),
         ),
       ],
@@ -281,7 +298,8 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
   // 保留策略
   Widget _buildPolicyCard(bool isCyber) {
     final Color desc = ref.watch(themeProvider).themeColor.descColor();
-    return OtherPageCard.continuous(
+    return _shellCard(
+      sigma: 10,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -333,7 +351,8 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
     final Color desc = ref.watch(themeProvider).themeColor.descColor();
     final Map<String, dynamic>? p = _preview;
 
-    return OtherPageCard.continuous(
+    return _shellCard(
+      sigma: 10,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

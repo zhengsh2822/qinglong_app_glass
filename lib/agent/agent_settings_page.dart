@@ -9,16 +9,18 @@ import 'package:qinglong_app/agent/agent_session_store.dart';
 import 'package:qinglong_app/agent/agent_tools.dart';
 import 'package:qinglong_app/agent/mcp_client_formats.dart';
 import 'package:qinglong_app/base/commit_button.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/ui/agent_toast.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/g2_text_field.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/selector_card.dart';
-import 'package:qinglong_app/base/ui/selector_sheet.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/selector_sheet.dart';
 import 'package:qinglong_app/base/ui/scope_picker.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/utils/address_text.dart';
@@ -384,7 +386,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
       ),
       // 键盘避让统一走 KeyboardAvoidingView（main.dart 全局把
       // MediaQuery.viewInsets 归零了，读 MediaQuery 拿不到键盘高度）
-      body: KeyboardAvoidingView(child:
+      body: KeyboardAvoidingView(child: _pageBackground(child:
             _loading
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(
@@ -394,8 +396,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                   padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + navBottom),
                   children: <Widget>[
                     _sectionTitle('后端档位', titleColor),
-                    OtherPageCard.continuous(
-                      margin: EdgeInsets.zero,
+                    _shellCard(
                       padding: EdgeInsets.zero,
                       child: SelectorCard(
                         title: _backend.label,
@@ -618,8 +619,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                       ),
                       const SizedBox(height: 12),
                       _sectionTitle('MCP 配置', titleColor),
-                      OtherPageCard.continuous(
-                      margin: EdgeInsets.zero,
+                      _shellCard(
                         padding: EdgeInsets.zero,
                         child: SelectorCard(
                           title: _mcpStyleLabel,
@@ -649,8 +649,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                       ),
                       if (_mcpStyle == 'manual') ...<Widget>[
                         const SizedBox(height: 8),
-                        OtherPageCard.continuous(
-                      margin: EdgeInsets.zero,
+                        _shellCard(
                           padding: EdgeInsets.zero,
                           child: SelectorCard(
                             title: mcpClientFormatOf(_mcpClient).name,
@@ -740,8 +739,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ),
                     const SizedBox(height: 24),
                     _sectionTitle('对话记录保留', titleColor),
-                    OtherPageCard.continuous(
-                      margin: EdgeInsets.zero,
+                    _shellCard(
                       padding: EdgeInsets.zero,
                       child: SelectorCard(
                         title: '$_keepDays 天',
@@ -776,8 +774,25 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                   ],
                 ),
       ),
+      ),
     );
   }
+
+  /// 页面背景层按包分开：壁纸版在 body 里多垫一层 [GlassPageBackground]，
+  /// 主题版没有这一层。
+  Widget _pageBackground({required Widget child}) =>
+      kWallpaperEdition ? GlassPageBackground(child: child) : child;
+
+  /// 卡片外壳按包分开：壁纸包用 [GlassCard]，主题包用主题版原来的
+  /// [OtherPageCard.continuous]（主题包的四种外观都走它）。
+  Widget _shellCard({EdgeInsets? padding, required Widget child}) =>
+      kWallpaperEdition
+          ? GlassCard(padding: padding, child: child)
+          : OtherPageCard.continuous(
+              margin: EdgeInsets.zero,
+              padding: padding,
+              child: child,
+            );
 
   Widget _sectionTitle(String text, Color color) => Padding(
     padding: const EdgeInsets.only(bottom: 8),

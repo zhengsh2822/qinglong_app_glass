@@ -7,8 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/http/api.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
+import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -19,10 +22,10 @@ import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/glow_sheet.dart';
 import 'package:qinglong_app/base/ui/selectable_chip.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/settings_widgets.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
-import 'package:qinglong_app/base/ui/container_page_route.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/module/others/file_directory_page.dart';
 import 'package:qinglong_app/module/others/other_page.dart';
@@ -111,10 +114,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                   _buildEnvCard(),
                   const SizedBox(height: 15),
                   SectionHeader(
-                    title:
-                        SpUtil.getInt(spVIP, defValue: typeNormal) == typeVIP
-                            ? "config.sh文件"
-                            : "配置文件",
+                    title: SpUtil.getInt(spVIP, defValue: typeNormal) == typeVIP
+                        ? "config.sh文件"
+                        : "配置文件",
                     padding: const EdgeInsets.symmetric(horizontal: 15),
                   ),
                   const SizedBox(height: 5),
@@ -137,7 +139,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                     padding: EdgeInsets.symmetric(horizontal: 15),
                   ),
                   const SizedBox(height: 5),
-                  OtherPageCard.continuous(
+                  _shellCard(
                     margin: EdgeInsets.zero,
                     child: SettingsTapRow(
                       title: "备份文件删除频率",
@@ -152,8 +154,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                   Visibility(
                     visible: Platform.isAndroid,
                     child: const SectionHeader(
-                      title:
-                          "Android用户为了数据安全,备份文件保存在/data/user/0/work.master.qinglongapp/files/文件夹下,非root用户无法通过文件浏览器查看,只可以点击页面顶部的查看文件按钮查看",
+                      title: "Android用户为了数据安全,备份文件保存在/data/user/0/work.master.qinglongapp/files/文件夹下,非root用户无法通过文件浏览器查看,只可以点击页面顶部的查看文件按钮查看",
                       padding: EdgeInsets.symmetric(
                         horizontal: 15,
                         vertical: 5,
@@ -173,8 +174,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
-                          color:
-                              ref.watch(themeProvider).themeColor.descColor(),
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .descColor(),
                         ),
                       ),
                     ),
@@ -183,7 +186,8 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
               ),
             ),
           ),
-          if (_processing)
+          // 主题版一侧：「处理中」叠一层蒙层挡住整页触摸（壁纸版没有这一层，只有按钮置灰）
+          if (!kWallpaperEdition && _processing)
             Positioned.fill(
               child: AbsorbPointer(
                 child: Center(
@@ -202,8 +206,22 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
 
   // ==================== 三件套本地备份（原文件备份页内容） ====================
 
+  /// 卡片外壳按包分开：壁纸包用 [GlassCard]，主题包用主题版原来的
+  /// [OtherPageCard.continuous]。
+  Widget _shellCard({
+    EdgeInsets? margin,
+    EdgeInsets? padding,
+    required Widget child,
+  }) => kWallpaperEdition
+      ? GlassCard(margin: margin, padding: padding, child: child)
+      : OtherPageCard.continuous(
+          margin: margin,
+          padding: padding,
+          child: child,
+        );
+
   Widget _buildAutoCard() {
-    return OtherPageCard.continuous(
+    return _shellCard(
       margin: EdgeInsets.zero,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -253,7 +271,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   }
 
   Widget _buildEnvCard() {
-    return OtherPageCard.continuous(
+    return _shellCard(
       margin: EdgeInsets.zero,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -265,15 +283,16 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
             onTap: () async {
               try {
                 var result = await Api(_index).envs("");
-                await getIt<ICloudUtils>(
-                  instanceName: _index.toString(),
-                ).asyncEnv(result.bean ?? [], focusUpdate: true);
+                await getIt<ICloudUtils>(instanceName: _index.toString())
+                    .asyncEnv(result.bean ?? [], focusUpdate: true);
                 SpUtil.putString(
                   Utils.accountSpKey(spEnvBackTime, _index),
                   ICloudUtils.now(),
                 );
                 setState(() {});
-              } catch (_) {}
+              } catch (e) {
+                /* ignore: failure is non-critical */
+              }
             },
           ),
           const Divider(height: 1, indent: 15),
@@ -295,7 +314,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   }
 
   Widget _buildConfigCard() {
-    return OtherPageCard.continuous(
+    return _shellCard(
       margin: EdgeInsets.zero,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -311,9 +330,8 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
               ).content("config.sh");
               if (result.success && result.bean != null) {
                 content = result.bean ?? "";
-                await getIt<ICloudUtils>(
-                  instanceName: _index.toString(),
-                ).asyncConfig("config.sh", content, focusUpdate: true);
+                await getIt<ICloudUtils>(instanceName: _index.toString())
+                    .asyncConfig("config.sh", content, focusUpdate: true);
                 SpUtil.putString(
                   Utils.accountSpKey(spConfigBackTime, _index),
                   ICloudUtils.now(),
@@ -343,7 +361,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   }
 
   Widget _buildSubscribeCard() {
-    return OtherPageCard.continuous(
+    return _shellCard(
       margin: EdgeInsets.zero,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -355,15 +373,16 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
             onTap: () async {
               try {
                 var result = await Api(_index).subscribes();
-                await getIt<ICloudUtils>(
-                  instanceName: _index.toString(),
-                ).asyncSubscribe(result.bean ?? "", focusUpdate: true);
+                await getIt<ICloudUtils>(instanceName: _index.toString())
+                    .asyncSubscribe(result.bean ?? "", focusUpdate: true);
                 SpUtil.putString(
                   Utils.accountSpKey(spSubscribeBackTime, _index),
                   ICloudUtils.now(),
                 );
                 setState(() {});
-              } catch (_) {}
+              } catch (e) {
+                /* ignore: failure is non-critical */
+              }
             },
           ),
           const Divider(height: 1, indent: 15),
@@ -413,7 +432,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
       fileNum = result["fileNum"].toString();
       fileSizes = getFileSizeString(result["size"] ?? 0, 2);
       setState(() {});
-    } catch (_) {}
+    } catch (e) {
+      /* ignore: failure is non-critical */
+    }
   }
 
   static String getFileSizeString(int bytes, int decimals) {
@@ -427,7 +448,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
     String path = await FileUtil(_index).sourcePath;
     if (!mounted) return;
     Navigator.of(context).push(
-      ContainerPageRoute(builder: (context) => FileDirectoryPage(path: path)),
+      appPageRoute(builder: (context) => FileDirectoryPage(path: path)),
     );
   }
 
@@ -442,9 +463,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
           onTap: _processing ? null : onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: ref.watch(themeProvider).primaryColor,
-              borderRadius: BorderRadius.circular(AppleColors.radiusButton),
+              shape: appCornerBorder(radius: AppleColors.radiusButton),
             ),
             child: Center(
               child: Text(
@@ -463,7 +484,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   }
 
   Widget _buildTgzBackupSection() {
-    return OtherPageCard.continuous(
+    return _shellCard(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Column(
@@ -497,28 +518,26 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children:
-                _backupOptions.entries.map((entry) {
-                  final isBase = entry.key == _baseKey;
-                  final selected = isBase || _selected.contains(entry.key);
-                  return SelectableChip(
-                    label: entry.value,
-                    selected: selected,
-                    disabled: _processing,
-                    onToggle:
-                        isBase
-                            ? null
-                            : (value) {
-                              setState(() {
-                                if (value) {
-                                  _selected.add(entry.key);
-                                } else {
-                                  _selected.remove(entry.key);
-                                }
-                              });
-                            },
-                  );
-                }).toList(),
+            children: _backupOptions.entries.map((entry) {
+              final isBase = entry.key == _baseKey;
+              final selected = isBase || _selected.contains(entry.key);
+              return SelectableChip(
+                label: entry.value,
+                selected: selected,
+                disabled: _processing,
+                onToggle: isBase
+                    ? null
+                    : (value) {
+                        setState(() {
+                          if (value) {
+                            _selected.add(entry.key);
+                          } else {
+                            _selected.remove(entry.key);
+                          }
+                        });
+                      },
+              );
+            }).toList(),
           ),
           const SizedBox(height: 16),
           _primaryButton('开始备份', _doTgzBackup),
@@ -528,7 +547,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   }
 
   Widget _buildTgzRestoreSection() {
-    return OtherPageCard.continuous(
+    return _shellCard(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Column(
@@ -586,11 +605,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
       final error = await SingleAccountPageState.ofApi(context).exportData(
         savePath,
         type: typeList,
-        onReceiveProgress:
-            (received, total) => QlProgressOverlay.update(
-              status: "导出面板数据",
-              progress: total > 0 ? received / total : null,
-            ),
+        onReceiveProgress: (received, total) => QlProgressOverlay.update(
+          status: "导出面板数据",
+          progress: total > 0 ? received / total : null,
+        ),
       );
 
       if (!mounted) return;
@@ -702,11 +720,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
       QlProgressOverlay.show(context, status: "导入面板");
       final importResult = await api.importData(
         selectedPath,
-        onSendProgress:
-            (sent, total) => QlProgressOverlay.update(
-              status: "导入面板",
-              progress: total > 0 ? sent / total : null,
-            ),
+        onSendProgress: (sent, total) => QlProgressOverlay.update(
+          status: "导入面板",
+          progress: total > 0 ? sent / total : null,
+        ),
       );
 
       if (!mounted) return;
@@ -791,10 +808,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: _globalFw,
-                            color:
-                                isCyber
-                                    ? CyberColors.titleWhite
-                                    : AppleColors.textPrimary,
+                            color: isCyber
+                                ? CyberColors.titleWhite
+                                : AppleColors.textPrimary,
                           ),
                         ),
                       ),
@@ -807,20 +823,18 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                       title: Text(
                         '从最近备份选择',
                         style: TextStyle(
-                          color:
-                              isCyber
-                                  ? CyberColors.titleWhite
-                                  : AppleColors.textPrimary,
+                          color: isCyber
+                              ? CyberColors.titleWhite
+                              : AppleColors.textPrimary,
                         ),
                       ),
                       subtitle: Text(
                         '扫描应用备份目录的 .tgz 文件',
                         style: TextStyle(
                           fontSize: 12,
-                          color:
-                              isCyber
-                                  ? CyberColors.descColor
-                                  : AppleColors.textSecondary,
+                          color: isCyber
+                              ? CyberColors.descColor
+                              : AppleColors.textSecondary,
                         ),
                       ),
                       onTap: () => Navigator.pop(context, 'recent'),
@@ -833,20 +847,18 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                       title: Text(
                         '从文件管理器选择',
                         style: TextStyle(
-                          color:
-                              isCyber
-                                  ? CyberColors.titleWhite
-                                  : AppleColors.textPrimary,
+                          color: isCyber
+                              ? CyberColors.titleWhite
+                              : AppleColors.textPrimary,
                         ),
                       ),
                       subtitle: Text(
                         '调用系统文件管理器选任意 .tgz 文件',
                         style: TextStyle(
                           fontSize: 12,
-                          color:
-                              isCyber
-                                  ? CyberColors.descColor
-                                  : AppleColors.textSecondary,
+                          color: isCyber
+                              ? CyberColors.descColor
+                              : AppleColors.textSecondary,
                         ),
                       ),
                       onTap: () => Navigator.pop(context, 'manager'),
@@ -909,10 +921,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                           isSuccess
                               ? CupertinoIcons.checkmark_circle_fill
                               : CupertinoIcons.xmark_circle_fill,
-                          color:
-                              isSuccess
-                                  ? ref.watch(themeProvider).primaryColor
-                                  : Colors.redAccent,
+                          color: isSuccess
+                              ? ref.watch(themeProvider).primaryColor
+                              : Colors.redAccent,
                           size: 22,
                         ),
                         const SizedBox(width: 8),
@@ -921,10 +932,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: _globalFw,
-                            color:
-                                isCyber
-                                    ? CyberColors.titleWhite
-                                    : AppleColors.textPrimary,
+                            color: isCyber
+                                ? CyberColors.titleWhite
+                                : AppleColors.textPrimary,
                           ),
                         ),
                       ],
@@ -942,10 +952,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                         savePath,
                         style: TextStyle(
                           fontSize: 12,
-                          color:
-                              isCyber
-                                  ? CyberColors.descColor
-                                  : AppleColors.textSecondary,
+                          color: isCyber
+                              ? CyberColors.descColor
+                              : AppleColors.textSecondary,
                           height: 1.4,
                         ),
                       ),
@@ -967,10 +976,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                           child: Container(
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(vertical: 14),
-                            decoration: BoxDecoration(
+                            decoration: ShapeDecoration(
                               color: ref.watch(themeProvider).primaryColor,
-                              borderRadius: BorderRadius.circular(
-                                AppleColors.radiusButton,
+                              shape: appCornerBorder(
+                                radius: AppleColors.radiusButton,
                               ),
                             ),
                             child: Center(
@@ -1006,10 +1015,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                           '完成',
                           style: TextStyle(
                             fontSize: 15,
-                            color:
-                                isCyber
-                                    ? CyberColors.descColor
-                                    : AppleColors.textSecondary,
+                            color: isCyber
+                                ? CyberColors.descColor
+                                : AppleColors.textSecondary,
                           ),
                         ),
                       ),
@@ -1039,140 +1047,131 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
             isCyber: isCyber,
             child: Column(
               children: [
-                  Container(
-                    margin: const EdgeInsets.only(top: 8, bottom: 4),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: ref
-                          .watch(themeProvider)
-                          .themeColor
-                          .descColor()
-                          .withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+                Container(
+                  margin: const EdgeInsets.only(top: 8, bottom: 4),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: ref
+                        .watch(themeProvider)
+                        .themeColor
+                        .descColor()
+                        .withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 12,
-                      horizontal: 16,
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          '选择备份文件',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: _globalFw,
-                            color:
-                                isCyber
-                                    ? CyberColors.titleWhite
-                                    : AppleColors.textPrimary,
-                          ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 16,
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        '选择备份文件',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: _globalFw,
+                          color: isCyber
+                              ? CyberColors.titleWhite
+                              : AppleColors.textPrimary,
                         ),
-                        const Spacer(),
-                        GestureDetector(
-                          onTap: () => Navigator.pop(context),
-                          child: Icon(
-                            CupertinoIcons.xmark,
-                            size: 22,
-                            color:
-                                isCyber
+                      ),
+                      const Spacer(),
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Icon(
+                          CupertinoIcons.xmark,
+                          size: 22,
+                          color: isCyber
+                              ? CyberColors.descColor
+                              : AppleColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: ListView.separated(
+                    // 底部叠上封顶后的安全区：整卡贴底时最后一项会被
+                    // iOS home indicator 压住
+                    padding: EdgeInsets.only(
+                      top: 8,
+                      bottom: 8 + springSheetBottomInset(context),
+                    ),
+                    itemCount: files.length,
+                    separatorBuilder: (_, __) =>
+                        const Divider(height: 1, indent: 16),
+                    itemBuilder: (context, index) {
+                      final file = files[index];
+                      final stat = file.statSync();
+                      final name = file.path.split(Platform.pathSeparator).last;
+                      final sizeKB = stat.size / 1024;
+                      final sizeStr = sizeKB >= 1024
+                          ? '${(sizeKB / 1024).toStringAsFixed(2)} MB'
+                          : '${sizeKB.toStringAsFixed(1)} KB';
+                      final time = stat.modified.toString().substring(0, 16);
+                      return InkWell(
+                        onTap: () => Navigator.pop(context, file.path),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                CupertinoIcons.doc,
+                                size: 28,
+                                color: isCyber
+                                    ? CyberColors.cyan
+                                    : AppleColors.accent,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: _globalFw,
+                                        color: isCyber
+                                            ? CyberColors.titleWhite
+                                            : AppleColors.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '$sizeStr · $time',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: isCyber
+                                            ? CyberColors.descColor
+                                            : AppleColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                CupertinoIcons.right_chevron,
+                                size: 16,
+                                color: isCyber
                                     ? CyberColors.descColor
                                     : AppleColors.textSecondary,
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
-                  const Divider(height: 1),
-                  Expanded(
-                    child: ListView.separated(
-                      // 底部叠上封顶后的安全区：整卡贴底时最后一项会被
-                      // iOS home indicator 压住
-                      padding: EdgeInsets.only(
-                        top: 8,
-                        bottom: 8 + springSheetBottomInset(context),
-                      ),
-                      itemCount: files.length,
-                      separatorBuilder:
-                          (_, __) => const Divider(height: 1, indent: 16),
-                      itemBuilder: (context, index) {
-                        final file = files[index];
-                        final stat = file.statSync();
-                        final name =
-                            file.path.split(Platform.pathSeparator).last;
-                        final sizeKB = stat.size / 1024;
-                        final sizeStr =
-                            sizeKB >= 1024
-                                ? '${(sizeKB / 1024).toStringAsFixed(2)} MB'
-                                : '${sizeKB.toStringAsFixed(1)} KB';
-                        final time = stat.modified.toString().substring(0, 16);
-                        return InkWell(
-                          onTap: () => Navigator.pop(context, file.path),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  CupertinoIcons.doc,
-                                  size: 28,
-                                  color:
-                                      isCyber
-                                          ? CyberColors.cyan
-                                          : AppleColors.accent,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        name,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: _globalFw,
-                                          color:
-                                              isCyber
-                                                  ? CyberColors.titleWhite
-                                                  : AppleColors.textPrimary,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '$sizeStr · $time',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color:
-                                              isCyber
-                                                  ? CyberColors.descColor
-                                                  : AppleColors.textSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Icon(
-                                  CupertinoIcons.right_chevron,
-                                  size: 16,
-                                  color:
-                                      isCyber
-                                          ? CyberColors.descColor
-                                          : AppleColors.textSecondary,
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                ),
               ],
             ),
           ),
@@ -1197,7 +1196,9 @@ Map<String, int> dirStatSync(String dirPath) {
         }
       });
     }
-  } catch (_) {}
+  } catch (e) {
+    /* ignore: failure is non-critical */
+  }
 
   return {'fileNum': fileNum, 'size': totalSize};
 }
