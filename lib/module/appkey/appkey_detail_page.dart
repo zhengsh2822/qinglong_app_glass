@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/tag_chip.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/utils.dart';
@@ -32,6 +34,77 @@ class _TaskDetailPageState extends ConsumerState<AppKeyDetailDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    // 权限标签（两包共用的内容）
+    final Widget scopeChips = Wrap(
+      runSpacing: 5,
+      spacing: 5,
+      children:
+          AppKeyViewModel.getScopeNames(
+            (widget.bean["scopes"] as List<dynamic>?),
+          ).map((e) => TagChip(label: e)).toList(),
+    );
+
+    final Widget content = Container(
+      margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          AppKeyDetailCell(
+            title: 'Client ID	',
+            desc: widget.bean >> "client_id",
+          ),
+          const SizedBox(height: 5),
+          AppKeyDetailCell(
+            title: 'Client Secret	',
+            obtext: true,
+            desc: widget.bean >> "client_secret",
+          ),
+          const SizedBox(height: 5),
+          Padding(
+            padding: const EdgeInsets.only(top: 10, right: 10, bottom: 10),
+            child: Text(
+              "权限",
+              style: TextStyle(
+                color: ref.watch(themeProvider).themeColor.titleColor(),
+                fontSize: 16,
+              ),
+            ),
+          ),
+          const SizedBox(height: 5),
+          // 壁纸包：外包一层透明 Material（壁纸版写法）；主题包保持原样
+          if (kWallpaperEdition)
+            Material(
+              color: Colors.transparent,
+              child: scopeChips,
+            )
+          else
+            scopeChips,
+          const Spacer(),
+          // 青龙 2.25+：system 为面板内置应用，服务端禁止删除（403）
+          if (widget.bean["name"] != "system")
+            Center(
+              child: SizedBox(
+                width: MediaQuery.of(context).size.width - 80,
+                child: CupertinoButton(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  alignment: Alignment.center,
+                  color: Colors.red,
+                  child: const Text(
+                    "删 除",
+                    style: TextStyle(fontSize: 16, color: Colors.white),
+                  ),
+                  onPressed: () {
+                    _del(context, ref);
+                  },
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+
     return Scaffold(
       appBar: QlAppBar(
         canBack: true,
@@ -40,66 +113,10 @@ class _TaskDetailPageState extends ConsumerState<AppKeyDetailDetailPage> {
         },
         title: widget.bean["name"] ?? "",
       ),
-      body: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            AppKeyDetailCell(
-              title: 'Client ID	',
-              desc: widget.bean >> "client_id",
-            ),
-            const SizedBox(height: 5),
-            AppKeyDetailCell(
-              title: 'Client Secret	',
-              obtext: true,
-              desc: widget.bean >> "client_secret",
-            ),
-            const SizedBox(height: 5),
-            Padding(
-              padding: const EdgeInsets.only(top: 10, right: 10, bottom: 10),
-              child: Text(
-                "权限",
-                style: TextStyle(
-                  color: ref.watch(themeProvider).themeColor.titleColor(),
-                  fontSize: 16,
-                ),
-              ),
-            ),
-            const SizedBox(height: 5),
-            Wrap(
-              runSpacing: 5,
-              spacing: 5,
-              children:
-                  AppKeyViewModel.getScopeNames(
-                    (widget.bean["scopes"] as List<dynamic>?),
-                  ).map((e) => TagChip(label: e)).toList(),
-            ),
-            const Spacer(),
-            // 青龙 2.25+：system 为面板内置应用，服务端禁止删除（403）
-            if (widget.bean["name"] != "system")
-              Center(
-                child: SizedBox(
-                  width: MediaQuery.of(context).size.width - 80,
-                  child: CupertinoButton(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    alignment: Alignment.center,
-                    color: Colors.red,
-                    child: const Text(
-                      "删 除",
-                      style: TextStyle(fontSize: 16, color: Colors.white),
-                    ),
-                    onPressed: () {
-                      _del(context, ref);
-                    },
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+    // 壁纸包：body 外包 GlassPageBackground（壁纸版写法）；主题包保持原样
+    body: kWallpaperEdition
+        ? GlassPageBackground(child: content)
+        : content,
     );
   }
 

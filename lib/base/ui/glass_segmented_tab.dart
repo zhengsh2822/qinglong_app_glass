@@ -7,15 +7,17 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/blur_effect.dart' show blurEffectProvider;
+import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 
-/// 顶部 Tab 大胶囊的毛玻璃模糊强度（独立于共享 kDefaultBlurSigma，本次由
+/// 顶部 Tab 大胶囊的毛玻璃模糊强度（仅主题包；独立于共享 kDefaultBlurSigma，本次由
 /// 20 → 10，与底部导航 shader 的 2 区分，视觉更柔和但不糊成一团）。
 const double _kTopTabBlurSigma = 10.0;
 
-/// 顶部 Tab —— 液态玻璃风格（v5：手势状态机移植自 top_tab_demo v6，视觉与 API 不变）
+/// 顶部 Tab —— 液态玻璃风格（v5：手势状态机移植自 top_tab_demo v6，对外 API 不变）
 ///
 /// 对外 API（tabs + tabController + editMode）保持不变。
 ///
@@ -34,6 +36,12 @@ const double _kTopTabBlurSigma = 10.0;
 ///   不再依赖框架竞技场（旧实现 Tap×LongPress 竞技场是长按不张/跳格的根因）。
 /// 外部联动：TabController 变更（内容页手势/其他入口）→ 滑块弹簧跟随目标，
 ///   手势进行中（phase != idle）由手势全权接管，避免双向打架。
+/// 视觉按包分流（[kWallpaperEdition]，对外 API 两包一致）：
+/// - 壁纸包：透明毛玻璃（OptimizedFrostedGlass 大胶囊 100% 不透明纯色 + 渐变滑块 +
+///   滑块投影），滑块上下留白 3.5，大胶囊无投影
+/// - 主题包：读「毛玻璃开关」blurEffectProvider —— 开启时大胶囊 BackdropFilter 模糊
+///   （_kTopTabBlurSigma）+ 半透明底色，关闭时纯色；非赛博配色并给大胶囊加投影；
+///   滑块纯色无边无光，上下留白 2
 class GlassSegmentedTab extends ConsumerStatefulWidget {
   final List<String> tabs;
   final TabController tabController;
@@ -72,31 +80,63 @@ class _GlassSegmentedTabState extends ConsumerState<GlassSegmentedTab> {
   @override
   Widget build(BuildContext context) {
     final isCyber = ref.watch(themeProvider).themeMode == modeCyber;
-    // 毛玻璃开关：开启时大胶囊用 BackdropFilter + 半透明底色（alpha 0.45）
-    final bool blurEnabled = ref.watch(blurEffectProvider);
+    final theme = ref.watch(themeProvider);
 
-    // ===== 液态玻璃视觉参数（与 demo 顶部 tab 一致） =====
-    // 大胶囊背景（苹果模式接近白色；赛博保持深色）
-    final Color bgColor = isCyber
-        ? CyberColors.surfaceRaised
-        : const Color(0xFFFFFFFF);
-    // 大胶囊边框（赛博：未置顶卡片青色；苹果白：1px 纯白边框）
-    final Border bgBorder = isCyber
-        ? Border.all(color: CyberColors.cyan.withValues(alpha: 0.2), width: 1)
-        : Border.all(color: Colors.white, width: 1);
-    // ===== 液态滑块视觉（对齐底部导航滑块默认状态） =====
-    // 滑块底色与底部导航 pill rest 完全一致：浅灰微光 0x2EAEAEB2（约 18% 透明）。
-    // 纯色、无描边、无投影、无高光（避免泛白与层叠效果），赛博/苹果统一，不随毛玻璃开关。
-    final Color thumbColor = const Color(0x2EAEAEB2);
-    final Border? thumbBorder = null;
-    final Color? thumbTopGlow = null;
-    final Color? thumbBottomGlow = null;
+    // 毛玻璃开关（仅主题包）：开启时大胶囊用 BackdropFilter + 半透明底色（alpha 0.45）
+    final bool blurEnabled = !kWallpaperEdition && ref.watch(blurEffectProvider);
 
-    // 文字色（提示色统一走 primaryColor，参与主题切换颜色过渡）
-    final Color activeColor = ref.watch(themeProvider).primaryColor;
-    final Color inactiveColor = isCyber
-        ? CyberColors.hintGray
-        : const Color(0xB33C3C43); // 未选中灰色（比 AppleColors.textSecondary 0x99 深一点点）
+    final Color bgColor;
+    final Border bgBorder;
+    final Color thumbColor;
+    final Border? thumbBorder;
+    final Color? thumbTopGlow;
+    final Color? thumbBottomGlow;
+    final Color activeColor;
+    final Color inactiveColor;
+    if (kWallpaperEdition) {
+      // ===== 壁纸版动态配色 =====
+      // 大胶囊/小胶囊边框统一对齐底部导航大胶囊边框：
+      //  cyber：半透明青微光 borderGlow（宽 0.5）；其他主题：无边框
+      final Color borderColor =
+          isCyber ? CyberColors.borderGlow : Colors.transparent;
+      // 滑块底色：cyber 全透明 + 底部内发光；其他主题 #E5E5E5 渐变底
+      thumbColor =
+          isCyber ? Colors.transparent : const Color(0xFFE5E5E5);
+      // 小胶囊边框：柔和色 + 细边框（0.5）
+      thumbBorder = Border.all(color: borderColor, width: 0.5);
+      thumbTopGlow =
+          isCyber ? null : Colors.white.withValues(alpha: 0.9);
+      thumbBottomGlow = isCyber ? const Color(0x22CCCCCC) : null;
+      // 文字色：选中文案主题主色；未选中读自定义次字体色
+      activeColor = isCyber ? CyberColors.cyan : theme.primaryColor;
+      inactiveColor = theme.themeColor.title2Color();
+      // 大胶囊背景默认透明（由 OptimizedFrostedGlass 提供毛玻璃）
+      bgColor = Colors.transparent;
+      bgBorder = Border.all(color: borderColor, width: 0.5);
+    } else {
+      // ===== 液态玻璃视觉参数（与 demo 顶部 tab 一致） =====
+      // 大胶囊背景（苹果模式接近白色；赛博保持深色）
+      bgColor = isCyber
+          ? CyberColors.surfaceRaised
+          : const Color(0xFFFFFFFF);
+      // 大胶囊边框（赛博：未置顶卡片青色；苹果白：1px 纯白边框）
+      bgBorder = isCyber
+          ? Border.all(color: CyberColors.cyan.withValues(alpha: 0.2), width: 1)
+          : Border.all(color: Colors.white, width: 1);
+      // ===== 液态滑块视觉（对齐底部导航滑块默认状态） =====
+      // 滑块底色与底部导航 pill rest 完全一致：浅灰微光 0x2EAEAEB2（约 18% 透明）。
+      // 纯色、无描边、无投影、无高光（避免泛白与层叠效果），赛博/苹果统一，不随毛玻璃开关。
+      thumbColor = const Color(0x2EAEAEB2);
+      thumbBorder = null;
+      thumbTopGlow = null;
+      thumbBottomGlow = null;
+
+      // 文字色（提示色统一走 primaryColor，参与主题切换颜色过渡）
+      activeColor = ref.watch(themeProvider).primaryColor;
+      inactiveColor = isCyber
+          ? CyberColors.hintGray
+          : const Color(0xB33C3C43); // 未选中灰色（比 AppleColors.textSecondary 0x99 深一点点）
+    }
 
     return SizedBox(
       // 大胶囊总高度 55：左右 15 padding + 大胶囊自身 43（GlassSegmentedTabDelegate 不再外层加 padding）
@@ -155,12 +195,14 @@ class _LiquidTabBarSlider extends StatefulWidget {
   final Color activeColor;
   final Color inactiveColor;
   final bool isCyber;
+
+  /// 主题包：毛玻璃开关（见 _GlassSegmentedTabState.build）；壁纸包恒 false
   final bool blurEnabled;
 
   const _LiquidTabBarSlider({
     required this.tabs,
     required this.tabController,
-    required this.travelListenable,
+    this.travelListenable,
     required this.bgColor,
     required this.bgBorder,
     required this.thumbColor,
@@ -218,7 +260,9 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
 
   static const double _pad = 3.0; // 胶囊内左右边距
   // ── 手势规格常量（集中定义、可调）────────────────────────────
-  static const Duration _longPressDuration = Duration(milliseconds: 100); // 长按判定时长
+  static const Duration _longPressDuration = Duration(
+    milliseconds: 100,
+  ); // 长按判定时长
   static const double _touchSlop = 10.0; // 触摸 slop：累计位移超过才算拖动
   static const double _flingVelocity = 1000.0; // fling 速度阈值（px/s）
   static const double _velocityWindow = 0.12; // 松手速度采样窗口（秒）
@@ -305,9 +349,10 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
     _downDx = e.localPosition.dx;
     _downDy = e.localPosition.dy;
     final cellW = _lastTotalW / _count;
-    _pressedIndex = cellW <= 0
-        ? _selectedIndex
-        : (e.localPosition.dx / cellW).floor().clamp(0, _count - 1);
+    _pressedIndex =
+        cellW <= 0
+            ? _selectedIndex
+            : (e.localPosition.dx / cellW).floor().clamp(0, _count - 1);
     _pressDown = true;
     _velSamples
       ..clear()
@@ -316,7 +361,9 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
     _longPressTimer = Timer(_longPressDuration, _onLongPressFired);
     _startTicker();
     _setStateSafe();
-    _log('DOWN → pressedIndex=$_pressedIndex dx=${e.localPosition.dx.toStringAsFixed(1)}');
+    _log(
+      'DOWN → pressedIndex=$_pressedIndex dx=${e.localPosition.dx.toStringAsFixed(1)}',
+    );
   }
 
   /// MOVE：按相位仲裁（微抖 ≤ slop 不得取消长按；纵向超 slop → CANCEL）
@@ -366,16 +413,22 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
     switch (_phase) {
       case _Phase.longPress:
         if (_selectedIndex != _pressedIndex) _select(_pressedIndex);
-        _log('UP@LONGPRESS → commit pressedIndex=$_pressedIndex, vx=${vx.toStringAsFixed(0)} ignored');
+        _log(
+          'UP@LONGPRESS → commit pressedIndex=$_pressedIndex, vx=${vx.toStringAsFixed(0)} ignored',
+        );
         break;
       case _Phase.drag:
         final double from = _dragFollow;
         var next = from.round().clamp(0, _count - 1);
         if (vx.abs() >= _flingVelocity) {
           next = (next + vx.sign.toInt()).clamp(0, _count - 1);
-          _log('UP@DRAG → fling adopted vx=${vx.toStringAsFixed(0)} → next=$next');
+          _log(
+            'UP@DRAG → fling adopted vx=${vx.toStringAsFixed(0)} → next=$next',
+          );
         } else {
-          _log('UP@DRAG → snap nearest vx=${vx.toStringAsFixed(0)} → next=$next');
+          _log(
+            'UP@DRAG → snap nearest vx=${vx.toStringAsFixed(0)} → next=$next',
+          );
         }
         _select(next, from: from);
         break;
@@ -425,8 +478,10 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
 
   /// 拖动跟手：目标 = 手指位置 + 抓取偏移（按住哪里拖哪里，首帧不跳变）
   void _applyDragFinger({required double dx}) {
-    _dragTarget = (_fracFromLocal(dx) + _grabOffsetFrac)
-        .clamp(0.0, (_count - 1).toDouble());
+    _dragTarget = (_fracFromLocal(dx) + _grabOffsetFrac).clamp(
+      0.0,
+      (_count - 1).toDouble(),
+    );
     _setStateSafe();
     _emitTravel();
   }
@@ -452,13 +507,15 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
 
   /// 唯一选择入口（单一数据源）：selectedIndex 变更 → 弹簧目标 + 页面联动。
   /// [from] 指定弹簧起点（拖动松手用跟手位置，其余默认当前视觉位置）；
-  /// 动画被打断时以新目标为准并继承当前速度（与 demo/底部导航一致，连点改道连续）。
+  /// 动画被打断时以新目标为准并继承当前速度（与底部导航一致，连点改道连续）。
   void _select(int next, {double? from}) {
     final bool changed = _selectedIndex != next;
     _selectedIndex = next;
-    _startSpring(next.toDouble(),
-        from: from ?? (_dragging ? _dragFollow : _travelPos),
-        inheritVelocity: true);
+    _startSpring(
+      next.toDouble(),
+      from: from ?? (_dragging ? _dragFollow : _travelPos),
+      inheritVelocity: true,
+    );
     if (widget.tabController.index != next) {
       widget.tabController.animateTo(
         next,
@@ -474,8 +531,11 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
 
   /// 弹簧奔向目标（纯可视化；保留欠阻尼过冲 + 果冻变形采样）。
   /// [inheritVelocity] 打断改道时继承当前速度（拖拽松手/取消回滚传 false 保持原语义）。
-  void _startSpring(double targetFrac,
-      {required double from, bool inheritVelocity = false}) {
+  void _startSpring(
+    double targetFrac, {
+    required double from,
+    bool inheritVelocity = false,
+  }) {
     _dragging = false;
     _travelActive = true;
     _travelPos = from;
@@ -568,7 +628,10 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
     final double sampleX =
         _lastTotalW > 0 ? _pad + frac * (_lastTotalW / _count) : 0;
     _trackMotion(
-        Offset(sampleX, 0), seconds: elapsed.inMicroseconds / 1e6, dt: dt);
+      Offset(sampleX, 0),
+      seconds: elapsed.inMicroseconds / 1e6,
+      dt: dt,
+    );
 
     // 旅程方向键：向左拉宽、向右挤窄，整个行程一致
     if (_motionTracking) {
@@ -624,8 +687,11 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
   }
 
   /// 每帧采样位置，窗口内平均加速度 → 变形偏差（scaleX=1+d, scaleY=1-d）
-  void _trackMotion(Offset position,
-      {required double seconds, required double dt}) {
+  void _trackMotion(
+    Offset position, {
+    required double seconds,
+    required double dt,
+  }) {
     if (!_motionTracking) {
       _history.clear();
       _deviation = 0;
@@ -634,8 +700,10 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
     _history.add((position, seconds));
     final cutoff = seconds - _sampleWindow;
     _history.removeWhere((s) => s.$2 < cutoff);
-    final raw = (_averageAcceleration() * _sensitivity)
-        .clamp(-_maxDeformation, _maxDeformation);
+    final raw = (_averageAcceleration() * _sensitivity).clamp(
+      -_maxDeformation,
+      _maxDeformation,
+    );
     final ease =
         _responseTime <= 0 ? 1.0 : (dt / _responseTime).clamp(0.0, 1.0);
     _deviation += (raw - _deviation) * ease;
@@ -648,9 +716,10 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
     for (var i = 1; i < h.length; i++) {
       final d = h[i].$2 - h[i - 1].$2;
       if (d <= 0) continue;
-      velocities.add(
-        ((h[i].$1 - h[i - 1].$1) / d, (h[i].$2 + h[i - 1].$2) / 2),
-      );
+      velocities.add((
+        (h[i].$1 - h[i - 1].$1) / d,
+        (h[i].$2 + h[i - 1].$2) / 2,
+      ));
     }
     if (velocities.length < 2) return 0;
     var total = 0.0;
@@ -683,7 +752,7 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
         final double thumbWidth = tabWidth - _pad * 2;
         _lastTotalW = totalWidth;
 
-        // 滑块当前位置 + 按压缩小 + 加速度变形
+        // 滑块当前位置（弹簧 / 跟手）+ 按压缩小 + 加速度果冻变形
         final double frac = _dragging ? _dragFollow : _travelPos;
         final double pressScale = 1.0 - 0.12 * _pressStrength;
         final double dew = _deviation; // 已 flip 偏差（旅行方向键统一）
@@ -691,6 +760,7 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
         final double sy = (1 - dew).clamp(0.7, 1.3) * pressScale;
 
         // 大胶囊：毛玻璃开启时半透明底色 + BackdropFilter 模糊；关闭时纯色
+        // （主题包读 blurEnabled；壁纸包 blurEnabled 恒 false，等于原底色）
         final Color capsuleColor = widget.blurEnabled
             ? widget.bgColor.withValues(alpha: 0.45)
             : widget.bgColor;
@@ -707,23 +777,43 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                // ---------- 滑块（弹簧位置 + 按压缩小 + 加速度果冻变形；每帧 setState 驱动） ----------
+                // ---------- 液态滑块（弹簧位置 + 按压缩小 + 加速度果冻变形；每帧 setState 驱动） ----------
                 Positioned(
                   left: _pad + frac * tabWidth,
-                  top: 2,
-                  bottom: 2,
+                  // 滑块上下留白：壁纸包 3.5 / 主题包 2
+                  top: kWallpaperEdition ? 3.5 : 2,
+                  bottom: kWallpaperEdition ? 3.5 : 2,
                   width: thumbWidth,
                   child: IgnorePointer(
                     child: Transform(
                       alignment: Alignment.center,
-                      transform: Matrix4.identity()..scaleByDouble(sx, sy, 1, 1),
+                      transform: Matrix4.identity()..scaleByDouble(sx, sy, 1.0, 1.0),
                       child: Container(
+                        // 两包都带这个 key（test/glass_segmented_tab_test.dart 靠它找滑块）
                         key: const ValueKey('glass_tab_thumb'),
                         decoration: BoxDecoration(
-                          color: widget.thumbColor,
+                          // 滑块底色：壁纸包自上而下渐变（壁纸版写法）；主题包纯色（主题版写法）
+                          color: kWallpaperEdition ? null : widget.thumbColor,
+                          gradient: kWallpaperEdition
+                              ? LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  widget.thumbColor,
+                                  widget.thumbColor.withValues(alpha: 0.35),
+                                ],
+                              )
+                              : null,
                           borderRadius: BorderRadius.circular(17.5),
                           border: widget.thumbBorder,
                           boxShadow: [
+                            // 投影：仅壁纸包（壁纸版写法）
+                            if (kWallpaperEdition)
+                              const BoxShadow(
+                                color: Color(0x2E000000),
+                                blurRadius: 5,
+                                offset: Offset(0, 3),
+                              ),
                             if (widget.thumbTopGlow != null)
                               BoxShadow(
                                 color: widget.thumbTopGlow!,
@@ -745,22 +835,19 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
                 // ---------- 文字（颜色随滑块位置渐变） ----------
                 Row(
                   children: List.generate(count, (i) {
-                    final double distance =
-                        (frac - i).abs().clamp(0.0, 1.0);
-                    final Color textColor = Color.lerp(
-                      widget.activeColor,
-                      widget.inactiveColor,
-                      distance,
-                    )!;
+                    final double distance = (frac - i).abs().clamp(0.0, 1.0);
+                    final Color textColor =
+                        Color.lerp(
+                          widget.activeColor,
+                          widget.inactiveColor,
+                          distance,
+                        )!;
                     return Expanded(
                       child: Center(
                         child: Text(
                           widget.tabs[i],
                           maxLines: 1,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: textColor,
-                          ),
+                          style: TextStyle(fontSize: 14, color: textColor),
                         ),
                       ),
                     );
@@ -771,36 +858,52 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
           ),
         );
 
-        // 未开启毛玻璃时用纯透明容器；开启时叠 BackdropFilter 模糊层
-        final Widget capsule = widget.blurEnabled
-            ? ClipRRect(
-                borderRadius: BorderRadius.circular(22),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(
-                    sigmaX: _kTopTabBlurSigma,
-                    sigmaY: _kTopTabBlurSigma,
-                  ),
-                  child: capsuleBody,
-                ),
-              )
-            : capsuleBody;
-
-        final Widget body = Container(
-          height: 43,
-          decoration: BoxDecoration(
+        // 大胶囊外壳按包分流：
+        // - 壁纸包：OptimizedFrostedGlass 100% 不透明固定纯色（白/黑）。sigma 恒 0：
+        //   forceOpaqueSolid 纯色本就盖住模糊结果，实时 BackdropFilter 无意义且耗 GPU
+        // - 主题包：未开启毛玻璃时用纯色容器；开启时叠 BackdropFilter 模糊层
+        final Widget capsule;
+        if (kWallpaperEdition) {
+          capsule = OptimizedFrostedGlass(
+            sigma: 0,
             borderRadius: BorderRadius.circular(22),
-            boxShadow: widget.isCyber
-                ? null
-                : const [
-                    BoxShadow(
-                      color: AppleColors.cardShadow,
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
+            forceOpaqueSolid: true,
+            child: capsuleBody,
+          );
+        } else {
+          capsule = widget.blurEnabled
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(
+                      sigmaX: _kTopTabBlurSigma,
+                      sigmaY: _kTopTabBlurSigma,
                     ),
-                  ],
-          ),
-          child: capsule,
-        );
+                    child: capsuleBody,
+                  ),
+                )
+              : capsuleBody;
+        }
+
+        // 非赛博给大胶囊加投影：仅主题包（主题版写法）；壁纸版没有
+        final Widget body = kWallpaperEdition
+            ? capsule
+            : Container(
+                height: 43,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: widget.isCyber
+                      ? null
+                      : const [
+                          BoxShadow(
+                            color: AppleColors.cardShadow,
+                            blurRadius: 12,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
+                ),
+                child: capsule,
+              );
 
         // 手势输入：raw Listener 读原始指针事件走显式状态机（slop/计时/速度自裁决）。
         // 内层空 GestureDetector 仅用于在竞技场占位横向拖拽，防止父级 TabBarView/滚动
@@ -862,6 +965,8 @@ class GlassSegmentedTabDelegate extends SliverPersistentHeaderDelegate {
     return tabs != oldDelegate.tabs ||
         tabController != oldDelegate.tabController ||
         editMode != oldDelegate.editMode ||
-        travelListenable != oldDelegate.travelListenable;
+        // travelListenable 实例变化时重建：仅主题包（主题版写法）；壁纸版不比较
+        (!kWallpaperEdition &&
+            travelListenable != oldDelegate.travelListenable);
   }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:highlight/highlight.dart' show highlight, Node;
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/highlight/themes/atom_one_dark.dart';
@@ -245,8 +246,11 @@ class _SelectableCodeViewState extends ConsumerState<SelectableCodeView> {
     // 自由框选复制，菜单统一为深色玻璃胶囊（复制 / 全选 + 已复制提示）；
     // 底层仍保留分块懒加载（ListView.builder），超长脚本性能不受影响。
     return CopyableSelectionArea(
+      // 主题包：跟随主题色的实色底（主题版写法）；壁纸包：透明，不能在壁纸上盖一块实色底
       child: ColoredBox(
-        color: _cachedBgColor ?? Colors.transparent,
+        color: kWallpaperEdition
+            ? Colors.transparent
+            : (_cachedBgColor ?? Colors.transparent),
         child: ListView.builder(
           itemCount: _chunkStarts.length,
           padding: EdgeInsets.zero,
