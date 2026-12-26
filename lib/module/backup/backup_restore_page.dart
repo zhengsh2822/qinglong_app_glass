@@ -19,7 +19,6 @@ import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/progress_ring_loader.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
-import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/glow_sheet.dart';
 import 'package:qinglong_app/base/ui/selectable_chip.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
@@ -84,121 +83,108 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
     final Widget scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: QlAppBar(title: "备份与恢复"),
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            primary: true,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 15),
-                  const SectionHeader(
-                    title: "当你添加,修改,删除的时候,将会自动备份",
-                    padding: EdgeInsets.symmetric(horizontal: 15),
-                  ),
-                  const SizedBox(height: 5),
-                  _buildAutoCard(),
-                  const SizedBox(height: 5),
-                  SectionHeader(
-                    title: "当前已有备份文件 $fileNum 个,共占用 $fileSizes 容量",
-                    padding: const EdgeInsets.symmetric(horizontal: 15),
-                  ),
-                  const SizedBox(height: 15),
-                  const SectionHeader(
-                    title: "环境变量",
-                    padding: EdgeInsets.symmetric(horizontal: 15),
-                  ),
-                  const SizedBox(height: 5),
-                  _buildEnvCard(),
-                  const SizedBox(height: 15),
-                  SectionHeader(
-                    title: SpUtil.getInt(spVIP, defValue: typeNormal) == typeVIP
-                        ? "config.sh文件"
-                        : "配置文件",
-                    padding: const EdgeInsets.symmetric(horizontal: 15),
-                  ),
-                  const SizedBox(height: 5),
-                  _buildConfigCard(),
-                  const SizedBox(height: 5),
-                  const SectionHeader(
-                    title: "备份和还原配置文件",
-                    padding: EdgeInsets.symmetric(horizontal: 15),
-                  ),
-                  const SizedBox(height: 15),
-                  const SectionHeader(
-                    title: "订阅管理",
-                    padding: EdgeInsets.symmetric(horizontal: 15),
-                  ),
-                  const SizedBox(height: 5),
-                  _buildSubscribeCard(),
-                  const SizedBox(height: 15),
-                  const SectionHeader(
-                    title: "功能",
-                    padding: EdgeInsets.symmetric(horizontal: 15),
-                  ),
-                  const SizedBox(height: 5),
-                  _shellCard(
-                    margin: EdgeInsets.zero,
-                    child: SettingsTapRow(
-                      title: "备份文件删除频率",
-                      onTap: _delDuration,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 13,
-                        horizontal: 15,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Visibility(
-                    visible: Platform.isAndroid,
-                    child: const SectionHeader(
-                      title: "Android用户为了数据安全,备份文件保存在/data/user/0/work.master.qinglongapp/files/文件夹下,非root用户无法通过文件浏览器查看,只可以点击页面顶部的查看文件按钮查看",
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  _buildTgzBackupSection(),
-                  const SizedBox(height: 15),
-                  _buildTgzRestoreSection(),
-                  const SizedBox(height: 20),
-                  if (_statusText.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        _statusText,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: ref
-                              .watch(themeProvider)
-                              .themeColor
-                              .descColor(),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 30),
-                ],
+      // 处理中的加载提示统一走 QlProgressOverlay（渐变流光环 + 状态文字，见 _showBusyOverlay）。
+      // 主题版原来在这里另叠一层全页的 LoadingWidget（五个柱状条）：导出 / 导入时它和进度
+      // 浮层同时出现，新旧两个加载动画叠在一起，已去掉。
+      body: SingleChildScrollView(
+        primary: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 15),
+              const SectionHeader(
+                title: "当你添加,修改,删除的时候,将会自动备份",
+                padding: EdgeInsets.symmetric(horizontal: 15),
               ),
-            ),
-          ),
-          // 主题版一侧：「处理中」叠一层蒙层挡住整页触摸（壁纸版没有这一层，只有按钮置灰）
-          if (!kWallpaperEdition && _processing)
-            Positioned.fill(
-              child: AbsorbPointer(
-                child: Center(
-                  child: LoadingWidget(
-                    color: ref.watch(themeProvider).primaryColor,
-                    size: 30,
+              const SizedBox(height: 5),
+              _buildAutoCard(),
+              const SizedBox(height: 5),
+              SectionHeader(
+                title: "当前已有备份文件 $fileNum 个,共占用 $fileSizes 容量",
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+              ),
+              const SizedBox(height: 15),
+              const SectionHeader(
+                title: "环境变量",
+                padding: EdgeInsets.symmetric(horizontal: 15),
+              ),
+              const SizedBox(height: 5),
+              _buildEnvCard(),
+              const SizedBox(height: 15),
+              SectionHeader(
+                title: SpUtil.getInt(spVIP, defValue: typeNormal) == typeVIP
+                    ? "config.sh文件"
+                    : "配置文件",
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+              ),
+              const SizedBox(height: 5),
+              _buildConfigCard(),
+              const SizedBox(height: 5),
+              const SectionHeader(
+                title: "备份和还原配置文件",
+                padding: EdgeInsets.symmetric(horizontal: 15),
+              ),
+              const SizedBox(height: 15),
+              const SectionHeader(
+                title: "订阅管理",
+                padding: EdgeInsets.symmetric(horizontal: 15),
+              ),
+              const SizedBox(height: 5),
+              _buildSubscribeCard(),
+              const SizedBox(height: 15),
+              const SectionHeader(
+                title: "功能",
+                padding: EdgeInsets.symmetric(horizontal: 15),
+              ),
+              const SizedBox(height: 5),
+              _shellCard(
+                margin: EdgeInsets.zero,
+                child: SettingsTapRow(
+                  title: "备份文件删除频率",
+                  onTap: _delDuration,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 13,
+                    horizontal: 15,
                   ),
                 ),
               ),
-            ),
-        ],
+              const SizedBox(height: 20),
+              Visibility(
+                visible: Platform.isAndroid,
+                child: const SectionHeader(
+                  title: "Android用户为了数据安全,备份文件保存在/data/user/0/work.master.qinglongapp/files/文件夹下,非root用户无法通过文件浏览器查看,只可以点击页面顶部的查看文件按钮查看",
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 5,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 15),
+              _buildTgzBackupSection(),
+              const SizedBox(height: 15),
+              _buildTgzRestoreSection(),
+              const SizedBox(height: 20),
+              if (_statusText.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    _statusText,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: ref
+                          .watch(themeProvider)
+                          .themeColor
+                          .descColor(),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 30),
+            ],
+          ),
+        ),
       ),
     );
     return isCyber ? CyberBackground(child: scaffold) : scaffold;
@@ -576,6 +562,18 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
     );
   }
 
+  /// 要等一会儿的处理阶段（重载系统）用的整页加载提示：走进度浮层
+  /// [QlProgressOverlay]（渐变流光环 + 状态文字）。
+  ///
+  /// 主题版原来是在页面上另叠一层全页的 `LoadingWidget`（五个柱状条），导出 / 导入时又同时
+  /// 弹出进度浮层，新旧两个加载动画叠在一起，已去掉；重载系统这一段改走进度浮层。
+  /// 扫描本地备份很快，不弹（整页遮罩闪一下反而难看，两个包都只置灰按钮）。
+  /// 壁纸版重载系统时原来不弹浮层、只置灰按钮，保持不变。
+  void _showBusyOverlay(String status) {
+    if (kWallpaperEdition) return;
+    QlProgressOverlay.show(context, status: status);
+  }
+
   Future<void> _doTgzBackup() async {
     setState(() {
       _processing = true;
@@ -635,6 +633,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
         _statusText = '备份失败：$e';
       });
     } finally {
+      // 请求抛异常、或中途页面被销毁时，浮层也必须收掉（原来只在成功路径上收，
+      // 网络一报错浮层就一直挡着）
+      QlProgressOverlay.dismiss();
       if (mounted) setState(() => _processing = false);
     }
   }
@@ -737,9 +738,12 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
         return;
       }
 
+      // 主题包：重载期间挡住整页（主题版原来是全页柱状条的 LoadingWidget，改走进度浮层）
+      _showBusyOverlay('正在重载系统');
       setState(() => _statusText = '正在重载系统...');
       final reloadResult = await api.reloadSystem('data');
 
+      QlProgressOverlay.dismiss();
       if (!mounted) return;
 
       setState(() => _processing = false);
@@ -754,6 +758,8 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
         });
       }
     } catch (e) {
+      // 上传或重载抛异常时浮层也要收掉
+      QlProgressOverlay.dismiss();
       if (!mounted) return;
       setState(() {
         _processing = false;
