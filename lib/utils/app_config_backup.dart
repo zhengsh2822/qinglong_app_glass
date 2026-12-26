@@ -23,6 +23,14 @@ class AppConfigBackup {
   /// 壁纸配置在 SharedPreferences 中的键（与 WallpaperService 保持一致，只在壁纸包用）
   static const String wallpaperPrefKey = "wallpaper_config_v1";
 
+  /// 备份里的壁纸相对路径是否安全：只接受 documents 目录下的普通相对路径（如 `wallpapers/xxx`）。
+  /// 拒绝绝对路径、反斜杠和 `..`，防止导入来路不明的备份时把文件写到应用目录的其它位置。
+  static bool isSafeWallpaperRelPath(String rel) {
+    if (rel.isEmpty || rel.contains('\\') || rel.contains(':')) return false;
+    final parts = rel.split('/');
+    return parts.every((s) => s.isNotEmpty && s != '.' && s != '..');
+  }
+
   /// 全局设置白名单：只收界面/行为偏好，不收临时状态、AI 会话、京东 Cookie 等。
   /// 两个包的清单不同：主题包是主题版原清单（分外观的自定义字色四键），
   /// 壁纸包是壁纸版原清单（字色换成壁纸版自己的两个键，另加壁纸 / 模糊专属键
@@ -288,7 +296,9 @@ class AppConfigBackup {
     // 壁纸文件内嵌只在壁纸包：把备份里的 base64 写回 documents，重装 / 换机后本地壁纸不丢
     if (kWallpaperEdition) {
       final wallpaper = decoded["wallpaper"];
-      if (wallpaper is Map && wallpaper["data"] != null) {
+      if (wallpaper is Map &&
+          wallpaper["data"] != null &&
+          isSafeWallpaperRelPath(wallpaper["path"]?.toString() ?? '')) {
         try {
           final docs = await getApplicationDocumentsDirectory();
           final target = File("${docs.path}/${wallpaper["path"]}");
