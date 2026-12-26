@@ -53,6 +53,7 @@ class ElasticReorderList<T> extends StatefulWidget {
 
   /// 外部滚动控制器（例如 NestedScrollView 的 PrimaryScrollController）。
   /// 传入时列表参与外层滚动协调，且由外部负责 dispose。
+  /// 外部换了控制器实例时列表跟着换（见 [didUpdateWidget]）。
   final ScrollController? controller;
   final ScrollViewKeyboardDismissBehavior keyboardDismissBehavior;
 
@@ -124,8 +125,24 @@ class _DragSession {
 class _ElasticReorderListState<T> extends State<ElasticReorderList<T>>
     with TickerProviderStateMixin {
   final GlobalKey _stackKey = GlobalKey();
-  late final ScrollController _scroll;
-  late final bool _ownsScroll;
+
+  /// 内层列表实际使用的滚动控制器：外部传了就用外部的，没传就自己建一个。
+  ///
+  /// 不能只在 initState 里取一次：页面外的 NestedScrollView 被重建后，
+  /// PrimaryScrollController 会换成一个新实例，旧实例随之销毁。这里若一直拿着
+  /// 旧的，内层 Scrollable 下一次重新挂载（didChangeDependencies）就会在框架的
+  /// `_NestedScrollController.attach` 里对着已经没有外层位置的旧协调器抛空值，
+  /// 整块列表变成报错占位。所以外部换了实例就跟着换。
+  ScrollController _scroll = ScrollController();
+  bool _ownsScroll = true;
+
+  /// 外部控制器每换一次实例加一，作为内层 ListView 的 key。
+  ///
+  /// 框架的 Scrollable 只比较控制器的「类型」决定要不要重新挂载，同类型的新实例
+  /// 不会触发，旧位置就一直挂在旧控制器上；换 key 让内层列表换一个 ScrollState，
+  /// 把滚动位置重新挂到新控制器上。
+  int _scrollEpoch = 0;
+
   final Map<Key, GlobalKey> _itemKeys = <Key, GlobalKey>{};
   final Map<Key, ValueNotifier<double>> _slotOffsets =
       <Key, ValueNotifier<double>>{};
@@ -146,8 +163,39 @@ class _ElasticReorderListState<T> extends State<ElasticReorderList<T>>
   @override
   void initState() {
     super.initState();
-    _scroll = widget.controller ?? ScrollController();
-    _ownsScroll = widget.controller == null;
+    _adoptController(widget.controller);
+  }
+
+  @override
+  void didUpdateWidget(covariant ElasticReorderList<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.controller, widget.controller)) return;
+    // 记下旧控制器上的滚动位置，换到新控制器后再落回去（列表不会跳回顶部）
+    final double? restoreTo = _scroll.hasClients ? _scroll.position.pixels : null;
+    _adoptController(widget.controller);
+    _scrollEpoch++;
+    if (restoreTo == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final ScrollPosition position = _scroll.position;
+      if (!position.hasContentDimensions) return;
+      // 直接落内层位置自己的像素值：走控制器（NestedScrollView 的内层控制器）
+      // 会被当成「外层 + 内层」的合计偏移
+      position.jumpTo(
+        restoreTo.clamp(position.minScrollExtent, position.maxScrollExtent),
+      );
+    });
+  }
+
+  void _adoptController(ScrollController? controller) {
+    if (controller != null) {
+      _scroll = controller;
+      _ownsScroll = false;
+    } else if (!_ownsScroll) {
+      // 外部控制器被收回（传回 null）：改用自己建的
+      _scroll = ScrollController();
+      _ownsScroll = true;
+    }
   }
 
   @override
@@ -509,6 +557,7 @@ class _ElasticReorderListState<T> extends State<ElasticReorderList<T>>
     }
 
     final Widget list = ListView.builder(
+      key: ValueKey<int>(_scrollEpoch),
       controller: _scroll,
       shrinkWrap: widget.shrinkWrap,
       physics: widget.physics,

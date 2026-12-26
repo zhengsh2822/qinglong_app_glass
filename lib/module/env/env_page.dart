@@ -452,7 +452,10 @@ class EnvPageState extends ConsumerState<EnvPage>
                 ),
               ),
             );
-            return isCyber ? CyberBackground(child: content) : content;
+            // 两种外观下保持同一棵树（背景层随外观增减），不写
+            // `isCyber ? CyberBackground(child: content) : content`：那样每切换一次外观
+            // NestedScrollView 就重建一次，全局键保活的列表会拿着已销毁的旧滚动控制器
+            return CyberBackground(isCyber: isCyber, child: content);
           },
           model: SingleAccountPageState.ofEnvProvider(context)(
             getProviderName(context),

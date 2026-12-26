@@ -582,7 +582,11 @@ class TaskPageState extends ConsumerState<TaskPage>
                       viewModel.loadData(context);
                     },
                   );
-          return isCyber ? CyberBackground(child: taskBody) : taskBody;
+          // 两种外观下保持同一棵树（背景层随外观增减），不写
+          // `isCyber ? CyberBackground(child: taskBody) : taskBody`：那样每切换一次外观
+          // NestedScrollView 就重建一次，refreshKey 保活的列表会拿着已销毁的旧滚动控制器
+          // （搜索栏不再跟随列表收起、松手惯性滚动失效，重启 App 才恢复）
+          return CyberBackground(isCyber: isCyber, child: taskBody);
         }(),
       ),
     );

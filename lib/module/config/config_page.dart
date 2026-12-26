@@ -234,7 +234,9 @@ class ConfigPageState extends ConsumerState<ConfigPage>
                       children: list,
                     ),
                   );
-          return isCyber ? CyberBackground(child: content) : content;
+          // 与环境变量页、定时任务页同一写法：两种外观下保持同一棵树（背景层随外观增减），
+          // 切换外观时列表和滚动位置原样保留，不整棵重建
+          return CyberBackground(isCyber: isCyber, child: content);
         },
         model: SingleAccountPageState.ofConfigProvider(context)(
           getProviderName(context),
