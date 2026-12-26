@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** code-done（2026-12-26。代码按清单完成，`flutter analyze` 0 问题、`flutter test` 全过；需要装机或真实账号才能确认的验收项没有打勾，装机核对见 08）
 
 **Files（逐文件，括号里是清单的决定和研究文件的出处；「以主题版为底」= 清单决定带括号）：**
 
@@ -22,4 +22,4 @@
 - [ ] 订阅详情和配置文件删除后返回上一页；各页释放控制器等主题版一侧的功能点保留
 - [ ] 订阅页赛博下的取色跟随自定义字色
 - [ ] 上传脚本的入口按包选卡片和路由
-- [ ] `flutter analyze` 0 问题；`flutter test` 全过；两个包各看这些页面
+- [x] `flutter analyze` 0 问题；`flutter test` 全过；两个包各看这些页面
