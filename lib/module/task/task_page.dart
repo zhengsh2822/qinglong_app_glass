@@ -17,9 +17,7 @@ import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
 import 'package:qinglong_app/base/ui/pauseable_timer_mixin.dart';
 import 'package:qinglong_app/base/ui/animated_edit_mode_overlay.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_slidable.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/search_cell.dart';
@@ -1036,6 +1034,41 @@ class _ListBodyState extends ConsumerState<ListBodyWidget>
   bool get wantKeepAlive => true;
 }
 
+/// 定时任务卡片禁用态的字色（页面私有令牌，ADR-0009）：主题版浅色 / 赛博、壁纸版各是一套灰，
+/// 写成令牌后卡片内容里不再按外观分支。
+///
+/// 任务名
+final AppToken<Color> _disabledNameColor = AppToken(
+  light: (c) => const Color(0xFFB0B0B8),
+  white: (c) => const Color(0xFFB0B0B8),
+  cyber: (c) => const Color(0xFF5A5A5A),
+  wallpaper: (c) => const Color(0xFF6E6E74),
+);
+
+/// 定时规则时间
+final AppToken<Color> _disabledTimeColor = AppToken(
+  light: (c) => const Color(0xFF9A9AA0),
+  white: (c) => const Color(0xFF9A9AA0),
+  cyber: (c) => CyberColors.idleGray,
+  wallpaper: (c) => const Color(0xFF55555B),
+);
+
+/// 定时规则文字、不可点时的运行按钮
+final AppToken<Color> _disabledIdleColor = AppToken(
+  light: (c) => const Color(0xFFB0B0B8),
+  white: (c) => const Color(0xFFB0B0B8),
+  cyber: (c) => CyberColors.idleGray,
+  wallpaper: (c) => const Color(0xFF55555B),
+);
+
+/// 命令
+final AppToken<Color> _disabledCommandColor = AppToken(
+  light: (c) => const Color(0xFFC4C4CC),
+  white: (c) => const Color(0xFFC4C4CC),
+  cyber: (c) => CyberColors.idleGray,
+  wallpaper: (c) => const Color(0xFF55555C),
+);
+
 class TaskItemCell extends StatelessWidget {
   final TaskBean bean;
   final WidgetRef ref;
@@ -1052,24 +1085,22 @@ class TaskItemCell extends StatelessWidget {
     required this.checked,
   });
 
-  bool get isCyber => ref.read(themeProvider).usesCyberPalette;
-
   @override
   Widget build(BuildContext context) {
-    // 主题包：主题版原来的卡片写法（赛博 / 非赛博两条分支都保留）；
-    // 壁纸包：壁纸版收敛后的 SwipeGlassCard
-    if (!wallpaperMode) {
-      return _buildThemeCard(context);
-    }
+    final ThemeColors themeColor = ref.watch(themeProvider).themeColor;
     return SwipeGlassCard(
       slidableKey: ValueKey(bean.sId),
       enabled: !editMode,
-      margin: EdgeInsets.symmetric(
-        horizontal: ref.watch(themeProvider).themeColor.cardMargin(),
-      ),
+      margin: EdgeInsets.symmetric(horizontal: themeColor.cardMargin()),
+      // 非壁纸外观：主题版外壳的边距 16、置顶新样式、左滑 0.4 / 右滑 0.7
+      themeMargin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
+      newPinnedStyle: true,
+      startExtentRatio: 0.4,
+      endExtentRatio: 0.7,
       radius: AppleColors.radiusCard,
       isPinned: bean.isPinned == 1,
       highlightPinned: true,
+      // 右滑 2 个按钮（startActions）：运行停止 / 日志
       startActions: [
         SwipeActionSpec(
           label: bean.status! == 1 ? '运行' : '停止',
@@ -1096,12 +1127,13 @@ class TaskItemCell extends StatelessWidget {
           onTap: () => logCron(context, ref),
         ),
       ],
+      // 左滑 4 个按钮（endActions）：编辑 / 置顶 / 禁用 / 删除
       endActions: [
         SwipeActionSpec(
           label: '编辑',
           icon: CupertinoIcons.pencil_outline,
           color: const Color(0xFF00F0FF),
-          normalColor: AppColors.success,
+          normalColor: themeColor.mutedAccent(),
           onTap: () {
             Navigator.of(context).push(
               appPageRoute(
@@ -1117,7 +1149,7 @@ class TaskItemCell extends StatelessWidget {
               ? CupertinoIcons.pin
               : CupertinoIcons.pin_slash,
           color: const Color(0xFFFFC107),
-          normalColor: AppColors.warning,
+          normalColor: themeColor.warningAmberColor(),
           onTap: () {
             WidgetsBinding.instance.endOfFrame.then((_) {
               if (!context.mounted) return;
@@ -1131,7 +1163,7 @@ class TaskItemCell extends StatelessWidget {
               ? CupertinoIcons.eye_slash
               : CupertinoIcons.checkmark_alt_circle,
           color: const Color(0xFF333333),
-          normalColor: AppColors.purple,
+          normalColor: themeColor.purpleChipColor(),
           onTap: () {
             WidgetsBinding.instance.endOfFrame.then((_) {
               if (!context.mounted) return;
@@ -1143,7 +1175,7 @@ class TaskItemCell extends StatelessWidget {
           label: '删除',
           icon: CupertinoIcons.delete,
           color: const Color(0xFFFF3D00),
-          normalColor: AppColors.danger,
+          normalColor: themeColor.dangerDeepColor(),
           onTap: () {
             HapticFeedback.mediumImpact();
             WidgetsBinding.instance.endOfFrame.then((_) {
@@ -1153,6 +1185,7 @@ class TaskItemCell extends StatelessWidget {
           },
         ),
       ],
+      themeChild: (context) => _buildThemeChild(context),
       child: CardTransitionSource(
         sourceBuilder: (ctx) => _buildCardContent(context),
         pageBuilder: (context) => TaskDetailPage(bean),
@@ -1163,228 +1196,9 @@ class TaskItemCell extends StatelessWidget {
     );
   }
 
-  /// 主题包专用：主题版原来的卡片 + 侧滑构建，原样取自合并前的主题版
-  /// （赛博：CapsuleGlowCard + CyberSlidable；其余外观：CapsuleGlowCard +
-  /// ClipPath + Slidable），四种外观与合并前一致。壁纸包走 build 里的 SwipeGlassCard
-  Widget _buildThemeCard(BuildContext context) {
-    // 【使用示例】赛博模式使用 CyberSlidable 统一组件
-    // 左滑4个按钮（endActions）：编辑/置顶/禁用/删除
-    // 右滑2个按钮（startActions）：运行停止/日志
-    if (isCyber) {
-      // 复用 CyberSlidable 组件（与 appkey_page/change_account_page 一致），
-      // 它的 CustomSlidableAction 用 Material elevation 渲染赛博按钮光晕
-      return CapsuleGlowCard.continuous(
-        isPinned: bean.isPinned == 1,
-        newPinnedStyle: true,
-        margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
-        child: CyberSlidable(
-          slidableKey: ValueKey(bean.sId),
-          enabled: !editMode,
-          borderRadius: 18,
-          startActions: [
-            CyberSlideAction(
-              label: bean.status! == 1 ? '运行' : '停止',
-              icon: bean.status! == 1
-                  ? CupertinoIcons.memories
-                  : CupertinoIcons.stop_circle,
-              color: const Color(0xffD25535),
-              onTap: () {
-                if (bean.status! == 1) {
-                  startCron(
-                    context,
-                    ref,
-                    SpUtil.getBool(spAutoShowLog, defValue: true),
-                  );
-                } else {
-                  stopCron(context, ref);
-                }
-              },
-            ),
-            CyberSlideAction(
-              label: '日志',
-              icon: CupertinoIcons.text_justifyleft,
-              color: const Color(0xff606467),
-              onTap: () => logCron(context, ref),
-            ),
-          ],
-          endActions: [
-            CyberSlideAction(
-              label: '编辑',
-              icon: CupertinoIcons.pencil_outline,
-              color: const Color(0xFF00F0FF),
-              onTap: () {
-                Navigator.of(context).push(
-                  appPageRoute(
-                    builder: (context) =>
-                        AddTaskPage(taskBean: bean, hideUploadFile: true),
-                  ),
-                );
-              },
-            ),
-            CyberSlideAction(
-              label: (bean.isPinned ?? 0) == 0 ? '置顶' : '取消',
-              icon: (bean.isPinned ?? 0) == 0
-                  ? CupertinoIcons.pin
-                  : CupertinoIcons.pin_slash,
-              color: const Color(0xFFFFC107),
-              onTap: () {
-                WidgetsBinding.instance.endOfFrame.then((_) {
-                  if (!context.mounted) return;
-                  pinTask(context);
-                });
-              },
-            ),
-            CyberSlideAction(
-              label: bean.isDisabled! == 0 ? '禁用' : '启用',
-              icon: bean.isDisabled! == 0
-                  ? CupertinoIcons.eye_slash
-                  : CupertinoIcons.checkmark_alt_circle,
-              color: const Color(0xFF333333),
-              onTap: () {
-                WidgetsBinding.instance.endOfFrame.then((_) {
-                  if (!context.mounted) return;
-                  enableTask(context);
-                });
-              },
-            ),
-            CyberSlideAction(
-              label: '删除',
-              icon: CupertinoIcons.delete,
-              color: const Color(0xFFFF3D00),
-              onTap: () {
-                HapticFeedback.mediumImpact();
-                WidgetsBinding.instance.endOfFrame.then((_) {
-                  if (!context.mounted) return;
-                  delTask(context, ref);
-                });
-              },
-            ),
-          ],
-          child: _buildThemeCardChild(context),
-        ),
-      );
-    }
-
-    final bool isPinnedT = bean.isPinned == 1;
-    return CapsuleGlowCard.continuous(
-      isPinned: isPinnedT,
-      newPinnedStyle: true,
-      margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
-      borderRadius: const BorderRadius.all(Radius.circular(18)),
-      child: ClipPath(
-        clipper: ShapeBorderClipper(shape: appCornerBorder(radius: 18)),
-        child: Slidable(
-          enabled: !editMode,
-          key: ValueKey(bean.sId),
-          endActionPane: ActionPane(
-            motion: const ScrollMotion(),
-            // 4 按钮：等分 Pane 宽度（screen × 0.7 = 252px ≈ 4×60+12）
-            extentRatio: 0.7,
-            children: [
-              AppSlideButton(
-                context: context,
-                color: ref.watch(themeProvider).themeColor.mutedAccent(),
-                icon: CupertinoIcons.pencil_outline,
-                label: '编辑',
-                width: double.infinity,
-                onTap: () {
-                  Navigator.of(context).push(
-                    appPageRoute(
-                      builder: (context) =>
-                          AddTaskPage(taskBean: bean, hideUploadFile: true),
-                    ),
-                  );
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: ref.watch(themeProvider).themeColor.warningAmberColor(),
-                icon: (bean.isPinned ?? 0) == 0
-                    ? CupertinoIcons.pin
-                    : CupertinoIcons.pin_slash,
-                label: (bean.isPinned ?? 0) == 0 ? '置顶' : '取消',
-                width: double.infinity,
-                onTap: () {
-                  WidgetsBinding.instance.endOfFrame.then((_) {
-                    if (!context.mounted) return;
-                    pinTask(context);
-                  });
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: ref.watch(themeProvider).themeColor.purpleChipColor(),
-                icon: bean.isDisabled! == 0
-                    ? CupertinoIcons.eye_slash
-                    : CupertinoIcons.checkmark_alt_circle,
-                label: bean.isDisabled! == 0 ? '禁用' : '启用',
-                width: double.infinity,
-                onTap: () {
-                  WidgetsBinding.instance.endOfFrame.then((_) {
-                    if (!context.mounted) return;
-                    enableTask(context);
-                  });
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: ref.watch(themeProvider).themeColor.dangerDeepColor(),
-                icon: CupertinoIcons.delete,
-                label: '删除',
-                width: double.infinity,
-                onTap: () {
-                  WidgetsBinding.instance.endOfFrame.then((_) {
-                    if (!context.mounted) return;
-                    delTask(context, ref);
-                  });
-                },
-              ),
-            ],
-          ),
-          startActionPane: ActionPane(
-            motion: const ScrollMotion(),
-            // 2 按钮：等分 Pane 宽度（screen × 0.4 = 144px）
-            extentRatio: 0.4,
-            children: [
-              AppSlideButton(
-                context: context,
-                color: const Color(0xffD25535),
-                icon: bean.status! == 1
-                    ? CupertinoIcons.memories
-                    : CupertinoIcons.stop_circle,
-                label: bean.status! == 1 ? '运行' : '停止',
-                width: double.infinity,
-                onTap: () {
-                  if (bean.status! == 1) {
-                    startCron(
-                      context,
-                      ref,
-                      SpUtil.getBool(spAutoShowLog, defValue: true),
-                    );
-                  } else {
-                    stopCron(context, ref);
-                  }
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: const Color(0xff606467),
-                icon: CupertinoIcons.text_justifyleft,
-                label: '日志',
-                width: double.infinity,
-                onTap: () => logCron(context, ref),
-              ),
-            ],
-          ),
-          child: _buildThemeCardChild(context),
-        ),
-      ),
-    );
-  }
-
-  /// 主题包专用：主题版原来的卡片主体（CardTransitionSource 包在 Material/InkWell 外面，
-  /// 不带模糊参数；壁纸包的 CardTransitionSource 挂在 SwipeGlassCard 的 child 上）
-  Widget _buildThemeCardChild(BuildContext context) {
+  /// 非壁纸外观的卡片主体（主题版写法）：CardTransitionSource 包在 Material/InkWell 外面，
+  /// 不带模糊参数；壁纸模式的 CardTransitionSource 挂在 SwipeGlassCard 的 child 上
+  Widget _buildThemeChild(BuildContext context) {
     // 卡片共享展开：点击卡片 → 卡片内容隐藏 → 容器从卡片矩形展开详情页；
     // 卡片外壳（CapsuleGlowCard 底色）保持可见，收回时内容淡回、无缝衔接
     return CardTransitionSource(
@@ -1422,7 +1236,6 @@ class TaskItemCell extends StatelessWidget {
   /// 移植自主题版定时任务卡片新设计：左侧状态竖条 + 状态胶囊标签 +
   /// 运行/停止胶囊按钮，字重跟随全局粗细调节。
   Widget _buildCardContent(BuildContext context) {
-    final bool dark = isCyber;
     final bool isPinnedT = bean.isPinned == 1;
     final bool isDisabled = (bean.isDisabled ?? 0) == 1;
     // 运行状态与是否禁用相互独立：青龙 status=0 即运行中，禁用任务也可以在
@@ -1434,6 +1247,7 @@ class TaskItemCell extends StatelessWidget {
     // 字重跟随全局粗细调节（四档 400/500/600/700）
     final FontWeight fw = FontWeight(ref.watch(textWeightProvider));
     final ThemeViewModel themeModel = ref.watch(themeProvider);
+    final ThemeColors themeColor = themeModel.themeColor;
     // 字色来源按包分流：壁纸包用壁纸版写法（跟随主题色令牌）；
     // 主题包保留主题版的非赛博自定义「主/次字体颜色」（未设置时回退默认色）
     final Color primaryText = wallpaperMode
@@ -1442,30 +1256,19 @@ class TaskItemCell extends StatelessWidget {
     final Color secondaryText = wallpaperMode
         ? themeModel.themeColor.descColor()
         : ref.watch(themeProvider).customSecondaryTextColor;
-    // 深色侧禁用灰：壁纸包用壁纸版的无紫调纯灰；主题包沿用主题版的 idleGray / 0xFF5A5A5A
-    final Color disabledName = wallpaperMode
-        ? const Color(0xFF6E6E74)
-        : const Color(0xFF5A5A5A);
-    final Color disabledGray = wallpaperMode
-        ? const Color(0xFF55555B)
-        : CyberColors.idleGray;
-    final Color disabledCommand = wallpaperMode
-        ? const Color(0xFF55555C)
-        : CyberColors.idleGray;
-
-    // 禁用卡片：整体灰显（纯灰色系，无紫调）
+    // 禁用卡片：整体灰显（纯灰色系，无紫调），各外观的灰见文件下方的页面私有令牌
     final Color nameColor = isDisabled
-        ? (dark ? disabledName : const Color(0xFFB0B0B8))
+        ? themeColor.resolve(_disabledNameColor)
         : primaryText;
     final Color timeColor = isDisabled
-        ? (dark ? disabledGray : const Color(0xFF9A9AA0))
+        ? themeColor.resolve(_disabledTimeColor)
         : secondaryText;
     // 定时规则：始终保留青色强调
     final Color cronColor = isDisabled
-        ? (dark ? disabledGray : const Color(0xFFB0B0B8))
+        ? themeColor.resolve(_disabledIdleColor)
         : CyberColors.cyan.withValues(alpha: 0.9);
     final Color commandColor = isDisabled
-        ? (dark ? disabledCommand : const Color(0xFFC4C4CC))
+        ? themeColor.resolve(_disabledCommandColor)
         : secondaryText;
 
     final String timeText =
@@ -1709,14 +1512,11 @@ class TaskItemCell extends StatelessWidget {
     required Color accent,
     required FontWeight fw,
   }) {
-    final bool dark = isCyber;
     // 运行中的禁用任务仍允许"停止"，否则手动跑起来的禁用任务无法从卡片停掉；
     // 未运行且禁用时保持灰色不可点（禁止从卡片启动禁用任务）
     final bool inactive = editMode || (isDisabled && !isRunning);
     final Color c = inactive
-        ? (dark
-              ? (wallpaperMode ? const Color(0xFF55555B) : CyberColors.idleGray)
-              : const Color(0xFFB0B0B8))
+        ? ref.watch(themeProvider).themeColor.resolve(_disabledIdleColor)
         : (isRunning ? const Color(0xFFFF3D00) : accent);
     final IconData icon = isRunning ? Icons.stop : Icons.play_arrow;
     final String label = isRunning ? '停止' : '运行';
