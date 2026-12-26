@@ -5,15 +5,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
+import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/utils/extension.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
 /// 客户端 IP 与代理链路（青龙 2.22 新增）
 ///
@@ -208,6 +210,9 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.only(
+            // 壁纸版列表带左右边距，跟卡片外壳一起按包分流
+            left: kWallpaperEdition ? AppleColors.spaceMd : 0,
+            right: kWallpaperEdition ? AppleColors.spaceMd : 0,
             top: AppleColors.spaceMd,
             bottom: MediaQuery.of(context).viewPadding.bottom + 30,
           ),
@@ -228,19 +233,26 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
     }
 
     return Scaffold(
+      // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
       backgroundColor:
-          isCyber
+          kWallpaperEdition
+              ? Colors.transparent
+              : isCyber
               ? CyberColors.bg
               : ref.watch(themeProvider).themeColor.bg2Color(),
+      // 标题用「IP 与代理」（主题版写法，已拍板两包统一）
       appBar: QlAppBar(title: 'IP 与代理', canBack: true),
-      body: KeyboardAvoidingView(child: body),
+      body: KeyboardAvoidingView(
+        // 壁纸包：壁纸版的 GlassPageBackground；主题包：主题版原样
+        child: kWallpaperEdition ? GlassPageBackground(child: body) : body,
+      ),
     );
   }
 
   Widget _buildErrorCard(bool isCyber) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppleColors.spaceMd),
-      child: OtherPageCard.continuous(
+      child: _shellCard(
         padding: const EdgeInsets.all(14),
         child: Text(
           _errorMsg ?? '',
@@ -272,7 +284,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
             ? '环境变量 QL_TRUST_PROXY'
             : (_source == 'system' ? '系统设置' : '默认值 loopback');
 
-    return OtherPageCard.continuous(
+    return _shellCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,27 +297,31 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
             style: TextStyle(fontSize: 12, color: desc),
           ),
           const SizedBox(height: 12),
-          CupertinoTextField(
-            contextMenuBuilder: copyableEditableTextMenu,
-            controller: _trustProxyController,
-            enabled: _editable,
-            placeholder: 'loopback',
-            style: TextStyle(
-              fontSize: 14,
+          // 可编辑 / 锁定二态（取壁纸版，两包统一）：锁定时不显示禁用的输入框，改显示纯文本；
+          // 可编辑时用 GlassTextField（内置统一文本选择菜单），并把原来的全局字重传进去
+          if (_editable)
+            GlassTextField(
+              controller: _trustProxyController,
+              hintText: 'loopback',
+              maxLines: 1,
               fontWeight: _globalFw,
-              color: ref.watch(themeProvider).themeColor.titleColor(),
+              style: TextStyle(
+                fontSize: 14,
+                color: ref.watch(themeProvider).themeColor.titleColor(),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                _trustProxyController.text,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: _globalFw,
+                  color: ref.watch(themeProvider).themeColor.titleColor(),
+                ),
+              ),
             ),
-            placeholderStyle: TextStyle(
-              fontSize: 14,
-              fontWeight: _globalFw,
-              color: desc,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: desc.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
           const SizedBox(height: 8),
           Text(
             _editable ? '生效来源：$sourceText（可在下方修改）' : '生效来源：$sourceText，已锁定不可修改',
@@ -351,7 +367,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
     final List forwarded = (d?['forwardedFor'] as List?) ?? const [];
     final List expressIps = (d?['expressIps'] as List?) ?? const [];
 
-    return OtherPageCard.continuous(
+    return _shellCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,7 +471,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
   Widget _buildBlacklistCard(bool isCyber) {
     final Color desc = ref.watch(themeProvider).themeColor.descColor();
 
-    return OtherPageCard.continuous(
+    return _shellCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -470,27 +486,15 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
           Row(
             children: [
               Expanded(
-                child: CupertinoTextField(
-                  contextMenuBuilder: copyableEditableTextMenu,
+                child: GlassTextField(
+                  // 全局字重不丢：同时作用于输入文字和占位提示
                   controller: _newIpController,
-                  placeholder: '例如 192.168.1.100',
+                  hintText: '例如 192.168.1.100',
+                  maxLines: 1,
+                  fontWeight: _globalFw,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: _globalFw,
                     color: ref.watch(themeProvider).themeColor.titleColor(),
-                  ),
-                  placeholderStyle: TextStyle(
-                    fontSize: 14,
-                    fontWeight: _globalFw,
-                    color: desc,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: desc.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
               ),
@@ -590,3 +594,9 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
     );
   }
 }
+
+/// 卡片外壳按包分流：壁纸包用壁纸版的 GlassCard（sigma 10），主题包保持主题版的 OtherPageCard。
+Widget _shellCard({required EdgeInsets padding, required Widget child}) =>
+    kWallpaperEdition
+        ? GlassCard(sigma: 10, padding: padding, child: child)
+        : OtherPageCard.continuous(padding: padding, child: child);

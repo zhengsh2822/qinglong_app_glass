@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
 
 class InAppPurchasePage extends ConsumerStatefulWidget {
   final bool fromDirectly;
@@ -19,6 +21,8 @@ class _InAppPurchasePageState extends ConsumerState<InAppPurchasePage> {
   @override
   Widget build(BuildContext context) {
     _globalFw = FontWeight(ref.watch(textWeightProvider));
+    // 骨架机制已移除：容器转场 + PageSnapshot 冻结帧下，静态内容页在推入
+    // 动画期间由快照承载，无掉帧风险；内容从首帧起就在，无需占位。
     return Scaffold(
       appBar: QlAppBar(title: "APP功能介绍", canBack: true),
       body: SingleChildScrollView(
@@ -28,37 +32,72 @@ class _InAppPurchasePageState extends ConsumerState<InAppPurchasePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildSection("核心特色", [
-                "深色 / 浅色 / 白色三主题，切换带羽化过渡",
-                "液态玻璃导航栏 + 胶囊 Tab",
-                "多账号同时登录，数据按账号隔离",
-                "仪表盘对齐 Web 端（趋势 / Top5 / 运行态）",
-                "任务、环境变量、配置、脚本、订阅、日志全功能覆盖",
-                "脚本历史版本、单任务多定时规则",
-              ], isAdvance: true),
-              const SizedBox(height: 15),
-              _buildSection("体验优化", [
-                "全局字号 / 字重调节",
-                "统一文本选择菜单 + iOS 放大镜",
-                "脚本常驻过滤 + 正则搜索",
-                "日志尾部快速渲染、完整日志与图片预览",
-                "悬浮时钟、沉浸搜索框",
-              ], isAdvance: true),
-              const SizedBox(height: 15),
-              _buildSection("高级功能", [
-                "AI 助手（内置服务 / 远程服务 + MCP）",
-                "AI 会话按账号、面板隔离",
-                "本地 / tgz / WebDAV / iCloud 备份",
-                "指纹 / 面容解锁、京东助手",
-                "拖拽排序、批量操作、超大脚本文件分享",
-              ], isAdvance: true),
-              const SizedBox(height: 15),
-              _buildSection("性能与兼容", [
-                "Flutter 3.50.3 + Impeller",
-                "小白条 / 状态栏沉浸适配",
-                "长列表懒加载，超长脚本流畅",
-                "后台暂停轮询，省电省流量",
-              ], isAdvance: false),
+              // 功能清单是版本专属内容：按 kWallpaperEdition 分成两份，不能串
+              if (kWallpaperEdition) ...[
+                _buildSection("核心特色", [
+                  "全局可更换壁纸：渐变/纯色/相册/网络，模糊/蒙层/自动切换",
+                  "液态玻璃导航栏 + 胶囊 Tab",
+                  "多账号同时登录，数据按账号隔离",
+                  "仪表盘对齐 Web 端（趋势 / Top5 / 运行态）",
+                  "任务、环境变量、配置、脚本、订阅、日志全功能覆盖",
+                  "拖拽排序、批量操作、超大脚本文件分享",
+                  "脚本历史版本、单任务多定时规则",
+                ], isAdvance: true),
+                const SizedBox(height: 15),
+                _buildSection("体验优化", [
+                  "全局字号 / 字重调节",
+                  "统一文本选择菜单 + 放大镜",
+                  "脚本常驻过滤 + 正则搜索",
+                  "日志尾部快速渲染、完整日志与图片预览",
+                  "悬浮时钟、沉浸搜索框",
+                  "页面转场：容器展开 / 经典右滑可切换",
+                ], isAdvance: true),
+                const SizedBox(height: 15),
+                _buildSection("高级功能", [
+                  "AI 助手（内置 / 远程 + MCP）",
+                  "AI 会话按账号、面板隔离",
+                  "本地 / tgz / WebDAV / iCloud 备份",
+                  "指纹 / 面容解锁、京东助手",
+                ], isAdvance: true),
+                const SizedBox(height: 15),
+                _buildSection("性能与兼容", [
+                  "Flutter 3.50.3 + Impeller",
+                  "小白条 / 状态栏沉浸适配（兼容澎湃 OS）",
+                  "长列表懒加载，超长脚本流畅",
+                ], isAdvance: false),
+              ] else ...[
+                _buildSection("核心特色", [
+                  "深色 / 浅色 / 白色三主题，切换带羽化过渡",
+                  "液态玻璃导航栏 + 胶囊 Tab",
+                  "多账号同时登录，数据按账号隔离",
+                  "仪表盘对齐 Web 端（趋势 / Top5 / 运行态）",
+                  "任务、环境变量、配置、脚本、订阅、日志全功能覆盖",
+                  "脚本历史版本、单任务多定时规则",
+                ], isAdvance: true),
+                const SizedBox(height: 15),
+                _buildSection("体验优化", [
+                  "全局字号 / 字重调节",
+                  "统一文本选择菜单 + iOS 放大镜",
+                  "脚本常驻过滤 + 正则搜索",
+                  "日志尾部快速渲染、完整日志与图片预览",
+                  "悬浮时钟、沉浸搜索框",
+                ], isAdvance: true),
+                const SizedBox(height: 15),
+                _buildSection("高级功能", [
+                  "AI 助手（内置服务 / 远程服务 + MCP）",
+                  "AI 会话按账号、面板隔离",
+                  "本地 / tgz / WebDAV / iCloud 备份",
+                  "指纹 / 面容解锁、京东助手",
+                  "拖拽排序、批量操作、超大脚本文件分享",
+                ], isAdvance: true),
+                const SizedBox(height: 15),
+                _buildSection("性能与兼容", [
+                  "Flutter 3.50.3 + Impeller",
+                  "小白条 / 状态栏沉浸适配",
+                  "长列表懒加载，超长脚本流畅",
+                  "后台暂停轮询，省电省流量",
+                ], isAdvance: false),
+              ],
               const SizedBox(height: 30),
               Center(
                 child: Text(
@@ -82,25 +121,27 @@ class _InAppPurchasePageState extends ConsumerState<InAppPurchasePage> {
     List<String> items, {
     bool isAdvance = false,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            color: ref.watch(themeProvider).themeColor.titleColor(),
-            fontSize: 18,
-            fontWeight: _globalFw,
+    return _sectionShell(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              color: ref.watch(themeProvider).themeColor.titleColor(),
+              fontSize: 18,
+              fontWeight: _globalFw,
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        ...items.map(
-          (item) => Padding(
-            padding: const EdgeInsets.only(bottom: 5),
-            child: BasicFuncWidget(title: item, advance: isAdvance),
+          const SizedBox(height: 10),
+          ...items.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: BasicFuncWidget(title: item, advance: isAdvance),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -138,3 +179,13 @@ class BasicFuncWidget extends ConsumerWidget {
     );
   }
 }
+
+/// 功能分组卡的外壳按包分流：壁纸包用壁纸版的 GlassCard，主题包是裸 Column（主题版原样）。
+Widget _sectionShell(Widget child) =>
+    kWallpaperEdition
+        ? GlassCard(
+          margin: EdgeInsets.zero,
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+          child: child,
+        )
+        : child;

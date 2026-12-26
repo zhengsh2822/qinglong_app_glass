@@ -4,22 +4,29 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
+import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
-import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
+import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_dialog.dart';
+import 'package:qinglong_app/base/ui/glass_card.dart';
+import 'package:qinglong_app/base/ui/glass_text_field.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
+import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/selector_card.dart';
+import 'package:qinglong_app/base/ui/selectable_chip.dart';
 import 'package:qinglong_app/module/subscribe/add_subscribe_page.dart';
 import 'package:qinglong_app/utils/address_text.dart';
 import 'package:qinglong_app/utils/extension.dart';
+import 'package:qinglong_app/utils/sp_utils.dart';
 
 import '../base/commit_button.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
-import 'package:qinglong_app/base/ui/selectable_chip.dart';
 
 /// 面板侧按网址使用的通知字段。只对这些字段做地址规范化：
 /// token、密钥、账号这类值里冒号前后的字母大小写是有意义的，不能动。
@@ -67,7 +74,11 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
   Widget build(BuildContext context) {
     final bool isCyber = ref.read(themeProvider).themeMode == modeCyber;
     final Widget scaffold = Scaffold(
-      backgroundColor: isCyber ? Colors.transparent : null,
+      // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
+      backgroundColor:
+          kWallpaperEdition
+              ? Colors.transparent
+              : (isCyber ? Colors.transparent : null),
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
         title: "通知设置",
@@ -79,166 +90,169 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
           ),
         ],
       ),
-      body:
-          KeyboardAvoidingView(
-        child: loading
-              ? const Center(child: LoadingWidget())
-              : SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 15,
-                    vertical: 10,
-                  ),
-                  child: SafeArea(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(height: 10),
-                        Text(
-                          "通知设置",
-                          style: TextStyle(
-                            fontSize: 14,
-                            // 小节标题跟随主字体色（非顶部 AppBar 大标题）
-                            color:
-                                ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .titleColor(),
+      body: KeyboardAvoidingView(
+        child: _pageBackground(
+            loading
+                ? const Center(child: LoadingWidget())
+                : SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 10,
+                    ),
+                    child: SafeArea(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(height: 10),
+                          // 小节标题「通知设置」：主题版有、壁纸版没有，已拍板带进壁纸包（两包都显示）
+                          Text(
+                            "通知设置",
+                            style: TextStyle(
+                              fontSize: 14,
+                              // 小节标题跟随主字体色（非顶部 AppBar 大标题）
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .titleColor(),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        // 通知方式选择 — 统一卡内展开选择器（B 方案）
-                        OtherPageCard.continuous(
-                          margin: EdgeInsets.zero,
-                          padding: EdgeInsets.zero,
-                          child: SelectorCard(
-                            title:
-                                current != null
-                                    ? getNameByKey(current!.name)
-                                    : "请选择",
-                            subtitle: "通知方式",
-                            collapseOnSelect: true,
-                            items:
-                                list
+                          const SizedBox(height: 10),
+                          // 通知方式选择 — 统一卡内展开选择器（SelectorCard
+                          // 架构）：AnimatedSize 无痕展开 + 箭头旋转 + 选中即收起，
+                          // 透明背景由外层毛玻璃卡壳提供底色圆角。
+                          _selectorShell(
+                            SelectorCard(
+                                title:
+                                    current != null
+                                        ? getNameByKey(current!.name)
+                                        : "请选择",
+                                subtitle: "通知方式",
+                                collapseOnSelect: true,
+                                items:
+                                    list
+                                        .map(
+                                          (bean) => SelectorCardItem(
+                                            title: getNameByKey(bean.name),
+                                            subtitle:
+                                                bean.children.isEmpty
+                                                    ? "已关闭通知"
+                                                    : "${bean.children.length} 项配置",
+                                            selected: current?.key == bean.key,
+                                            onTap: () {
+                                              setState(() {
+                                                current = bean;
+                                              });
+                                            },
+                                          ),
+                                        )
+                                        .toList(),
+                              ),
+                              ),
+                              Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children:
+                                current?.children
                                     .map(
-                                      (bean) => SelectorCardItem(
-                                        title: getNameByKey(bean.name),
-                                        subtitle:
-                                            bean.children.isEmpty
-                                                ? "已关闭通知"
-                                                : "\${bean.children.length} 项配置",
-                                        selected: current?.key == bean.key,
-                                        onTap: () {
-                                          setState(() {
-                                            current = bean;
-                                          });
-                                        },
-                                      ),
-                                    )
-                                    .toList(),
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children:
-                              current?.children
-                                  .map(
-                                    (e) => Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const SizedBox(height: 15),
-                                        TitleWidget(
-                                          e.key,
-                                          required: e.required,
-                                        ),
-                                        const SizedBox(height: 10),
-                                        if (e.options != null &&
-                                            e.options!.isNotEmpty)
-                                          // 选项型字段（如 aibotkType /
-                                          // webhookMethod）：自绘单选 chip，
-                                          // 选中值写入同一 controller 提交
-                                          Wrap(
-                                            spacing: 10,
-                                            runSpacing: 10,
-                                            children:
-                                                e.options!
-                                                    .map(
-                                                      (opt) => SelectableChip(
-                                                        label: opt.label,
-                                                        selected:
-                                                            e
-                                                                    .controller
-                                                                    .text ==
-                                                                opt.value,
-                                                        onToggle: (_) {
-                                                          setState(() {
-                                                            e.controller.text =
-                                                                e.controller
-                                                                            .text ==
-                                                                        opt
-                                                                            .value
-                                                                    ? ''
-                                                                    : opt.value;
-                                                          });
-                                                        },
-                                                      ),
-                                                    )
-                                                    .toList(),
-                                          )
-                                        else
-                                          TextField(
-                                            contextMenuBuilder:
-                                                copyableEditableTextMenu,
-                                            controller: e.controller,
-                                            textAlignVertical:
-                                                TextAlignVertical.center,
-                                            decoration:
-                                                isCyber
-                                                    ? CyberInputDecoration
-                                                        .standard
-                                                        .copyWith(
-                                                          hintText:
-                                                              "请输入${e.key}",
+                                      (e) => Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const SizedBox(height: 15),
+                                          TitleWidget(
+                                            e.key,
+                                            required: e.required,
+                                          ),
+                                          const SizedBox(height: 10),
+                                          if (e.options != null &&
+                                              e.options!.isNotEmpty)
+                                            // 选项型字段（如 aibotkType /
+                                            // webhookMethod）：自绘单选 chip，
+                                            // 选中值写入同一 controller 提交
+                                            Wrap(
+                                              spacing: 10,
+                                              runSpacing: 10,
+                                              children:
+                                                  e.options!
+                                                      .map(
+                                                        (opt) => SelectableChip(
+                                                          label: opt.label,
+                                                          selected:
+                                                              e
+                                                                      .controller
+                                                                      .text ==
+                                                                  opt.value,
+                                                          onToggle: (_) {
+                                                            setState(() {
+                                                              e.controller.text =
+                                                                  e.controller
+                                                                              .text ==
+                                                                          opt
+                                                                              .value
+                                                                      ? ''
+                                                                      : opt.value;
+                                                            });
+                                                          },
+                                                        ),
+                                                      )
+                                                      .toList(),
+                                            )
+                                          else
+                                            // 壁纸包：壁纸版的 GlassTextField；主题包：主题版原来的 TextField（赛博用 CyberInputDecoration）
+                                            if (kWallpaperEdition)
+                                              GlassTextField(
+                                                controller: e.controller,
+                                                hintText: "请输入${e.key}",
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  color: isCyber ? CyberColors.titleWhite : null,
+                                                  fontFamily: 'MiSans',
+                                                ),
+                                              )
+                                            else
+                                              TextField(
+                                                contextMenuBuilder: copyableEditableTextMenu,
+                                                controller: e.controller,
+                                                textAlignVertical: TextAlignVertical.center,
+                                                decoration:
+                                                    isCyber
+                                                        ? CyberInputDecoration.standard.copyWith(
+                                                          hintText: "请输入${e.key}",
                                                         )
-                                                    : InputDecoration(
-                                                      hintText: "请输入${e.key}",
-                                                    ),
-                                            autofocus: false,
+                                                        : InputDecoration(hintText: "请输入${e.key}"),
+                                                autofocus: false,
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  color: isCyber ? CyberColors.titleWhite : null,
+                                                ),
+                                              ),
+                                          const SizedBox(height: 10),
+                                          Text(
+                                            e.name,
                                             style: TextStyle(
-                                              fontSize: 14,
+                                              fontSize: 12,
                                               color:
-                                                  isCyber
-                                                      ? CyberColors.titleWhite
-                                                      : null,
+                                                  ref
+                                                      .watch(themeProvider)
+                                                      .themeColor
+                                                      .descColor(),
                                             ),
                                           ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          e.name,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color:
-                                                ref
-                                                    .watch(themeProvider)
-                                                    .themeColor
-                                                    .descColor(),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                  .toList() ??
-                              [],
-                        ),
-                      ],
+                                        ],
+                                      ),
+                                    )
+                                    .toList() ??
+                                [],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              )),
+      )),
     );
     return isCyber ? CyberBackground(child: scaffold) : scaffold;
   }
@@ -807,3 +821,32 @@ String getNameByKey(String key) {
 
   return "已关闭";
 }
+
+/// 页面背景外壳按包分流：壁纸包用壁纸版的 GlassPageBackground，主题包原样。
+Widget _pageBackground(Widget child) =>
+    kWallpaperEdition ? GlassPageBackground(child: child) : child;
+
+/// 通知方式选择卡的外壳按包分流：
+/// 壁纸包 = 毛玻璃（模糊值读「卡片模糊值」设置 spCardBlurSigma）+ 描边容器（壁纸版写法）；
+/// 主题包 = 主题版的 OtherPageCard（无边距、无内边距）。
+Widget _selectorShell(Widget child) =>
+    kWallpaperEdition
+        ? OptimizedFrostedGlass(
+          sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            decoration: ShapeDecoration(
+              color: Colors.transparent,
+              shape: appCornerBorder(
+                radius: 18,
+                side: BorderSide(color: CyberColors.cardStroke, width: 1),
+              ),
+            ),
+            child: child,
+          ),
+        )
+        : OtherPageCard.continuous(
+          margin: EdgeInsets.zero,
+          padding: EdgeInsets.zero,
+          child: child,
+        );
