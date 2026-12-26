@@ -25,3 +25,7 @@
 - 新外观值 `modeWallpaper`（4）和迁移纯函数 `resolveAppearanceOnLaunch` 已经备好，并有单元测试覆盖四种情况（`lib/base/appearance_migration.dart`）。阶段 3 收单包时把它们接进启动流程，并逐处处理上面那 96 处比较，以及直接读 `spThemeStyle` 的地方（目前只有 `lib/module/code_editor/codemirror/impl.dart` 一处）。
 
 对上面结论的影响：从任一版升级，外观和字色都保持原样——这一点不变；「从壁纸版升上来的用户会多一次一次性改写」推迟到阶段 3 发生。
+
+## 2026-12-27 备注：阶段 3（单包形态）怎么落地
+
+`modeWallpaper` 和 `resolveAppearanceOnLaunch` 接进启动流程：`main()` 在存储就绪后执行一次迁移并写回。所有 `themeMode == modeCyber` 的判断逐个处理——要么改成含壁纸模式的判断，要么换成令牌 / 统一入口；直接读 `spThemeStyle` 的地方改为读主题层。
