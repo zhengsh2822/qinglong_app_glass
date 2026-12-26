@@ -4,7 +4,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -114,8 +113,7 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
   }
 
   Widget _buildSearchBar() {
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
-    final iconColor = isCyber ? CyberColors.cyan : const Color(0xff5D5E70);
+    final iconColor = ref.watch(themeProvider).themeColor.mutedAccent();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
@@ -125,12 +123,14 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
           const SizedBox(width: 4),
           CupertinoButton(
             padding: EdgeInsets.zero,
-            onPressed: _onSearchPrev, minimumSize: Size(0, 0),
+            onPressed: _onSearchPrev,
+            minimumSize: Size(0, 0),
             child: Icon(CupertinoIcons.chevron_up, size: 20, color: iconColor),
           ),
           CupertinoButton(
             padding: EdgeInsets.zero,
-            onPressed: _onSearchNext, minimumSize: Size(0, 0),
+            onPressed: _onSearchNext,
+            minimumSize: Size(0, 0),
             child: Icon(
               CupertinoIcons.chevron_down,
               size: 20,
@@ -140,7 +140,8 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
           const SizedBox(width: 4),
           CupertinoButton(
             padding: EdgeInsets.zero,
-            onPressed: _closeSearchBar, minimumSize: Size(0, 0),
+            onPressed: _closeSearchBar,
+            minimumSize: Size(0, 0),
             child: Icon(
               CupertinoIcons.xmark_circle_fill,
               size: 22,
@@ -162,12 +163,9 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
     // 壁纸包恒为透明（透出全局壁纸，壁纸版写法）；主题包非赛博跟随主题色（主题版写法）
     final Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : isCyber
-              ? Colors.transparent
-              : ref.watch(themeProvider).themeColor.codeBgColor(),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : ref.watch(themeProvider).themeColor.codePageBg(),
       appBar: QlAppBar(
         canBack: true,
         backCall: () {
@@ -199,10 +197,7 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
               child: Center(
                 child: Icon(
                   _isSelectionMode ? Icons.edit : Icons.text_fields,
-                  color:
-                      isCyber
-                          ? CyberColors.cyan
-                          : Theme.of(context).appBarTheme.iconTheme?.color,
+                  color: Theme.of(context).appBarTheme.iconTheme?.color,
                   size: 22,
                 ),
               ),
@@ -220,10 +215,7 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
                 child: Center(
                   child: Icon(
                     Icons.search,
-                    color:
-                        isCyber
-                            ? CyberColors.cyan
-                            : Theme.of(context).appBarTheme.iconTheme?.color,
+                    color: Theme.of(context).appBarTheme.iconTheme?.color,
                     size: 22,
                   ),
                 ),
@@ -239,10 +231,7 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
                 child: Center(
                   child: Icon(
                     Icons.history,
-                    color:
-                        isCyber
-                            ? CyberColors.cyan
-                            : Theme.of(context).appBarTheme.iconTheme?.color,
+                    color: Theme.of(context).appBarTheme.iconTheme?.color,
                     size: 22,
                   ),
                 ),
@@ -270,8 +259,8 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
                 if (!response.success &&
                     response.code == 413 &&
                     response.extra?['historyUnavailable'] == true) {
-                  final String? currentHash =
-                      response.extra?['currentHash']?.toString();
+                  final String? currentHash = response.extra?['currentHash']
+                      ?.toString();
                   await EasyLoading.dismiss();
                   if (!context.mounted) return;
                   final bool? confirmed = await showConfirmDialog(
@@ -311,10 +300,7 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
                   "提交",
                   style: TextStyle(
                     fontSize: 16,
-                    color:
-                        isCyber
-                            ? CyberColors.cyan
-                            : Theme.of(context).appBarTheme.iconTheme?.color,
+                    color: Theme.of(context).appBarTheme.iconTheme?.color,
                   ),
                 ),
               ),
@@ -332,24 +318,23 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
             // 选择模式：原生 SelectableCodeView（启用 iOS 风格文本选择放大镜）
             // 编辑模式：CodeMirror WebView
             Expanded(
-              child:
-                  _isSelectionMode
-                      ? SelectableCodeView(
-                        source: result,
-                        language: LanguageUtils.fromFileName(widget.title),
-                      )
-                      : Editor(
-                        codeMirrorKey: codeKey,
-                        options: options,
-                        onCreate: (val) {
-                          controller = val;
-                          controller?.setOptions(options);
-                          controller?.setValue(result);
-                        },
-                        onValue: (val) {
-                          result = val;
-                        },
-                      ),
+              child: _isSelectionMode
+                  ? SelectableCodeView(
+                      source: result,
+                      language: LanguageUtils.fromFileName(widget.title),
+                    )
+                  : Editor(
+                      codeMirrorKey: codeKey,
+                      options: options,
+                      onCreate: (val) {
+                        controller = val;
+                        controller?.setOptions(options);
+                        controller?.setValue(result);
+                      },
+                      onValue: (val) {
+                        result = val;
+                      },
+                    ),
             ),
           ],
         ),
@@ -383,8 +368,8 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
         return false;
       }
       return getIt<SystemBean>(
-        instanceName:
-            (SingleAccountPageState.of(context)?.index ?? 0).toString(),
+        instanceName: (SingleAccountPageState.of(context)?.index ?? 0)
+            .toString(),
       ).isUpperVersion2_23_0();
     } catch (_) {
       return false;
@@ -395,12 +380,11 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
   Future<void> _openHistory() async {
     final dynamic value = await Navigator.of(context).push(
       appPageRoute(
-        builder:
-            (context) => ScriptHistoryPage(
-              title: widget.title,
-              path: widget.path,
-              hasUnsavedChanges: preResult != result,
-            ),
+        builder: (context) => ScriptHistoryPage(
+          title: widget.title,
+          path: widget.path,
+          hasUnsavedChanges: preResult != result,
+        ),
         // 壁纸包：二级页背景模糊加深（壁纸版写法 blurSigma: 6）；主题包不生效
         blurred: true,
       ),

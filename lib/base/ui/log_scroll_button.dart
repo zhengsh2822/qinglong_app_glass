@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
 
 /// 日志页共用：滚动到底部（下一帧执行，controller 未挂载时静默跳过）
@@ -35,18 +34,11 @@ class LogScrollButton extends ConsumerWidget {
   /// 点击回调（切换自动滚动状态）
   final VoidCallback onTap;
 
-  const LogScrollButton({
-    super.key,
-    required this.active,
-    required this.onTap,
-  });
+  const LogScrollButton({super.key, required this.active, required this.onTap});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
-    final Color accent = isCyber
-        ? CyberColors.cyan
-        : ref.watch(themeProvider).primaryColor;
+    final Color accent = ref.watch(themeProvider).primaryColor;
 
     return GestureDetector(
       onTap: onTap,

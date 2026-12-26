@@ -51,7 +51,7 @@ class ScanPageState extends ConsumerState<ScanPage> {
     final Widget scaffold = Scaffold(
       backgroundColor: wallpaperMode
           ? Colors.transparent
-          : (isCyber ? Colors.transparent : null),
+          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
       appBar: QlAppBar(
         title: "扫描缺失的依赖",
         backCall: () {
@@ -210,8 +210,9 @@ class ScanPageState extends ConsumerState<ScanPage> {
       if (scaning == false || generation != _scanGeneration) break;
       if (script.type == "directory") {
         // 目录的 path 用 title 拼接（与 ScriptData.key 形式一致）
-        String childPath =
-            path.isEmpty ? script.title : "$path/${script.title}";
+        String childPath = path.isEmpty
+            ? script.title
+            : "$path/${script.title}";
         await _scanScripts(
           script.children,
           childPath,
@@ -323,8 +324,9 @@ class ScanPageState extends ConsumerState<ScanPage> {
   ]) {
     scripts.removeWhere((script) {
       if (script.type == "directory") {
-        String childPath =
-            parentPath.isEmpty ? script.title : "$parentPath/${script.title}";
+        String childPath = parentPath.isEmpty
+            ? script.title
+            : "$parentPath/${script.title}";
         _filterUntrackedScripts(script.children, taskScriptPaths, childPath);
         // 目录里已无有效脚本则整目录移除
         return script.children.isEmpty;
@@ -332,12 +334,9 @@ class ScanPageState extends ConsumerState<ScanPage> {
       // 拿到脚本的完整相对路径：
       // 1) 优先用 script.key（新接口填充的完整路径，如 "jd/rankVote.js"）
       // 2) 退而用 parentPath + title 拼接（兼容旧接口，key 为空时）
-      String fullPath =
-          script.key.isNotEmpty
-              ? script.key
-              : (parentPath.isEmpty
-                  ? script.title
-                  : "$parentPath/${script.title}");
+      String fullPath = script.key.isNotEmpty
+          ? script.key
+          : (parentPath.isEmpty ? script.title : "$parentPath/${script.title}");
       String norm = fullPath.replaceFirst(
         RegExp(r'\.(js|ts|py)$', caseSensitive: false),
         '',

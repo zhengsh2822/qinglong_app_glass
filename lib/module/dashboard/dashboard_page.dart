@@ -32,6 +32,8 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 import '../../main.dart';
 import 'schedule_anomalies_page.dart';
 
+import 'package:qinglong_app/base/theme_scope.dart';
+
 class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
 
@@ -157,10 +159,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
           !topTimeRes.success &&
           !topCountRes.success &&
           !labelsRes.success) {
-        _errorMsg =
-            (overviewRes.message ?? '').isNotEmpty
-                ? overviewRes.message
-                : '当前版本不支持仪表盘，请将青龙更新到最新版';
+        _errorMsg = (overviewRes.message ?? '').isNotEmpty
+            ? overviewRes.message
+            : '当前版本不支持仪表盘，请将青龙更新到最新版';
       }
     });
 
@@ -224,8 +225,8 @@ class DashboardPageState extends ConsumerState<DashboardPage>
       setState(() {
         if (sys != null) _system = sys;
         if (cfg != null) {
-          _effectiveCronConcurrency =
-              (cfg['effectiveCronConcurrency'] as num?)?.toInt();
+          _effectiveCronConcurrency = (cfg['effectiveCronConcurrency'] as num?)
+              ?.toInt();
           _availableCpus = (cfg['availableCpus'] as num?)?.toInt();
         }
       });
@@ -277,19 +278,18 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     _globalFw = FontWeight(ref.watch(textWeightProvider));
     final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
-    Widget body =
-        _loading
-            ? _buildLoading(isCyber)
-            : (_errorMsg != null &&
-                    _overview == null &&
-                    _system == null &&
-                    _runtime == null &&
-                    _trend.isEmpty &&
-                    _topTime.isEmpty &&
-                    _topCount.isEmpty &&
-                    _labels.isEmpty
-                ? _buildError(isCyber)
-                : _buildContent(isCyber));
+    Widget body = _loading
+        ? _buildLoading(isCyber)
+        : (_errorMsg != null &&
+                  _overview == null &&
+                  _system == null &&
+                  _runtime == null &&
+                  _trend.isEmpty &&
+                  _topTime.isEmpty &&
+                  _topCount.isEmpty &&
+                  _labels.isEmpty
+              ? _buildError(isCyber)
+              : _buildContent(isCyber));
 
     if (isCyber) {
       body = CyberBackground(child: body);
@@ -298,12 +298,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     return Scaffold(
       // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
       // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : isCyber
-              ? CyberColors.bg
-              : ref.watch(themeProvider).themeColor.bg2Color(),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(
         title: '仪表盘',
         canBack: true,
@@ -394,7 +391,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: ref.watch(themeProvider).primaryColor
+              color: ref
+                  .watch(themeProvider)
+                  .primaryColor
                   .withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
             ),
@@ -413,20 +412,19 @@ class DashboardPageState extends ConsumerState<DashboardPage>
                   '青龙版本',
                   style: TextStyle(
                     fontSize: 13,
-                    color: ref
-                            .watch(themeProvider)
-                            .themeColor
-                            .descColor(),
+                    color: ref.watch(themeProvider).themeColor.descColor(),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   _version,
                   style: TextStyle(
-                    fontSize: isCyber ? 20 : 17,
+                    fontSize: ref
+                        .watch(themeProvider)
+                        .themeColor
+                        .fontSizeHero(),
                     fontWeight: _globalFw,
-                    color:
-                        ref.watch(themeProvider).themeColor.titleColor(),
+                    color: ref.watch(themeProvider).themeColor.titleColor(),
                   ),
                 ),
               ],
@@ -494,10 +492,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
                 '$todaySuccess',
                 CyberColors.neonGreen,
                 // 与网页版一致：点击查看今日成功任务明细
-                onTap: () => Navigator.of(context).pushNamed(
-                  Routes.routeDashboardTaskResult,
-                  arguments: true,
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).pushNamed(Routes.routeDashboardTaskResult, arguments: true),
               ),
             ),
             Expanded(
@@ -507,10 +504,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
                 '$todayFail',
                 CyberColors.neonRed,
                 // 与网页版一致：点击查看今日失败任务明细
-                onTap: () => Navigator.of(context).pushNamed(
-                  Routes.routeDashboardTaskResult,
-                  arguments: false,
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).pushNamed(Routes.routeDashboardTaskResult, arguments: false),
               ),
             ),
           ],
@@ -563,32 +559,30 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     Navigator.of(context).push(
       appPageRoute(
         blurred: true,
-        builder:
-            (_) => ScheduleAnomaliesPage(
-              source: source,
-              kind: kind,
-              count: count,
-              at: through + 5000,
-            ),
+        builder: (_) => ScheduleAnomaliesPage(
+          source: source,
+          kind: kind,
+          count: count,
+          at: through + 5000,
+        ),
       ),
     );
   }
 
   Widget _buildScheduleCard(bool isCyber) {
     final Map<String, dynamic> triggers = _scheduleTriggers!;
-    final Map<String, dynamic>? audit =
-        triggers['audit'] is Map
-            ? Map<String, dynamic>.from(triggers['audit'])
-            : null;
-    final Map<String, dynamic>? systemAudit =
-        triggers['systemAudit'] is Map
-            ? Map<String, dynamic>.from(triggers['systemAudit'])
-            : null;
+    final Map<String, dynamic>? audit = triggers['audit'] is Map
+        ? Map<String, dynamic>.from(triggers['audit'])
+        : null;
+    final Map<String, dynamic>? systemAudit = triggers['systemAudit'] is Map
+        ? Map<String, dynamic>.from(triggers['systemAudit'])
+        : null;
     final bool hasBoth = audit != null && systemAudit != null;
     final bool showPanel =
         audit != null && (!hasBoth || _scheduleTabController.index == 0);
-    final String activeKey =
-        audit == null ? 'system' : (showPanel ? 'panel' : 'system');
+    final String activeKey = audit == null
+        ? 'system'
+        : (showPanel ? 'panel' : 'system');
     final Color descColor = ref.watch(themeProvider).themeColor.descColor();
 
     return _buildCard(
@@ -607,7 +601,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
               Text(
                 '今日定时调度',
                 style: TextStyle(
-                  fontSize: isCyber ? 15 : 17,
+                  fontSize: ref.watch(themeProvider).themeColor.fontSizeTitle(),
                   fontWeight: _globalFw,
                   color: ref.watch(themeProvider).themeColor.titleColor(),
                 ),
@@ -667,34 +661,22 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     final int unconfirmed = _intOf(a, 'unconfirmed');
     final bool partial = a['partial'] == true;
     final int through = _intOf(a, 'through');
-    final String rate =
-        partial || expected <= 0
-            ? '—'
-            : '${(onTime / expected * 100).toStringAsFixed(1)}%';
+    final String rate = partial || expected <= 0
+        ? '—'
+        : '${(onTime / expected * 100).toStringAsFixed(1)}%';
 
     return [
       _buildStatGrid(isCyber, [
-        (
-          label: '计划触发次数',
-          value: '$expected',
-          onTap: null,
-          color: null,
-        ),
+        (label: '计划触发次数', value: '$expected', onTap: null, color: null),
         (
           label: '未收到触发记录',
           value: '$missing',
-          onTap:
-              missing > 0
-                  ? () => _openAnomalies('panel', 'missing', missing, through)
-                  : null,
+          onTap: missing > 0
+              ? () => _openAnomalies('panel', 'missing', missing, through)
+              : null,
           color: AppColors.warning,
         ),
-        (
-          label: '有触发记录的计划',
-          value: '$observed',
-          onTap: null,
-          color: null,
-        ),
+        (label: '有触发记录的计划', value: '$observed', onTap: null, color: null),
         (
           label: '准时触发率',
           value: rate,
@@ -710,10 +692,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
         (
           label: '触发后跳过',
           value: '$skipped',
-          onTap:
-              skipped > 0
-                  ? () => _openAnomalies('panel', 'skipped', skipped, through)
-                  : null,
+          onTap: skipped > 0
+              ? () => _openAnomalies('panel', 'skipped', skipped, through)
+              : null,
           color: AppColors.warning,
         ),
         (
@@ -725,15 +706,10 @@ class DashboardPageState extends ConsumerState<DashboardPage>
         (
           label: '启动未确认',
           value: '$unconfirmed',
-          onTap:
-              unconfirmed > 0
-                  ? () => _openAnomalies(
-                    'panel',
-                    'unconfirmed',
-                    unconfirmed,
-                    through,
-                  )
-                  : null,
+          onTap: unconfirmed > 0
+              ? () =>
+                    _openAnomalies('panel', 'unconfirmed', unconfirmed, through)
+              : null,
           color: CyberColors.neonRed,
         ),
       ]),
@@ -799,25 +775,14 @@ class DashboardPageState extends ConsumerState<DashboardPage>
       _buildSubTitle(isCyber, '按计划统计'),
       const SizedBox(height: 10),
       _buildStatGrid(isCyber, [
-        (
-          label: '计划触发次数',
-          value: '$expected',
-          onTap: null,
-          color: null,
-        ),
-        (
-          label: '有触发记录的计划',
-          value: '$observed',
-          onTap: null,
-          color: null,
-        ),
+        (label: '计划触发次数', value: '$expected', onTap: null, color: null),
+        (label: '有触发记录的计划', value: '$observed', onTap: null, color: null),
         (
           label: '未收到触发记录',
           value: '$missing',
-          onTap:
-              missing > 0
-                  ? () => _openAnomalies('system', 'missing', missing, through)
-                  : null,
+          onTap: missing > 0
+              ? () => _openAnomalies('system', 'missing', missing, through)
+              : null,
           color: AppColors.warning,
         ),
       ]),
@@ -834,43 +799,26 @@ class DashboardPageState extends ConsumerState<DashboardPage>
         (
           label: '触发后跳过',
           value: '$actualSkips',
-          onTap:
-              actualSkips > 0
-                  ? () => _openAnomalies(
-                    'system',
-                    'skipped',
-                    actualSkips,
-                    through,
-                  )
-                  : null,
+          onTap: actualSkips > 0
+              ? () => _openAnomalies('system', 'skipped', actualSkips, through)
+              : null,
           color: AppColors.warning,
         ),
         (
           label: '启动未确认',
           value: '$actualUnconfirmed',
-          onTap:
-              actualUnconfirmed > 0
-                  ? () => _openAnomalies(
-                    'system',
-                    'unconfirmed',
-                    actualUnconfirmed,
-                    through,
-                  )
-                  : null,
+          onTap: actualUnconfirmed > 0
+              ? () => _openAnomalies(
+                  'system',
+                  'unconfirmed',
+                  actualUnconfirmed,
+                  through,
+                )
+              : null,
           color: CyberColors.neonRed,
         ),
-        (
-          label: '重复触发次数',
-          value: '$duplicates',
-          onTap: null,
-          color: null,
-        ),
-        (
-          label: '找不到对应计划的触发记录',
-          value: '$unmatched',
-          onTap: null,
-          color: null,
-        ),
+        (label: '重复触发次数', value: '$duplicates', onTap: null, color: null),
+        (label: '找不到对应计划的触发记录', value: '$unmatched', onTap: null, color: null),
       ]),
       if (partial || pending) ...[
         const SizedBox(height: 8),
@@ -909,7 +857,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     return Text(
       text,
       style: TextStyle(
-        fontSize: isCyber ? 12 : 13,
+        fontSize: ref.watch(themeProvider).themeColor.fontSizeBody(),
         fontWeight: _globalFw,
         color: ref.watch(themeProvider).themeColor.titleColor(),
       ),
@@ -952,14 +900,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
 
   Widget _buildStatGrid(
     bool isCyber,
-    List<
-      ({
-        String label,
-        String value,
-        VoidCallback? onTap,
-        Color? color,
-      })
-    >
+    List<({String label, String value, VoidCallback? onTap, Color? color})>
     cells,
   ) {
     final List<Widget> rows = [];
@@ -983,16 +924,15 @@ class DashboardPageState extends ConsumerState<DashboardPage>
               ),
               const SizedBox(width: 12),
               Expanded(
-                child:
-                    c2 == null
-                        ? const SizedBox()
-                        : _buildStatCell(
-                          isCyber,
-                          c2.label,
-                          c2.value,
-                          c2.color ?? CyberColors.cyan,
-                          onTap: c2.onTap,
-                        ),
+                child: c2 == null
+                    ? const SizedBox()
+                    : _buildStatCell(
+                        isCyber,
+                        c2.label,
+                        c2.value,
+                        c2.color ?? CyberColors.cyan,
+                        onTap: c2.onTap,
+                      ),
               ),
             ],
           ),
@@ -1004,10 +944,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
 
   Widget _buildRecentScheduleRow(bool isCyber, Map<String, dynamic> row) {
     final String taskId = row['task']?.toString() ?? '-';
-    final String name =
-        (row['name']?.toString() ?? '').isNotEmpty
-            ? row['name'].toString()
-            : '#$taskId';
+    final String name = (row['name']?.toString() ?? '').isNotEmpty
+        ? row['name'].toString()
+        : '#$taskId';
     final int triggerCount = _intOf(row, 'triggerCount');
     final int startCount = _intOf(row, 'startCount');
     final int skipCount = _intOf(row, 'skipCount');
@@ -1081,7 +1020,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     Map<String, dynamic>? systemAudit,
     String activeKey,
   ) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final List<String> paragraphs = [];
     if (activeKey == 'panel' && audit != null) {
       if (audit['partial'] == true) {
@@ -1128,67 +1066,65 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     final Color titleColor = ref.read(themeProvider).themeColor.titleColor();
     showSpringSheet<void>(
       context: context,
-      builder:
-          (ctx) => SpringSheetBody(
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-              decoration: BoxDecoration(
-                color:
-                    isCyber ? CyberColors.surfaceRaised : Colors.white,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '调度统计说明',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: _globalFw,
-                      color: titleColor,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ...paragraphs.map(
-                    (p) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        p,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.5,
-                          color: descColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: CupertinoButton(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      color: ref
-                          .read(themeProvider)
-                          .primaryColor
-                          .withValues(alpha: 0.15),
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: Text(
-                        '知道了',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: ref.read(themeProvider).primaryColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+      builder: (ctx) => SpringSheetBody(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+          decoration: BoxDecoration(
+            color: ref.watch(themeProvider).themeColor.raisedSurfaceBg(),
+            borderRadius: BorderRadius.circular(18),
           ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '调度统计说明',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: _globalFw,
+                  color: titleColor,
+                ),
+              ),
+              const SizedBox(height: 10),
+              ...paragraphs.map(
+                (p) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    p,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: descColor,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
+                child: CupertinoButton(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  color: ref
+                      .read(themeProvider)
+                      .primaryColor
+                      .withValues(alpha: 0.15),
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: Text(
+                    '知道了',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: ref.read(themeProvider).primaryColor,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -1360,9 +1296,8 @@ class DashboardPageState extends ConsumerState<DashboardPage>
           Text(
             '正在运行的任务',
             style: TextStyle(
-              fontSize: isCyber ? 12 : 13,
-              color:
-                  ref.watch(themeProvider).themeColor.descColor(),
+              fontSize: ref.watch(themeProvider).themeColor.fontSizeBody(),
+              color: ref.watch(themeProvider).themeColor.descColor(),
             ),
           ),
           const SizedBox(height: 8),
@@ -1380,9 +1315,8 @@ class DashboardPageState extends ConsumerState<DashboardPage>
           Text(
             '24 小时未运行（最多 5 个）',
             style: TextStyle(
-              fontSize: isCyber ? 12 : 13,
-              color:
-                  ref.watch(themeProvider).themeColor.descColor(),
+              fontSize: ref.watch(themeProvider).themeColor.fontSizeBody(),
+              color: ref.watch(themeProvider).themeColor.descColor(),
             ),
           ),
           const SizedBox(height: 8),
@@ -1410,8 +1344,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
-                        color:
-                            ref.watch(themeProvider).themeColor.titleColor(),
+                        color: ref.watch(themeProvider).themeColor.titleColor(),
                       ),
                     ),
                   ),
@@ -1419,11 +1352,11 @@ class DashboardPageState extends ConsumerState<DashboardPage>
                   Text(
                     lastRun,
                     style: TextStyle(
-                      fontSize: isCyber ? 12 : 13,
-                      color: ref
-                              .watch(themeProvider)
-                              .themeColor
-                              .descColor(),
+                      fontSize: ref
+                          .watch(themeProvider)
+                          .themeColor
+                          .fontSizeBody(),
+                      color: ref.watch(themeProvider).themeColor.descColor(),
                     ),
                   ),
                 ],
@@ -1462,8 +1395,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 13,
-                color:
-                    ref.watch(themeProvider).themeColor.titleColor(),
+                color: ref.watch(themeProvider).themeColor.titleColor(),
               ),
             ),
           ),
@@ -1472,8 +1404,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
               'PID $pid',
               style: TextStyle(
                 fontSize: 11,
-                color:
-                    ref.watch(themeProvider).themeColor.descColor(),
+                color: ref.watch(themeProvider).themeColor.descColor(),
               ),
             ),
             const SizedBox(width: 8),
@@ -1481,9 +1412,8 @@ class DashboardPageState extends ConsumerState<DashboardPage>
           Text(
             _formatTime(elapsed * 1000),
             style: TextStyle(
-              fontSize: isCyber ? 12 : 13,
-              color:
-                  ref.watch(themeProvider).themeColor.descColor(),
+              fontSize: ref.watch(themeProvider).themeColor.fontSizeBody(),
+              color: ref.watch(themeProvider).themeColor.descColor(),
             ),
           ),
           const SizedBox(width: 10),
@@ -1572,14 +1502,12 @@ class DashboardPageState extends ConsumerState<DashboardPage>
             isCyber,
             '磁盘容量',
             '${_formatBytes((_system!['diskUsed'] as num?)?.toDouble() ?? 0)} / '
-            '${_formatBytes((_system!['diskTotal'] as num?)?.toDouble() ?? 0)}',
+                '${_formatBytes((_system!['diskTotal'] as num?)?.toDouble() ?? 0)}',
             (double.tryParse(
-                  (_system!['diskUsagePercent']?.toString() ?? '0').replaceAll(
-                    '%',
-                    '',
-                  ),
-                ) ??
-                0) /
+                      (_system!['diskUsagePercent']?.toString() ?? '0')
+                          .replaceAll('%', ''),
+                    ) ??
+                    0) /
                 100,
           ),
         ],
@@ -1592,9 +1520,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   // 比率 < 70% 绿色（轻松），70-100% 橙色（较忙），> 100% 红色（过载）
   Widget _buildLoadAvgChart(bool isCyber, int cpus, List<dynamic> loadAvg) {
     final labels = ['1分钟', '5分钟', '15分钟'];
-    final values = loadAvg
-        .map((e) => (e as num?)?.toDouble() ?? 0)
-        .toList();
+    final values = loadAvg.map((e) => (e as num?)?.toDouble() ?? 0).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1605,17 +1531,14 @@ class DashboardPageState extends ConsumerState<DashboardPage>
             Text(
               '系统负载',
               style: TextStyle(
-                fontSize: isCyber ? 12 : 13,
-                color: ref
-                    .watch(themeProvider)
-                    .themeColor
-                    .descColor(),
+                fontSize: ref.watch(themeProvider).themeColor.fontSizeBody(),
+                color: ref.watch(themeProvider).themeColor.descColor(),
               ),
             ),
             Text(
               '基准: $cpus核',
               style: TextStyle(
-                fontSize: isCyber ? 11 : 11,
+                fontSize: 11,
                 color: ref.watch(themeProvider).themeColor.descColor(),
               ),
             ),
@@ -1628,11 +1551,11 @@ class DashboardPageState extends ConsumerState<DashboardPage>
           // 颜色分级：绿色 <70%，橙色 70-100%，红色 >100%
           final Color color;
           if (ratio < 0.7) {
-            color = isCyber ? CyberColors.neonGreen : const Color(0xFF34C759);
+            color = ref.watch(themeProvider).themeColor.successGreenColor();
           } else if (ratio <= 1.0) {
-            color = isCyber ? CyberColors.neonYellow : AppColors.warning;
+            color = ref.watch(themeProvider).themeColor.warningColor();
           } else {
-            color = isCyber ? CyberColors.neonRed : AppColors.danger;
+            color = ref.watch(themeProvider).themeColor.dangerColor();
           }
 
           return Padding(
@@ -1646,17 +1569,14 @@ class DashboardPageState extends ConsumerState<DashboardPage>
                     Text(
                       labels[i],
                       style: TextStyle(
-                        fontSize: isCyber ? 12 : 12,
-                        color: ref
-                            .watch(themeProvider)
-                            .themeColor
-                            .descColor(),
+                        fontSize: 12,
+                        color: ref.watch(themeProvider).themeColor.descColor(),
                       ),
                     ),
                     Text(
                       '${values[i].toStringAsFixed(2)}  ${percentDisplay.toStringAsFixed(0)}%',
                       style: TextStyle(
-                        fontSize: isCyber ? 12 : 12,
+                        fontSize: 12,
                         color: ref.watch(themeProvider).themeColor.titleColor(),
                       ),
                     ),
@@ -1696,9 +1616,8 @@ class DashboardPageState extends ConsumerState<DashboardPage>
             child: Text(
               cells[i],
               style: TextStyle(
-                fontSize: isCyber ? 11 : 12,
-                color:
-                    ref.watch(themeProvider).themeColor.descColor(),
+                fontSize: ref.watch(themeProvider).themeColor.fontSizeCaption(),
+                color: ref.watch(themeProvider).themeColor.descColor(),
                 fontWeight: _globalFw,
               ),
               textAlign: i == 0 ? TextAlign.start : TextAlign.center,
@@ -1716,10 +1635,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     required List<int> flex,
     bool highlight = false,
   }) {
-    final textColor =
-        highlight
-            ? ref.watch(themeProvider).primaryColor
-            : ref.watch(themeProvider).themeColor.titleColor();
+    final textColor = highlight
+        ? ref.watch(themeProvider).primaryColor
+        : ref.watch(themeProvider).themeColor.titleColor();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -1731,7 +1649,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: isCyber ? 12 : 13,
+                fontSize: ref.watch(themeProvider).themeColor.fontSizeBody(),
                 // 高亮行靠颜色区分，字重统一跟随全局设置
                 fontWeight: _globalFw,
                 color: textColor,
@@ -1762,7 +1680,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
             Text(
               label,
               style: TextStyle(
-                fontSize: isCyber ? 12 : 13,
+                fontSize: ref.watch(themeProvider).themeColor.fontSizeBody(),
                 color: descColor,
               ),
             ),
@@ -1776,9 +1694,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
         Text(
           value,
           style: TextStyle(
-            fontSize: isCyber ? 18 : 17,
+            fontSize: ref.watch(themeProvider).themeColor.fontSizeValue(),
             fontWeight: _globalFw,
-            color: isCyber ? color : AppleColors.textPrimary,
+            color: ref.watch(themeProvider).themeColor.stateText2(color),
           ),
         ),
       ],
@@ -1809,17 +1727,15 @@ class DashboardPageState extends ConsumerState<DashboardPage>
             Text(
               label,
               style: TextStyle(
-                fontSize: isCyber ? 12 : 13,
-                color:
-                    ref.watch(themeProvider).themeColor.descColor(),
+                fontSize: ref.watch(themeProvider).themeColor.fontSizeBody(),
+                color: ref.watch(themeProvider).themeColor.descColor(),
               ),
             ),
             Text(
               value,
               style: TextStyle(
-                fontSize: isCyber ? 12 : 13,
-                color:
-                    ref.watch(themeProvider).themeColor.titleColor(),
+                fontSize: ref.watch(themeProvider).themeColor.fontSizeBody(),
+                color: ref.watch(themeProvider).themeColor.titleColor(),
               ),
             ),
           ],
@@ -1849,8 +1765,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
             label,
             style: TextStyle(
               fontSize: 13,
-              color:
-                  ref.watch(themeProvider).themeColor.descColor(),
+              color: ref.watch(themeProvider).themeColor.descColor(),
             ),
           ),
           Text(
@@ -1888,10 +1803,9 @@ class DashboardPageState extends ConsumerState<DashboardPage>
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: isCyber ? 15 : 17,
+                  fontSize: ref.watch(themeProvider).themeColor.fontSizeTitle(),
                   fontWeight: _globalFw,
-                  color:
-                      ref.watch(themeProvider).themeColor.titleColor(),
+                  color: ref.watch(themeProvider).themeColor.titleColor(),
                 ),
               ),
             ],
@@ -1915,7 +1829,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
         borderRadius: BorderRadius.circular(AppleColors.radiusCard),
         child: Container(
           width: double.infinity,
-          clipBehavior: isCyber ? Clip.antiAlias : Clip.none,
+          clipBehavior: ref.watch(themeProvider).themeColor.dashboardClip(),
           decoration: ShapeDecoration(
             color: Colors.transparent,
             shape: appCornerBorder(
@@ -2139,8 +2053,9 @@ class _TrendChartState extends State<_TrendChart>
   /// 激活跟手：按下即定位（首次出现直接 snap，不从 0 飞入）
   void _activate(double dx, double width) {
     if (widget.data.isEmpty || width <= 0) return;
-    final double tx =
-        dx.clamp(_chartLeft, math.max(_chartLeft, width - _chartRightPad)).toDouble();
+    final double tx = dx
+        .clamp(_chartLeft, math.max(_chartLeft, width - _chartRightPad))
+        .toDouble();
     final int idx = _indexAt(tx, width);
     final bool first = !_active || _sel.x < 0.05;
     _targetX = tx;
@@ -2174,7 +2089,10 @@ class _TrendChartState extends State<_TrendChart>
   /// 点按其他日期在 tapDown 已直接切换显示目标日期卡片（修复原先需两步的问题）
   void _onTapUp() {
     if (_downKind == PointerDeviceKind.mouse) return;
-    if (_wasActive && _active && _downIndex == _prevIndex && _downIndex == _index) {
+    if (_wasActive &&
+        _active &&
+        _downIndex == _prevIndex &&
+        _downIndex == _index) {
       _dismiss();
     }
   }
@@ -2207,11 +2125,9 @@ class _TrendChartState extends State<_TrendChart>
 
   @override
   Widget build(BuildContext context) {
-    final Color successColor =
-        widget.isCyber ? CyberColors.neonGreen : AppColors.success;
-    final Color failColor =
-        widget.isCyber ? CyberColors.neonRed : AppColors.danger;
-    final Color cardColor = widget.isCyber ? CyberColors.cardBg : Colors.white;
+    final Color successColor = context.themeColors.successColor();
+    final Color failColor = context.themeColors.dangerColor();
+    final Color cardColor = context.themeColors.cardBg();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2227,8 +2143,8 @@ class _TrendChartState extends State<_TrendChart>
               final double selE = _sel.x.clamp(0.0, 1.0).toDouble();
               final int tipIndex =
                   (selE > 0.01 && _index >= 0 && _index < widget.data.length)
-                      ? _index
-                      : -1;
+                  ? _index
+                  : -1;
               final bool tipOnRight = _tip.x >= _line.x;
               // 触摸：点按/拖动；鼠标：hover 跟手显示、移出即隐藏；点击触发区外也隐藏
               return TapRegion(
@@ -2249,47 +2165,47 @@ class _TrendChartState extends State<_TrendChart>
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
-                    RepaintBoundary(
-                      child: CustomPaint(
-                        size: Size.infinite,
-                        painter: _TrendChartPainter(
-                          data: widget.data,
-                          isCyber: widget.isCyber,
-                          primaryColor: widget.primaryColor,
-                          descColor: widget.descColor,
-                          clockMs: _clockMs,
-                          sel: _sel.x,
-                          lineX: _line.x,
-                          selectedIndex: _index,
-                          visTotal: _vis['total'] ?? 1,
-                          visOk: _vis['ok'] ?? 1,
-                          visBad: _vis['bad'] ?? 1,
-                        ),
-                      ),
-                    ),
-                    if (tipIndex >= 0)
-                      Positioned(
-                        left: _tip.x,
-                        top: 4,
-                        child: IgnorePointer(
-                          child: Opacity(
-                            opacity: selE,
-                            child: Transform.scale(
-                              scale: 0.92 + 0.08 * selE,
-                              alignment:
-                                  tipOnRight
-                                      ? Alignment.centerLeft
-                                      : Alignment.centerRight,
-                              child: _buildTooltip(
-                                tipIndex,
-                                successColor,
-                                failColor,
-                                cardColor,
-                              ),
+                        RepaintBoundary(
+                          child: CustomPaint(
+                            size: Size.infinite,
+                            painter: _TrendChartPainter(
+                              data: widget.data,
+                              isCyber: widget.isCyber,
+                              primaryColor: widget.primaryColor,
+                              descColor: widget.descColor,
+                              colors: context.themeColors,
+                              clockMs: _clockMs,
+                              sel: _sel.x,
+                              lineX: _line.x,
+                              selectedIndex: _index,
+                              visTotal: _vis['total'] ?? 1,
+                              visOk: _vis['ok'] ?? 1,
+                              visBad: _vis['bad'] ?? 1,
                             ),
                           ),
                         ),
-                      ),
+                        if (tipIndex >= 0)
+                          Positioned(
+                            left: _tip.x,
+                            top: 4,
+                            child: IgnorePointer(
+                              child: Opacity(
+                                opacity: selE,
+                                child: Transform.scale(
+                                  scale: 0.92 + 0.08 * selE,
+                                  alignment: tipOnRight
+                                      ? Alignment.centerLeft
+                                      : Alignment.centerRight,
+                                  child: _buildTooltip(
+                                    tipIndex,
+                                    successColor,
+                                    failColor,
+                                    cardColor,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -2377,15 +2293,12 @@ class _TrendChartState extends State<_TrendChart>
         color: cardColor,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color:
-              widget.isCyber
-                  ? widget.primaryColor.withValues(alpha: 0.45)
-                  : const Color(0x1F000000),
+          color: context.themeColors.dashboardChipBg(widget.primaryColor),
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(
-              alpha: widget.isCyber ? 0.5 : 0.12,
+              alpha: context.themeColors.dashboardChipShadowAlpha(),
             ),
             blurRadius: 10,
             offset: const Offset(0, 4),
@@ -2431,7 +2344,7 @@ class _TrendChartState extends State<_TrendChart>
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: widget.isCyber ? Colors.white : AppleColors.textPrimary,
+              color: context.themeColors.plainText(),
             ),
           ),
         ],
@@ -2448,6 +2361,8 @@ class _TrendChartPainter extends CustomPainter {
   final bool isCyber;
   final Color primaryColor;
   final Color descColor;
+  // 画笔里没有 context / ref：配色由外面传进来（随主题过渡逐帧重建）
+  final ThemeColors colors;
   final double clockMs;
   final double sel;
   final double lineX;
@@ -2461,6 +2376,7 @@ class _TrendChartPainter extends CustomPainter {
     required this.isCyber,
     required this.primaryColor,
     required this.descColor,
+    required this.colors,
     required this.clockMs,
     required this.sel,
     required this.lineX,
@@ -2475,9 +2391,9 @@ class _TrendChartPainter extends CustomPainter {
     if (data.isEmpty) return;
 
     final Color color = primaryColor;
-    final Color successColor = isCyber ? CyberColors.neonGreen : AppColors.success;
-    final Color failColor = isCyber ? CyberColors.neonRed : AppColors.danger;
-    final Color cardColor = isCyber ? CyberColors.cardBg : Colors.white;
+    final Color successColor = colors.successColor();
+    final Color failColor = colors.dangerColor();
+    final Color cardColor = colors.cardBg();
 
     final List<double> values = [];
     final List<double> success = [];
@@ -2504,20 +2420,20 @@ class _TrendChartPainter extends CustomPainter {
     final double chartHeight = chartBottom - chartTop;
 
     double yOf(double v) => chartTop + chartHeight * (1 - v / yMax);
-    double xOf(int i) =>
-        n > 1 ? chartLeft + chartWidth / (n - 1) * i : chartLeft + chartWidth / 2;
+    double xOf(int i) => n > 1
+        ? chartLeft + chartWidth / (n - 1) * i
+        : chartLeft + chartWidth / 2;
 
     final double revealRaw = (clockMs / 900).clamp(0.0, 1.0).toDouble();
     final double reveal = _easeOutCubic(revealRaw);
 
     // 网格线 + y 轴刻度（淡入）
-    final Paint gridPaint =
-        Paint()
-          ..color = descColor.withValues(alpha: 0.15 * reveal)
-          ..strokeWidth = 1
-          ..style = PaintingStyle.stroke;
+    final Paint gridPaint = Paint()
+      ..color = descColor.withValues(alpha: 0.15 * reveal)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
     final TextStyle textStyle = TextStyle(
-      fontSize: isCyber ? 9 : 10,
+      fontSize: colors.fontSizeMicro(),
       color: descColor.withValues(alpha: reveal),
     );
     const int gridLines = 4;
@@ -2528,10 +2444,9 @@ class _TrendChartPainter extends CustomPainter {
         final double v = yMax * (1 - i / gridLines);
         final TextPainter tp = TextPainter(
           text: TextSpan(
-            text:
-                v >= 1000
-                    ? '${(v / 1000).toStringAsFixed(1)}k'
-                    : v.toInt().toString(),
+            text: v >= 1000
+                ? '${(v / 1000).toStringAsFixed(1)}k'
+                : v.toInt().toString(),
             style: textStyle,
           ),
           textDirection: TextDirection.ltr,
@@ -2554,8 +2469,9 @@ class _TrendChartPainter extends CustomPainter {
 
     // 曲线生长裁剪（总执行 + 成功/失败 一起从左到右生长）
     canvas.save();
-    final double clipW =
-        reveal >= 1 ? size.width + 24 : chartLeft + chartWidth * reveal + 24;
+    final double clipW = reveal >= 1
+        ? size.width + 24
+        : chartLeft + chartWidth * reveal + 24;
     canvas.clipRect(Rect.fromLTRB(0, 0, clipW, size.height));
 
     void drawDashed(List<Offset> pts, Color c, double vis) {
@@ -2576,29 +2492,26 @@ class _TrendChartPainter extends CustomPainter {
     drawDashed(badPts, failColor, visBad);
 
     if (visTotal > 0.01) {
-      final Path line =
-          n == 1
-              ? (Path()..moveTo(totalPts[0].dx, totalPts[0].dy))
-              : _buildSmoothPath(totalPts);
+      final Path line = n == 1
+          ? (Path()..moveTo(totalPts[0].dx, totalPts[0].dy))
+          : _buildSmoothPath(totalPts);
       if (n > 1) {
-        final Path area =
-            Path.from(line)
-              ..lineTo(totalPts[n - 1].dx, chartBottom)
-              ..lineTo(totalPts[0].dx, chartBottom)
-              ..close();
-        final Paint fillPaint =
-            Paint()
-              ..shader =
-                  LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      color.withValues(alpha: 0.34 * visTotal),
-                      color.withValues(alpha: 0.0),
-                    ],
-                  ).createShader(
-                    Rect.fromLTWH(chartLeft, chartTop, chartWidth, chartHeight),
-                  );
+        final Path area = Path.from(line)
+          ..lineTo(totalPts[n - 1].dx, chartBottom)
+          ..lineTo(totalPts[0].dx, chartBottom)
+          ..close();
+        final Paint fillPaint = Paint()
+          ..shader =
+              LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  color.withValues(alpha: 0.34 * visTotal),
+                  color.withValues(alpha: 0.0),
+                ],
+              ).createShader(
+                Rect.fromLTWH(chartLeft, chartTop, chartWidth, chartHeight),
+              );
         canvas.drawPath(area, fillPaint);
       }
       canvas.drawPath(
@@ -2615,8 +2528,9 @@ class _TrendChartPainter extends CustomPainter {
 
     // 数据点：依次弹入（easeOutBack）
     for (int i = 0; i < n; i++) {
-      final double t =
-          ((clockMs - 260 - i * 42) / 420).clamp(0.0, 1.0).toDouble();
+      final double t = ((clockMs - 260 - i * 42) / 420)
+          .clamp(0.0, 1.0)
+          .toDouble();
       if (t <= 0) continue;
       final double sc = _easeOutBack(t);
       final Offset p = totalPts[i];
@@ -2639,21 +2553,19 @@ class _TrendChartPainter extends CustomPainter {
       final double grow = _easeOutCubic(selE);
       final double y0 = midY - half * grow;
       final double y1 = midY + half * grow;
-      final Paint linePaint =
-          Paint()
-            ..shader =
-                LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    color.withValues(alpha: 0.0),
-                    color.withValues(alpha: 0.55 * selE),
-                    color.withValues(alpha: 0.55 * selE),
-                    color.withValues(alpha: 0.0),
-                  ],
-                  stops: const [0.0, 0.18, 0.86, 1.0],
-                ).createShader(Rect.fromLTRB(x, y0, x + 1.2, y1))
-            ..strokeWidth = 1.2;
+      final Paint linePaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color.withValues(alpha: 0.0),
+            color.withValues(alpha: 0.55 * selE),
+            color.withValues(alpha: 0.55 * selE),
+            color.withValues(alpha: 0.0),
+          ],
+          stops: const [0.0, 0.18, 0.86, 1.0],
+        ).createShader(Rect.fromLTRB(x, y0, x + 1.2, y1))
+        ..strokeWidth = 1.2;
       canvas.drawLine(Offset(x + 0.5, y0), Offset(x + 0.5, y1), linePaint);
       canvas.drawCircle(
         Offset(x + 0.5, chartTop - 2),
@@ -2673,11 +2585,7 @@ class _TrendChartPainter extends CustomPainter {
             ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 * pop),
         );
         canvas.drawCircle(pt, r, Paint()..color = c.withValues(alpha: vis));
-        canvas.drawCircle(
-          pt,
-          2.0 + 1.4 * pop,
-          Paint()..color = cardColor,
-        );
+        canvas.drawCircle(pt, 2.0 + 1.4 * pop, Paint()..color = cardColor);
       }
 
       emph(totalPts[selectedIndex], color, visTotal);
@@ -2688,7 +2596,7 @@ class _TrendChartPainter extends CustomPainter {
     // x 轴日期（淡入）
     if (reveal > 0.01) {
       final TextStyle dateStyle = TextStyle(
-        fontSize: isCyber ? 9 : 10,
+        fontSize: colors.fontSizeMicro(),
         color: descColor.withValues(alpha: reveal),
       );
       final int showEvery = n > 8 ? (n / 6).ceil() : 1;

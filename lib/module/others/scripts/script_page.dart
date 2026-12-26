@@ -25,6 +25,7 @@ import '../../../base/ui/tree/tree_view.dart';
 import '../../../base/ui/tree/tree_view_controller.dart';
 import '../../../main.dart';
 import '../../home/system_bean.dart';
+
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 
@@ -96,86 +97,84 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
   Widget build(BuildContext context) {
     final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 页面主体：壁纸包垫 GlassPageBackground（壁纸版写法）；主题包不垫（主题版写法）
-    final Widget body =
-        list.isEmpty
-            ? const Center(child: LoadingWidget())
-            // 数据到位后内容柔和进场（首次挂载播放一次）：淡入 + 轻微上移
-            : ContentEntrance(
-              child: FloatingSearchBarArea(
-                controller: searchText,
-                listView: RefreshIndicator(
-                  color: Theme.of(context).primaryColor,
-                  onRefresh: () async {
-                    await loadData();
-                    return Future.value();
-                  },
-                  child: TreeView(
-                    // 顶部间距 64 = 搜索框区域(10+44) + 间距10，放在列表内部（滚动时被内容填充，无背景色块）
-                    padding: const EdgeInsets.only(top: 64),
-                    controller: _treeViewController,
-                    onExpansionChanged: (key, state) {
-                      ScriptData? node = _treeViewController.getNode(key);
-                      if (node != null) {
-                        List<ScriptData> updated = _treeViewController
-                            .updateNode(
-                              key,
-                              node.copyWith(expanded: !node.expanded),
-                            );
-                        setState(() {
-                          _treeViewController = _treeViewController
-                              .copyWith(children: updated);
-                        });
-                        // 2.25+：目录子项按需懒加载（entries 分页）
-                        if (!node.expanded &&
-                            _is25 &&
-                            node.isParent &&
-                            node.children.isEmpty &&
-                            !_loadedScriptDirs.contains(key)) {
-                          _loadScriptChildren(key);
-                        }
-                      }
-                    },
-                    onDeleteSelfClick: (ScriptData data) {
-                      showConfirmDialog(
-                        context,
-                        title: '确认删除',
-                        content: '确认删除吗',
-                        danger: true,
-                      ).then((confirmed) {
-                        if (confirmed != true) return;
-                        deleteFold(data);
+    final Widget body = list.isEmpty
+        ? const Center(child: LoadingWidget())
+        // 数据到位后内容柔和进场（首次挂载播放一次）：淡入 + 轻微上移
+        : ContentEntrance(
+            child: FloatingSearchBarArea(
+              controller: searchText,
+              listView: RefreshIndicator(
+                color: Theme.of(context).primaryColor,
+                onRefresh: () async {
+                  await loadData();
+                  return Future.value();
+                },
+                child: TreeView(
+                  // 顶部间距 64 = 搜索框区域(10+44) + 间距10，放在列表内部（滚动时被内容填充，无背景色块）
+                  padding: const EdgeInsets.only(top: 64),
+                  controller: _treeViewController,
+                  onExpansionChanged: (key, state) {
+                    ScriptData? node = _treeViewController.getNode(key);
+                    if (node != null) {
+                      List<ScriptData> updated = _treeViewController.updateNode(
+                        key,
+                        node.copyWith(expanded: !node.expanded),
+                      );
+                      setState(() {
+                        _treeViewController = _treeViewController.copyWith(
+                          children: updated,
+                        );
                       });
-                    },
-                    onNodeTap: (key) {
-                      ScriptData? selectedNode = _treeViewController
-                          .getNode(key);
-                      String? path = selectedNode?.parent;
-                      if (path == null || path.isEmpty) {
-                        // For root-level files, extract path from key (e.g., "repo/file.js" -> "repo")
-                        String nodeKey = selectedNode?.key ?? "";
-                        int lastSlash = nodeKey.lastIndexOf('/');
-                        if (lastSlash > 0) {
-                          path = nodeKey.substring(0, lastSlash);
-                        }
+                      // 2.25+：目录子项按需懒加载（entries 分页）
+                      if (!node.expanded &&
+                          _is25 &&
+                          node.isParent &&
+                          node.children.isEmpty &&
+                          !_loadedScriptDirs.contains(key)) {
+                        _loadScriptChildren(key);
                       }
-                      Navigator.of(context)
-                          .pushNamed(
-                            Routes.routeScriptDetail,
-                            arguments: {
-                              "title": selectedNode?.title,
-                              "path": path,
-                            },
-                          )
-                          .then((value) {
-                            if (value != null && value == true) {
-                              loadData();
-                            }
-                          });
-                    },
-                  ),
+                    }
+                  },
+                  onDeleteSelfClick: (ScriptData data) {
+                    showConfirmDialog(
+                      context,
+                      title: '确认删除',
+                      content: '确认删除吗',
+                      danger: true,
+                    ).then((confirmed) {
+                      if (confirmed != true) return;
+                      deleteFold(data);
+                    });
+                  },
+                  onNodeTap: (key) {
+                    ScriptData? selectedNode = _treeViewController.getNode(key);
+                    String? path = selectedNode?.parent;
+                    if (path == null || path.isEmpty) {
+                      // For root-level files, extract path from key (e.g., "repo/file.js" -> "repo")
+                      String nodeKey = selectedNode?.key ?? "";
+                      int lastSlash = nodeKey.lastIndexOf('/');
+                      if (lastSlash > 0) {
+                        path = nodeKey.substring(0, lastSlash);
+                      }
+                    }
+                    Navigator.of(context)
+                        .pushNamed(
+                          Routes.routeScriptDetail,
+                          arguments: {
+                            "title": selectedNode?.title,
+                            "path": path,
+                          },
+                        )
+                        .then((value) {
+                          if (value != null && value == true) {
+                            loadData();
+                          }
+                        });
+                  },
                 ),
               ),
-            );
+            ),
+          );
 
     final scaffold = GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -185,12 +184,9 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
       child: Scaffold(
         // 壁纸包：透明底，透出全局壁纸（壁纸版写法）
         // 主题包：赛博模式透明让 CyberBackground 的渐变透出；其余外观用主题默认背景
-        backgroundColor:
-            wallpaperMode
-                ? Colors.transparent
-                : isCyber
-                ? Colors.transparent
-                : null,
+        backgroundColor: wallpaperMode
+            ? Colors.transparent
+            : ref.watch(themeProvider).themeColor.scaffoldBg(),
         floatingActionButton: Visibility(
           visible: buttonshow,
           child: FloatingActionButton(
@@ -314,8 +310,9 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
       result.error!.toast();
       return;
     }
-    List<ScriptData> children =
-        result.rows.map((r) => ScriptData.fromMap(r)).toList();
+    List<ScriptData> children = result.rows
+        .map((r) => ScriptData.fromMap(r))
+        .toList();
     children.removeWhere(
       (element) =>
           element.title == "node_modules" ||
@@ -397,9 +394,7 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
 
   void addScript() {
     Navigator.of(context)
-        .push(
-          appPageRoute(builder: (context) => const ScriptUploadPage()),
-        )
+        .push(appPageRoute(builder: (context) => const ScriptUploadPage()))
         .then((value) {
           if (value != null && value == true) {
             loadData();
@@ -422,8 +417,8 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
 
     try {
       systemBean = getIt<SystemBean>(
-        instanceName:
-            (SingleAccountPageState.of(context)?.index ?? 0).toString(),
+        instanceName: (SingleAccountPageState.of(context)?.index ?? 0)
+            .toString(),
       );
     } catch (e) {
       systemBean = SystemBean(version: "2.10.13", fromAutoGet: false);
@@ -436,12 +431,11 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
     EasyLoading.show(status: "删除中...");
     if (!mounted) return;
     final api = SingleAccountPageState.ofApi(context);
-    var temp =
-        (item.type == "directory")
-            ? await api.delScriptFold(item.title, item.parent)
-            : (systemBean.isUpperVersion2_14_5()
-                ? await api.delScriptNewVersion(item.title, item.parent)
-                : await api.delScript(item.title, item.parent));
+    var temp = (item.type == "directory")
+        ? await api.delScriptFold(item.title, item.parent)
+        : (systemBean.isUpperVersion2_14_5()
+              ? await api.delScriptNewVersion(item.title, item.parent)
+              : await api.delScript(item.title, item.parent));
     EasyLoading.dismiss();
     if (temp.success) {
       "已删除".toast();

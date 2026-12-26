@@ -144,21 +144,20 @@ class _JdckPageState extends ConsumerState<JdckPage> {
   void _initWebView() {
     final cookieManager = WebViewCookieManager();
     cookieManager.clearCookies();
-    _webViewController =
-        WebViewController()
-          ..setJavaScriptMode(JavaScriptMode.unrestricted)
-          ..setNavigationDelegate(
-            NavigationDelegate(
-              onPageStarted: (url) {
-                if (mounted) setState(() => _isLoading = true);
-              },
-              onPageFinished: (url) {
-                if (mounted) setState(() => _isLoading = false);
-                _getCookies();
-              },
-            ),
-          )
-          ..loadRequest(Uri.parse(_jdUrl));
+    _webViewController = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageStarted: (url) {
+            if (mounted) setState(() => _isLoading = true);
+          },
+          onPageFinished: (url) {
+            if (mounted) setState(() => _isLoading = false);
+            _getCookies();
+          },
+        ),
+      )
+      ..loadRequest(Uri.parse(_jdUrl));
   }
 
   Future<SharedPreferences> _getPrefs() async {
@@ -371,8 +370,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     var js = "var code='$code';";
     js += "if(document.getElementById('authcode')){";
     js += "document.getElementById('authcode').value=code;";
-    js +=
-        "var evt=new InputEvent('input',{inputType:'insertText',data:code,dataTransfer:null,isComposing:false});";
+    js += "var evt=new InputEvent('input',{inputType:'insertText',data:code,dataTransfer:null,isComposing:false});";
     js += "document.getElementById('authcode').dispatchEvent(evt);";
     js += "}";
     _webViewController.runJavaScript(js);
@@ -433,21 +431,17 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     final phone = info[0];
     var js = "var account='${_escapeJs(phone)}';";
     js += "document.getElementsByClassName('policy_tip-checkbox')[0].click();";
-    js +=
-        "var evt=new InputEvent('input',{inputType:'insertText',data:account,dataTransfer:null,isComposing:false});";
+    js += "var evt=new InputEvent('input',{inputType:'insertText',data:account,dataTransfer:null,isComposing:false});";
     js += "document.getElementById('username').value=account;";
     js += "document.getElementById('username').dispatchEvent(evt);";
     if (RegExp(r'^1\d{10}$').hasMatch(phone)) {
-      js +=
-          "document.getElementsByClassName('acc-input mobile J_ping')[0].value=account;";
-      js +=
-          "document.getElementsByClassName('acc-input mobile J_ping')[0].dispatchEvent(evt);";
+      js += "document.getElementsByClassName('acc-input mobile J_ping')[0].value=account;";
+      js += "document.getElementsByClassName('acc-input mobile J_ping')[0].dispatchEvent(evt);";
     }
     if (info.length > 1) {
       final pwd = info[1];
       js += "var password='${_escapeJs(pwd)}';";
-      js +=
-          "var evt2=new InputEvent('input',{inputType:'insertText',data:password,dataTransfer:null,isComposing:false});";
+      js += "var evt2=new InputEvent('input',{inputType:'insertText',data:password,dataTransfer:null,isComposing:false});";
       js += "document.getElementById('pwd').value=password;";
       js += "document.getElementById('pwd').dispatchEvent(evt2);";
       js += "document.querySelector('#app>div>a').click()";
@@ -565,8 +559,9 @@ class _JdckPageState extends ConsumerState<JdckPage> {
       if (targetEnv != null) {
         // 更新已有环境变量
         final envId = targetEnv['_id'] ?? targetEnv['id'];
-        envData['id'] =
-            envId is int ? envId : int.tryParse(envId.toString()) ?? envId;
+        envData['id'] = envId is int
+            ? envId
+            : int.tryParse(envId.toString()) ?? envId;
         saveResponse = await _dio.put(
           '$address/open/envs',
           options: Options(headers: headers),
@@ -673,8 +668,8 @@ class _JdckPageState extends ConsumerState<JdckPage> {
       transitionDuration: const Duration(milliseconds: 400),
       // 过渡动画在 pageBuilder 内用 AnimatedBuilder 实现，让 BackdropFilter 的 sigma
       // 跟随动画同步展开（BackdropFilter 不受 Opacity 影响，必须手动绑定 sigma）
-      transitionBuilder:
-          (context, animation, secondaryAnimation, child) => child,
+      transitionBuilder: (context, animation, secondaryAnimation, child) =>
+          child,
       pageBuilder: (context, animation, secondaryAnimation) {
         final curved = CurvedAnimation(
           parent: animation,
@@ -761,11 +756,8 @@ class _JdckPageState extends ConsumerState<JdckPage> {
   }
 
   Color _dialogPrimaryColor() {
-    final isCyber = ref.read(themeProvider).usesCyberPalette;
     // 壁纸包：赛博下写死青色（壁纸版写法）；主题包：跟随主题色
-    return wallpaperMode && isCyber
-        ? CyberColors.cyan
-        : ref.read(themeProvider).primaryColor;
+    return ref.read(themeProvider).primaryColor;
   }
 
   // ==================== 弹窗：青龙面板登录 ====================
@@ -776,172 +768,151 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     final primaryColor = _dialogPrimaryColor();
 
     _showBlurDialog(
-      builder:
-          (dialogContext) => StatefulBuilder(
-            builder:
-                (context, setDialogState) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.cloud, color: primaryColor, size: 24),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '青龙面板登录',
-                            style: TextStyle(
-                              fontSize: 19,
-                              fontWeight: wallpaperMode
-                                  ? FontWeight.w600
-                                  : _globalFw,
-                              color: textColor,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                        ),
-                        if (_qlLoggedIn)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: ShapeDecoration(
-                              shape: appCornerBorder(radius: 10),
-                              color: const Color(
-                                0xFF34C759,
-                              ).withValues(alpha: 0.15),
-                            ),
-                            child: const Text(
-                              '已登录',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF34C759),
-                              ),
-                            ),
-                          ),
-                      ],
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.cloud, color: primaryColor, size: 24),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '青龙面板登录',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: wallpaperMode ? FontWeight.w600 : _globalFw,
+                      color: textColor,
+                      letterSpacing: 0.3,
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '通过Client ID和Client Secret登录青龙面板开放API，用于上传Cookie至环境变量。可在应用管理中自动获取。',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: subTextColor,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    _buildDialogTextField(
-                      controller: _qlAddressController,
-                      label: '面板地址',
-                      hint: 'http://ip:5700（支持 IPv6）',
-                      textColor: textColor,
-                      subTextColor: subTextColor,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildDialogTextField(
-                      controller: _qlClientIdController,
-                      label: 'Client ID',
-                      hint: '应用ID',
-                      textColor: textColor,
-                      subTextColor: subTextColor,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildDialogTextField(
-                      controller: _qlClientSecretController,
-                      label: 'Client Secret',
-                      hint: '应用密钥',
-                      obscureText: true,
-                      textColor: textColor,
-                      subTextColor: subTextColor,
-                    ),
-                    const SizedBox(height: 16),
-                    // 自动获取按钮
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        onPressed: () async {
-                          await _autoFetchAppKey();
-                          if (mounted) setDialogState(() {});
-                          if (_qlClientIdController.text.isNotEmpty) {
-                            '已自动获取Client ID'.toast();
-                          } else {
-                            '未找到应用，请先在应用管理中创建'.toast();
-                          }
-                        },
-                        icon: Icon(
-                          Icons.auto_fix_high,
-                          size: 18,
-                          color: primaryColor,
-                        ),
-                        label: Text(
-                          '自动获取',
-                          style: TextStyle(color: primaryColor, fontSize: 14),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.pop(context),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: textColor,
-                              side: BorderSide(
-                                color: subTextColor.withValues(alpha: 0.3),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: appCornerBorder(radius: 12),
-                            ),
-                            child: const Text('取消'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: _qlChecking ? null : _loginQinglong,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: primaryColor,
-                              foregroundColor:
-                                  isDarkModeForDialog()
-                                      ? Colors.white
-                                      : Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: appCornerBorder(radius: 12),
-                            ),
-                            child:
-                                _qlChecking
-                                    ? const SizedBox(
-                                      height: 20,
-                                      width: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                    : const Text('登录'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_qlLoggedIn) ...[
-                      const SizedBox(height: 12),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          _logoutQinglong();
-                        },
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.danger,
-                        ),
-                        child: const Text('退出登录'),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-          ),
+                if (_qlLoggedIn)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: ShapeDecoration(
+                      shape: appCornerBorder(radius: 10),
+                      color: const Color(0xFF34C759).withValues(alpha: 0.15),
+                    ),
+                    child: const Text(
+                      '已登录',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF34C759)),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '通过Client ID和Client Secret登录青龙面板开放API，用于上传Cookie至环境变量。可在应用管理中自动获取。',
+              style: TextStyle(fontSize: 13, color: subTextColor, height: 1.4),
+            ),
+            const SizedBox(height: 20),
+            _buildDialogTextField(
+              controller: _qlAddressController,
+              label: '面板地址',
+              hint: 'http://ip:5700（支持 IPv6）',
+              textColor: textColor,
+              subTextColor: subTextColor,
+            ),
+            const SizedBox(height: 16),
+            _buildDialogTextField(
+              controller: _qlClientIdController,
+              label: 'Client ID',
+              hint: '应用ID',
+              textColor: textColor,
+              subTextColor: subTextColor,
+            ),
+            const SizedBox(height: 16),
+            _buildDialogTextField(
+              controller: _qlClientSecretController,
+              label: 'Client Secret',
+              hint: '应用密钥',
+              obscureText: true,
+              textColor: textColor,
+              subTextColor: subTextColor,
+            ),
+            const SizedBox(height: 16),
+            // 自动获取按钮
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () async {
+                  await _autoFetchAppKey();
+                  if (mounted) setDialogState(() {});
+                  if (_qlClientIdController.text.isNotEmpty) {
+                    '已自动获取Client ID'.toast();
+                  } else {
+                    '未找到应用，请先在应用管理中创建'.toast();
+                  }
+                },
+                icon: Icon(Icons.auto_fix_high, size: 18, color: primaryColor),
+                label: Text(
+                  '自动获取',
+                  style: TextStyle(color: primaryColor, fontSize: 14),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: textColor,
+                      side: BorderSide(
+                        color: subTextColor.withValues(alpha: 0.3),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: appCornerBorder(radius: 12),
+                    ),
+                    child: const Text('取消'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _qlChecking ? null : _loginQinglong,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      foregroundColor: isDarkModeForDialog()
+                          ? Colors.white
+                          : Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: appCornerBorder(radius: 12),
+                    ),
+                    child: _qlChecking
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('登录'),
+                  ),
+                ),
+              ],
+            ),
+            if (_qlLoggedIn) ...[
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _logoutQinglong();
+                },
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                child: const Text('退出登录'),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -972,9 +943,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
       labelStyle: TextStyle(
         color: labelColor,
         fontSize: 14,
-        fontWeight: wallpaperMode
-            ? FontWeight.w500
-            : _globalFw,
+        fontWeight: wallpaperMode ? FontWeight.w500 : _globalFw,
       ),
       hintText: hint,
       hintStyle: TextStyle(color: hintColor, fontSize: 15),
@@ -998,111 +967,101 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     final primaryColor = _dialogPrimaryColor();
 
     _showBlurDialog(
-      builder:
-          (dialogContext) => StatefulBuilder(
-            builder:
-                (context, setDialogState) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // 标题
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 4),
-                      child: Text(
-                        '添加账号',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: wallpaperMode
-                              ? FontWeight.w600
-                              : _globalFw,
-                          color: textColor,
-                          letterSpacing: 0.5,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    _buildDialogTextField(
-                      controller: _phoneController,
-                      label: '手机号',
-                      hint: '请输入手机号',
-                      textColor: textColor,
-                      subTextColor: subTextColor,
-                    ),
-                    const SizedBox(height: 18),
-                    _buildDialogTextField(
-                      controller: _passwordController,
-                      label: '密码（选填）',
-                      hint: '请输入密码',
-                      obscureText: localHidden,
-                      textColor: textColor,
-                      subTextColor: subTextColor,
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          localHidden ? Icons.visibility_off : Icons.visibility,
-                          color: subTextColor,
-                          size: 20,
-                        ),
-                        // 紧凑尺寸：避免默认 48x48 点击区把密码框撑高
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 28,
-                          minHeight: 28,
-                        ),
-                        onPressed:
-                            () => setDialogState(
-                              () => localHidden = !localHidden,
-                            ),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.pop(context),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: textColor,
-                              side: BorderSide(
-                                color: subTextColor.withValues(alpha: 0.3),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: appCornerBorder(radius: 12),
-                            ),
-                            child: const Text('取消'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: () {
-                              final phone = _phoneController.text.trim();
-                              final pwd = _passwordController.text.trim();
-                              if (phone.isEmpty) return;
-                              final entry =
-                                  pwd.isNotEmpty ? '$phone $pwd' : phone;
-                              setState(() {
-                                _phoneSet.add(entry);
-                                _selectedPhone = entry;
-                              });
-                              _savePhones();
-                              Navigator.pop(context);
-                              '添加成功'.toast();
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: primaryColor,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: appCornerBorder(radius: 12),
-                            ),
-                            child: const Text('添加'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 标题
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 4),
+              child: Text(
+                '添加账号',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: wallpaperMode ? FontWeight.w600 : _globalFw,
+                  color: textColor,
+                  letterSpacing: 0.5,
+                  height: 1.2,
                 ),
-          ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            _buildDialogTextField(
+              controller: _phoneController,
+              label: '手机号',
+              hint: '请输入手机号',
+              textColor: textColor,
+              subTextColor: subTextColor,
+            ),
+            const SizedBox(height: 18),
+            _buildDialogTextField(
+              controller: _passwordController,
+              label: '密码（选填）',
+              hint: '请输入密码',
+              obscureText: localHidden,
+              textColor: textColor,
+              subTextColor: subTextColor,
+              suffixIcon: IconButton(
+                icon: Icon(
+                  localHidden ? Icons.visibility_off : Icons.visibility,
+                  color: subTextColor,
+                  size: 20,
+                ),
+                // 紧凑尺寸：避免默认 48x48 点击区把密码框撑高
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                onPressed: () =>
+                    setDialogState(() => localHidden = !localHidden),
+              ),
+            ),
+            const SizedBox(height: 28),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: textColor,
+                      side: BorderSide(
+                        color: subTextColor.withValues(alpha: 0.3),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: appCornerBorder(radius: 12),
+                    ),
+                    child: const Text('取消'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      final phone = _phoneController.text.trim();
+                      final pwd = _passwordController.text.trim();
+                      if (phone.isEmpty) return;
+                      final entry = pwd.isNotEmpty ? '$phone $pwd' : phone;
+                      setState(() {
+                        _phoneSet.add(entry);
+                        _selectedPhone = entry;
+                      });
+                      _savePhones();
+                      Navigator.pop(context);
+                      '添加成功'.toast();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: appCornerBorder(radius: 12),
+                    ),
+                    child: const Text('添加'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1118,115 +1077,104 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     final primaryColor = _dialogPrimaryColor();
 
     _showBlurDialog(
-      builder:
-          (dialogContext) => StatefulBuilder(
-            builder:
-                (context, setDialogState) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // 标题
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 4),
-                      child: Text(
-                        '编辑账号',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: wallpaperMode
-                              ? FontWeight.w600
-                              : _globalFw,
-                          color: textColor,
-                          letterSpacing: 0.5,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    _buildDialogTextField(
-                      controller: _editPhoneController,
-                      label: '手机号',
-                      hint: '请输入手机号',
-                      textColor: textColor,
-                      subTextColor: subTextColor,
-                    ),
-                    const SizedBox(height: 18),
-                    _buildDialogTextField(
-                      controller: _editPasswordController,
-                      label: '密码（选填）',
-                      hint: '请输入密码',
-                      obscureText: editHidden,
-                      textColor: textColor,
-                      subTextColor: subTextColor,
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          editHidden ? Icons.visibility_off : Icons.visibility,
-                          color: subTextColor,
-                          size: 20,
-                        ),
-                        // 紧凑尺寸：避免默认 48x48 点击区把密码框撑高
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 28,
-                          minHeight: 28,
-                        ),
-                        onPressed:
-                            () =>
-                                setDialogState(() => editHidden = !editHidden),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.pop(context),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: textColor,
-                              side: BorderSide(
-                                color: subTextColor.withValues(alpha: 0.3),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: appCornerBorder(radius: 12),
-                            ),
-                            child: const Text('取消'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: () {
-                              final newPhone = _editPhoneController.text.trim();
-                              final newPwd =
-                                  _editPasswordController.text.trim();
-                              if (newPhone.isEmpty) return;
-                              final newEntry =
-                                  newPwd.isNotEmpty
-                                      ? '$newPhone $newPwd'
-                                      : newPhone;
-                              setState(() {
-                                _phoneSet.remove(phone);
-                                _phoneSet.add(newEntry);
-                                if (_selectedPhone == phone) {
-                                  _selectedPhone = newEntry;
-                                }
-                              });
-                              _savePhones();
-                              Navigator.pop(context);
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: primaryColor,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: appCornerBorder(radius: 12),
-                            ),
-                            child: const Text('保存'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 标题
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 4),
+              child: Text(
+                '编辑账号',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: wallpaperMode ? FontWeight.w600 : _globalFw,
+                  color: textColor,
+                  letterSpacing: 0.5,
+                  height: 1.2,
                 ),
-          ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            _buildDialogTextField(
+              controller: _editPhoneController,
+              label: '手机号',
+              hint: '请输入手机号',
+              textColor: textColor,
+              subTextColor: subTextColor,
+            ),
+            const SizedBox(height: 18),
+            _buildDialogTextField(
+              controller: _editPasswordController,
+              label: '密码（选填）',
+              hint: '请输入密码',
+              obscureText: editHidden,
+              textColor: textColor,
+              subTextColor: subTextColor,
+              suffixIcon: IconButton(
+                icon: Icon(
+                  editHidden ? Icons.visibility_off : Icons.visibility,
+                  color: subTextColor,
+                  size: 20,
+                ),
+                // 紧凑尺寸：避免默认 48x48 点击区把密码框撑高
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                onPressed: () => setDialogState(() => editHidden = !editHidden),
+              ),
+            ),
+            const SizedBox(height: 28),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: textColor,
+                      side: BorderSide(
+                        color: subTextColor.withValues(alpha: 0.3),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: appCornerBorder(radius: 12),
+                    ),
+                    child: const Text('取消'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      final newPhone = _editPhoneController.text.trim();
+                      final newPwd = _editPasswordController.text.trim();
+                      if (newPhone.isEmpty) return;
+                      final newEntry = newPwd.isNotEmpty
+                          ? '$newPhone $newPwd'
+                          : newPhone;
+                      setState(() {
+                        _phoneSet.remove(phone);
+                        _phoneSet.add(newEntry);
+                        if (_selectedPhone == phone) {
+                          _selectedPhone = newEntry;
+                        }
+                      });
+                      _savePhones();
+                      Navigator.pop(context);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: appCornerBorder(radius: 12),
+                    ),
+                    child: const Text('保存'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1258,79 +1206,75 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     final subTextColor = _dialogSubTextColor();
 
     _showBlurDialog(
-      builder:
-          (dialogContext) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      builder: (dialogContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 4),
+            child: Text(
+              '确认删除',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: _globalFw,
+                color: textColor,
+                letterSpacing: 0.5,
+                height: 1.2,
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(
+              '确定要删除账号 $_selectedPhone 吗？',
+              style: TextStyle(color: subTextColor, fontSize: 15, height: 1.5),
+            ),
+          ),
+          const SizedBox(height: 28),
+          Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 4),
-                child: Text(
-                  '确认删除',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: _globalFw,
-                    color: textColor,
-                    letterSpacing: 0.5,
-                    height: 1.2,
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: textColor,
+                    side: BorderSide(
+                      color: subTextColor.withValues(alpha: 0.3),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: appCornerBorder(radius: 12),
                   ),
+                  child: const Text('取消'),
                 ),
               ),
-              const SizedBox(height: 20),
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Text(
-                  '确定要删除账号 $_selectedPhone 吗？',
-                  style: TextStyle(
-                    color: subTextColor,
-                    fontSize: 15,
-                    height: 1.5,
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {
+                    setState(() {
+                      _phoneSet.remove(_selectedPhone);
+                      _selectedPhone = _phoneSet.isNotEmpty
+                          ? _phoneSet.first
+                          : null;
+                    });
+                    _savePhones();
+                    Navigator.pop(dialogContext);
+                    '删除成功'.toast();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.danger,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: appCornerBorder(radius: 12),
                   ),
+                  child: const Text('删除'),
                 ),
-              ),
-              const SizedBox(height: 28),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: textColor,
-                        side: BorderSide(
-                          color: subTextColor.withValues(alpha: 0.3),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: appCornerBorder(radius: 12),
-                      ),
-                      child: const Text('取消'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        setState(() {
-                          _phoneSet.remove(_selectedPhone);
-                          _selectedPhone =
-                              _phoneSet.isNotEmpty ? _phoneSet.first : null;
-                        });
-                        _savePhones();
-                        Navigator.pop(dialogContext);
-                        '删除成功'.toast();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.danger,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: appCornerBorder(radius: 12),
-                      ),
-                      child: const Text('删除'),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
+        ],
+      ),
     );
   }
 
@@ -1339,65 +1283,63 @@ class _JdckPageState extends ConsumerState<JdckPage> {
   void _showBackupRestoreDialog() {
     final textColor = _dialogTextColor();
     final subTextColor = _dialogSubTextColor();
-    final primaryColor = _dialogPrimaryColor();
-    final isCyber = ref.read(themeProvider).usesCyberPalette;
-    final tileIconColor = isCyber ? subTextColor : primaryColor;
+    final tileIconColor = ref
+        .watch(themeProvider)
+        .themeColor
+        .stateIcon(subTextColor);
 
     _showBlurDialog(
-      builder:
-          (dialogContext) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 4),
-                child: Text(
-                  '数据管理',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: wallpaperMode
-                        ? FontWeight.w600
-                        : _globalFw,
-                    color: textColor,
-                    letterSpacing: 0.3,
-                  ),
-                ),
+      builder: (dialogContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 4),
+            child: Text(
+              '数据管理',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: wallpaperMode ? FontWeight.w600 : _globalFw,
+                color: textColor,
+                letterSpacing: 0.3,
               ),
-              const SizedBox(height: 12),
-              _buildDataActionTile(
-                icon: Icons.backup,
-                title: '备份数据',
-                subtitle: '将账号和青龙配置导出为JSON',
-                color: tileIconColor,
-                textColor: textColor,
-                subTextColor: subTextColor,
-                onTap: () {
-                  Navigator.pop(dialogContext);
-                  _doBackup();
-                },
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Divider(
-                  color: subTextColor.withValues(alpha: 0.15),
-                  height: 1,
-                ),
-              ),
-              _buildDataActionTile(
-                icon: Icons.restore,
-                title: '恢复数据',
-                subtitle: '从JSON数据恢复账号和青龙配置',
-                color: tileIconColor,
-                textColor: textColor,
-                subTextColor: subTextColor,
-                onTap: () {
-                  Navigator.pop(dialogContext);
-                  _doRestore();
-                },
-              ),
-              const SizedBox(height: 4),
-            ],
+            ),
           ),
+          const SizedBox(height: 12),
+          _buildDataActionTile(
+            icon: Icons.backup,
+            title: '备份数据',
+            subtitle: '将账号和青龙配置导出为JSON',
+            color: tileIconColor,
+            textColor: textColor,
+            subTextColor: subTextColor,
+            onTap: () {
+              Navigator.pop(dialogContext);
+              _doBackup();
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Divider(
+              color: subTextColor.withValues(alpha: 0.15),
+              height: 1,
+            ),
+          ),
+          _buildDataActionTile(
+            icon: Icons.restore,
+            title: '恢复数据',
+            subtitle: '从JSON数据恢复账号和青龙配置',
+            color: tileIconColor,
+            textColor: textColor,
+            subTextColor: subTextColor,
+            onTap: () {
+              Navigator.pop(dialogContext);
+              _doRestore();
+            },
+          ),
+          const SizedBox(height: 4),
+        ],
+      ),
     );
   }
 
@@ -1427,9 +1369,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                     title,
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: wallpaperMode
-                          ? FontWeight.w500
-                          : _globalFw,
+                      fontWeight: wallpaperMode ? FontWeight.w500 : _globalFw,
                       color: textColor,
                     ),
                   ),
@@ -1472,142 +1412,130 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     final primaryColor = _dialogPrimaryColor();
 
     _showBlurDialog(
-      builder:
-          (dialogContext) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      builder: (dialogContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '恢复数据',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: wallpaperMode ? FontWeight.w600 : _globalFw,
+              color: textColor,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '请粘贴之前备份的JSON数据：',
+            style: TextStyle(color: subTextColor, fontSize: 14),
+          ),
+          const SizedBox(height: 12),
+          G2TextField(
+            controller: _restoreController,
+            maxLines: 6,
+            textAlignVertical: TextAlignVertical.top,
+            style: TextStyle(color: textColor, fontSize: 14),
+            hintText: '粘贴JSON数据...',
+            hintStyle: TextStyle(
+              color: subTextColor.withValues(alpha: 0.85),
+              fontSize: 14,
+            ),
+            fillColor: Colors.transparent,
+            borderColor: subTextColor.withValues(alpha: 0.25),
+            focusColor: primaryColor,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          ),
+          const SizedBox(height: 16),
+          Row(
             children: [
-              Text(
-                '恢复数据',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: wallpaperMode
-                      ? FontWeight.w600
-                      : _globalFw,
-                  color: textColor,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '请粘贴之前备份的JSON数据：',
-                style: TextStyle(color: subTextColor, fontSize: 14),
-              ),
-              const SizedBox(height: 12),
-              G2TextField(
-                controller: _restoreController,
-                maxLines: 6,
-                textAlignVertical: TextAlignVertical.top,
-                style: TextStyle(color: textColor, fontSize: 14),
-                hintText: '粘贴JSON数据...',
-                hintStyle: TextStyle(
-                  color: subTextColor.withValues(alpha: 0.85),
-                  fontSize: 14,
-                ),
-                fillColor: Colors.transparent,
-                borderColor: subTextColor.withValues(alpha: 0.25),
-                focusColor: primaryColor,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: textColor,
-                        side: BorderSide(
-                          color: subTextColor.withValues(alpha: 0.3),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: appCornerBorder(radius: 12),
-                      ),
-                      child: const Text('取消'),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: textColor,
+                    side: BorderSide(
+                      color: subTextColor.withValues(alpha: 0.3),
                     ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: appCornerBorder(radius: 12),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () async {
-                        try {
-                          final data =
-                              json.decode(_restoreController.text)
-                                  as Map<String, dynamic>;
-                          final prefs = await _getPrefs();
+                  child: const Text('取消'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    try {
+                      final data = json.decode(
+                        _restoreController.text,
+                      ) as Map<String, dynamic>;
+                      final prefs = await _getPrefs();
 
-                          if (data['accounts'] != null) {
-                            final accounts =
-                                (data['accounts'] as List).cast<String>();
-                            await prefs.setString(
-                              _spPhoneStr,
-                              accounts.join('\n'),
-                            );
-                            setState(() {
-                              _phoneSet = accounts.toSet();
-                            });
-                          }
-                          if (data['selectedPhone'] != null) {
-                            await prefs.setString(
-                              _spSelectedPhone,
-                              data['selectedPhone'],
-                            );
-                            setState(() {
-                              _selectedPhone = data['selectedPhone'];
-                            });
-                          }
-                          if (data['qlInfo'] != null) {
-                            final ql = data['qlInfo'] as Map<String, dynamic>;
-                            // 备份里的地址可能是旧格式（缺 scheme / 裸 IPv6），恢复时统一归一化
-                            final address = Utils.normalizeHost(
-                              (ql['address'] ?? '').toString(),
-                            );
-                            final clientId = ql['clientId'] ?? '';
-                            final clientSecret = ql['clientSecret'] ?? '';
-                            final token = ql['token'];
+                      if (data['accounts'] != null) {
+                        final accounts = (data['accounts'] as List)
+                            .cast<String>();
+                        await prefs.setString(_spPhoneStr, accounts.join('\n'));
+                        setState(() {
+                          _phoneSet = accounts.toSet();
+                        });
+                      }
+                      if (data['selectedPhone'] != null) {
+                        await prefs.setString(
+                          _spSelectedPhone,
+                          data['selectedPhone'],
+                        );
+                        setState(() {
+                          _selectedPhone = data['selectedPhone'];
+                        });
+                      }
+                      if (data['qlInfo'] != null) {
+                        final ql = data['qlInfo'] as Map<String, dynamic>;
+                        // 备份里的地址可能是旧格式（缺 scheme / 裸 IPv6），恢复时统一归一化
+                        final address = Utils.normalizeHost(
+                          (ql['address'] ?? '').toString(),
+                        );
+                        final clientId = ql['clientId'] ?? '';
+                        final clientSecret = ql['clientSecret'] ?? '';
+                        final token = ql['token'];
 
-                            await prefs.setString(_spQlAddress, address);
-                            await prefs.setString(_spQlClientId, clientId);
-                            await prefs.setString(
-                              _spQlClientSecret,
-                              clientSecret,
-                            );
-                            if (token != null) {
-                              await prefs.setString(_spQlToken, token);
-                            }
-
-                            _qlAddressController.text = address;
-                            _qlClientIdController.text = clientId;
-                            _qlClientSecretController.text = clientSecret;
-                            _qlToken = token;
-                          }
-
-                          // 页面或弹窗已销毁就不再操作（壁纸版补的 mounted 守卫，两包都有）
-                          if (!mounted || !dialogContext.mounted) return;
-                          Navigator.pop(dialogContext);
-                          '恢复成功'.toast();
-                          if (_qlToken != null && _qlToken!.isNotEmpty) {
-                            _checkQlLogin();
-                          }
-                        } catch (e) {
-                          if (mounted) 'JSON格式错误: $e'.toast();
+                        await prefs.setString(_spQlAddress, address);
+                        await prefs.setString(_spQlClientId, clientId);
+                        await prefs.setString(_spQlClientSecret, clientSecret);
+                        if (token != null) {
+                          await prefs.setString(_spQlToken, token);
                         }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: appCornerBorder(radius: 12),
-                      ),
-                      child: const Text('恢复'),
-                    ),
+
+                        _qlAddressController.text = address;
+                        _qlClientIdController.text = clientId;
+                        _qlClientSecretController.text = clientSecret;
+                        _qlToken = token;
+                      }
+
+                      // 页面或弹窗已销毁就不再操作（壁纸版补的 mounted 守卫，两包都有）
+                      if (!mounted || !dialogContext.mounted) return;
+                      Navigator.pop(dialogContext);
+                      '恢复成功'.toast();
+                      if (_qlToken != null && _qlToken!.isNotEmpty) {
+                        _checkQlLogin();
+                      }
+                    } catch (e) {
+                      if (mounted) 'JSON格式错误: $e'.toast();
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: appCornerBorder(radius: 12),
                   ),
-                ],
+                  child: const Text('恢复'),
+                ),
               ),
             ],
           ),
+        ],
+      ),
     );
   }
 
@@ -1654,17 +1582,11 @@ class _JdckPageState extends ConsumerState<JdckPage> {
         titleTextStyle: TextStyle(
           color: ref.watch(themeProvider).customPrimaryTextColor,
           fontSize: 17,
-          fontWeight: wallpaperMode
-              ? FontWeight.w600
-              : _globalFw,
+          fontWeight: wallpaperMode ? FontWeight.w600 : _globalFw,
         ),
         // 壁纸包：赛博下图标写死青色（壁纸版写法）；主题包：跟随主题色
-        iconTheme: IconThemeData(
-          color: wallpaperMode && isCyber ? CyberColors.cyan : primaryColor,
-        ),
-        actionsIconTheme: IconThemeData(
-          color: wallpaperMode && isCyber ? CyberColors.cyan : primaryColor,
-        ),
+        iconTheme: IconThemeData(color: primaryColor),
+        actionsIconTheme: IconThemeData(color: primaryColor),
         title: Text('京东助手'),
         actions: [
           IconButton(
@@ -1690,9 +1612,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
       // 壁纸包：透明，底色由主题层统一给；主题包：赛博底色或主题底色
       backgroundColor: wallpaperMode
           ? Colors.transparent
-          : isCyber
-          ? CyberColors.bg
-          : ref.watch(themeProvider).themeColor.bg2Color(),
+          : ref.watch(themeProvider).themeColor.pageBg(),
       // 弹窗作为页面 Stack 子 widget — 跟随页面 lifecycle
       // tabbar 切换页面隐藏时弹窗自动跟随隐藏
       // Stack 嵌套坐标系：弹窗用 screen 坐标，通过 _buildPhoneListOverlay 内部减去 AppBar/statusBar
@@ -1739,7 +1659,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                 ? OptimizedFrostedGlass(
                     sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
                     borderRadius: BorderRadius.circular(
-                      isCyber ? 12 : AppleColors.radiusSmall,
+                      ref.watch(themeProvider).themeColor.jdckCardRadius(),
                     ),
                     forceOpaqueSolid: true,
                     child: _buildPhoneListCard(isCyber, primaryColor),
@@ -1747,7 +1667,10 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                 : ClipPath(
                     clipper: ShapeBorderClipper(
                       shape: appCornerBorder(
-                        radius: isCyber ? 12 : AppleColors.radiusSmall,
+                        radius: ref
+                            .watch(themeProvider)
+                            .themeColor
+                            .jdckCardRadius(),
                       ),
                     ),
                     child: _buildPhoneListCard(isCyber, primaryColor),
@@ -1765,76 +1688,19 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     final card = Container(
       decoration: ShapeDecoration(
         shape: appCornerBorder(
-          radius: isCyber ? 12 : AppleColors.radiusSmall,
+          radius: ref.watch(themeProvider).themeColor.jdckCardRadius(),
           side: BorderSide(
-            color:
-                isCyber
-                    ? CyberColors.cyan.withValues(alpha: 0.5)
-                    : const Color(0x1A000000),
+            color: ref.watch(themeProvider).themeColor.jdckBorder(),
             width: 1,
           ),
         ),
-        color:
-            wallpaperMode
-                ? (isCyber
-                    ? Colors.black.withValues(alpha: 0.5)
-                    : const Color(0x80FFFFFF))
-                : isCyber
-                ? (blurEnabled
-                    ? Colors.black.withValues(alpha: 0.5)
-                    : CyberColors.cardBg)
-                : (blurEnabled
-                    ? const Color(0x80FFFFFF)
-                    : AppleColors.bgSecondary),
+        color: wallpaperMode
+            ? (ref.watch(themeProvider).themeColor.jdckShadow())
+            : ref.watch(themeProvider).themeColor.jdckChipBg(blurEnabled),
         // 毛玻璃弹层叠加高光内发光，与 CapsuleGlowCard 视觉一致（保留毛玻璃）
-        shadows:
-            wallpaperMode
+        shadows: wallpaperMode
             ? null
-            : isCyber
-                ? [
-                  // 顶部青色高光（内发光）
-                  BoxShadow(
-                    color: CyberColors.cyan.withValues(alpha: 0.28),
-                    blurRadius: 2.5,
-                    spreadRadius: 0.2,
-                    offset: const Offset(0, -1),
-                  ),
-                  // 底部青色内发光
-                  BoxShadow(
-                    color: CyberColors.cyan.withValues(alpha: 0.12),
-                    blurRadius: 8,
-                    spreadRadius: 0.4,
-                    offset: const Offset(0, 2),
-                  ),
-                  // 外发光
-                  BoxShadow(
-                    color: CyberColors.cyan.withValues(alpha: 0.08),
-                    blurRadius: 14,
-                    spreadRadius: 0.5,
-                  ),
-                ]
-                : [
-                  // 顶部浅灰高光（内发光）
-                  BoxShadow(
-                    color: const Color(0xFFF2F2F4).withValues(alpha: 0.6),
-                    blurRadius: 2.5,
-                    spreadRadius: 0.2,
-                    offset: const Offset(0, -1),
-                  ),
-                  // 底部纯白内发光
-                  BoxShadow(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    blurRadius: 8,
-                    spreadRadius: 0.4,
-                    offset: const Offset(0, 2),
-                  ),
-                  // 外阴影
-                  BoxShadow(
-                    color: const Color(0x1F000000),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+            : ref.watch(themeProvider).themeColor.jdckCardShadows(),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 240),
@@ -1873,24 +1739,15 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                           child: Text(
                             parts[0],
                             style: TextStyle(
-                              color:
-                                  isSelected
-                                      ? (isCyber
-                                          ? CyberColors.cyan
-                                          : primaryColor)
-                                      : _dialogTextColor(),
+                              color: isSelected
+                                  ? (primaryColor)
+                                  : _dialogTextColor(),
                               fontSize: 15,
                             ),
                           ),
                         ),
                         if (isSelected)
-                          Icon(
-                            Icons.check,
-                            color: wallpaperMode && isCyber
-                                ? CyberColors.cyan
-                                : primaryColor,
-                            size: 18,
-                          ),
+                          Icon(Icons.check, color: primaryColor, size: 18),
                       ],
                     ),
                     if (parts.length > 1)
@@ -1945,17 +1802,10 @@ class _JdckPageState extends ConsumerState<JdckPage> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: (wallpaperMode && isCyber ? CyberColors.cyan : primaryColor)
-          .withValues(alpha: 0.1),
+      color: (primaryColor).withValues(alpha: 0.1),
       child: Row(
         children: [
-          Icon(
-            Icons.info_outline,
-            size: 16,
-            color: wallpaperMode && isCyber
-                ? CyberColors.cyan
-                : primaryColor,
-          ),
+          Icon(Icons.info_outline, size: 16, color: primaryColor),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1969,12 +1819,8 @@ class _JdckPageState extends ConsumerState<JdckPage> {
               '去登录',
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: wallpaperMode
-                    ? FontWeight.w600
-                    : _globalFw,
-                color: wallpaperMode && isCyber
-                    ? CyberColors.cyan
-                    : primaryColor,
+                fontWeight: wallpaperMode ? FontWeight.w600 : _globalFw,
+                color: primaryColor,
               ),
             ),
           ),
@@ -1992,19 +1838,12 @@ class _JdckPageState extends ConsumerState<JdckPage> {
         shape: wallpaperMode
             ? appCornerBorder(
                 radius: AppleColors.radiusButton,
-                side: BorderSide(
-                  color: CyberColors.cardStroke,
-                  width: 0.5,
-                ),
+                side: BorderSide(color: CyberColors.cardStroke, width: 0.5),
               )
             : appCornerBorder(radius: AppleColors.radiusButton),
         color: wallpaperMode
-            ? (isCyber
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.white.withValues(alpha: 0.55))
-            : isCyber
-            ? const Color(0x20FFFFFF)
-            : AppleColors.bgSecondary,
+            ? (ref.watch(themeProvider).themeColor.jdckFill())
+            : ref.watch(themeProvider).themeColor.jdckMutedBg(),
       ),
       child: Row(
         children: [
@@ -2012,91 +1851,87 @@ class _JdckPageState extends ConsumerState<JdckPage> {
             child: Text(
               _selectedPhone?.split(' ')[0] ?? '选择账号',
               style: TextStyle(
-                color:
-                    _selectedPhone != null
-                        ? _dialogTextColor()
-                        : _dialogSubTextColor(),
+                color: _selectedPhone != null
+                    ? _dialogTextColor()
+                    : _dialogSubTextColor(),
                 fontSize: 15,
               ),
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          Icon(
-            Icons.arrow_drop_down,
-            color: _dialogSubTextColor(),
-          ),
+          Icon(Icons.arrow_drop_down, color: _dialogSubTextColor()),
         ],
       ),
     );
 
     final Widget panelChild = Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: GestureDetector(
-                  key: _selectorKey,
-                  onTap: _showPhonePicker,
-                  // 壁纸包：外面包一层毛玻璃容器（壁纸版写法）；主题包：不包（主题版写法）
-                  child: wallpaperMode
-                      ? OptimizedFrostedGlass(
-                          sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
-                          borderRadius: BorderRadius.circular(
-                            AppleColors.radiusSmall,
-                          ),
-                          child: selectorBox,
-                        )
-                      : selectorBox,
-                ),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: GestureDetector(
+                key: _selectorKey,
+                onTap: _showPhonePicker,
+                // 壁纸包：外面包一层毛玻璃容器（壁纸版写法）；主题包：不包（主题版写法）
+                child: wallpaperMode
+                    ? OptimizedFrostedGlass(
+                        sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+                        borderRadius: BorderRadius.circular(
+                          AppleColors.radiusSmall,
+                        ),
+                        child: selectorBox,
+                      )
+                    : selectorBox,
               ),
-              const SizedBox(width: AppleColors.spaceSm),
-              _buildActionButton(
-                Icons.add,
-                '添加',
-                _showAddPhoneDialog,
-                isCyber,
-                primaryColor,
-              ),
-              const SizedBox(width: AppleColors.spaceSm),
-              _buildActionButton(
-                Icons.delete_outline,
-                '删除',
-                _showDeleteConfirmDialog,
-                isCyber,
-                primaryColor,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppleColors.spaceSm),
-          Row(
-            children: [
-              _buildActionButton(
-                Icons.input,
-                '输入',
-                _inputPhone,
-                isCyber,
-                primaryColor,
-              ),
-              const SizedBox(width: AppleColors.spaceSm),
-              _buildActionButton(
-                Icons.cookie_outlined,
-                '获取',
-                _getCookie,
-                isCyber,
-                primaryColor,
-              ),
-              const SizedBox(width: AppleColors.spaceSm),
-              _buildActionButton(
-                Icons.refresh,
-                '重置',
-                _resetWebView,
-                isCyber,
-                primaryColor,
-              ),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(width: AppleColors.spaceSm),
+            _buildActionButton(
+              Icons.add,
+              '添加',
+              _showAddPhoneDialog,
+              isCyber,
+              primaryColor,
+            ),
+            const SizedBox(width: AppleColors.spaceSm),
+            _buildActionButton(
+              Icons.delete_outline,
+              '删除',
+              _showDeleteConfirmDialog,
+              isCyber,
+              primaryColor,
+            ),
+          ],
+        ),
+        const SizedBox(height: AppleColors.spaceSm),
+        Row(
+          children: [
+            _buildActionButton(
+              Icons.input,
+              '输入',
+              _inputPhone,
+              isCyber,
+              primaryColor,
+            ),
+            const SizedBox(width: AppleColors.spaceSm),
+            _buildActionButton(
+              Icons.cookie_outlined,
+              '获取',
+              _getCookie,
+              isCyber,
+              primaryColor,
+            ),
+            const SizedBox(width: AppleColors.spaceSm),
+            _buildActionButton(
+              Icons.refresh,
+              '重置',
+              _resetWebView,
+              isCyber,
+              primaryColor,
+            ),
+          ],
+        ),
+      ],
     );
     // 壁纸包：GlassCard（壁纸版写法，sigma 10）；主题包：CapsuleGlowCard（主题版写法）
     return wallpaperMode
@@ -2128,8 +1963,8 @@ class _JdckPageState extends ConsumerState<JdckPage> {
         icon: Icon(icon, size: 18),
         label: Text(label, style: const TextStyle(fontSize: 15)),
         style: ElevatedButton.styleFrom(
-          backgroundColor: isCyber ? const Color(0x20FFFFFF) : primaryColor,
-          foregroundColor: isCyber ? CyberColors.cyan : Colors.white,
+          backgroundColor: ref.watch(themeProvider).themeColor.jdckButtonBg(),
+          foregroundColor: ref.watch(themeProvider).themeColor.fabColor(),
           padding: const EdgeInsets.symmetric(vertical: 10),
           shape: appCornerBorder(radius: AppleColors.radiusButton),
           elevation: 0,
@@ -2140,26 +1975,23 @@ class _JdckPageState extends ConsumerState<JdckPage> {
 
   Widget _buildWebView(bool isCyber) {
     final Widget webContent = ClipPath(
-        clipper: ShapeBorderClipper(
-          shape: appCornerBorder(radius: AppleColors.radiusCard),
-        ),
-        child: Stack(
-          children: [
-            if (_webViewReady)
-              RepaintBoundary(
-                child: WebViewWidget(controller: _webViewController),
+      clipper: ShapeBorderClipper(
+        shape: appCornerBorder(radius: AppleColors.radiusCard),
+      ),
+      child: Stack(
+        children: [
+          if (_webViewReady)
+            RepaintBoundary(
+              child: WebViewWidget(controller: _webViewController),
+            ),
+          if (_isLoading || !_webViewReady)
+            Center(
+              child: CircularProgressIndicator(
+                color: ref.read(themeProvider).primaryColor,
               ),
-            if (_isLoading || !_webViewReady)
-              Center(
-                child: CircularProgressIndicator(
-                  color:
-                      isCyber
-                          ? CyberColors.cyan
-                          : ref.read(themeProvider).primaryColor,
-                ),
-              ),
-          ],
-        ),
+            ),
+        ],
+      ),
     );
     // 壁纸包：GlassCard（壁纸版写法，sigma 8、无内边距）；主题包：CapsuleGlowCard（主题版写法）
     return wallpaperMode

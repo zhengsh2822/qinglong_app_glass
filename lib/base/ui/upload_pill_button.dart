@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../app_colors.dart';
 import '../theme.dart';
 
 /// 上传胶囊按钮（"上传脚本" / "上传配置文件" 等共用）
@@ -12,21 +11,12 @@ class UploadPillButton extends ConsumerWidget {
   final VoidCallback onTap;
   final String label;
 
-  const UploadPillButton({
-    super.key,
-    required this.onTap,
-    this.label = "上传",
-  });
+  const UploadPillButton({super.key, required this.onTap, this.label = "上传"});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
-    final Color accent = isCyber
-        ? CyberColors.cyan
-        : ref.watch(themeProvider).primaryColor;
-    final Color iconColor = isCyber
-        ? CyberColors.titleWhite
-        : ref.watch(themeProvider).themeColor.titleColor();
+    final Color accent = ref.watch(themeProvider).primaryColor;
+    final Color iconColor = ref.watch(themeProvider).themeColor.titleColor();
     return Container(
       margin: const EdgeInsets.only(top: 10),
       child: GestureDetector(

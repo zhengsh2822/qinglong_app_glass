@@ -49,10 +49,7 @@ class ScriptImagePreviewPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
-      backgroundColor:
-          isCyber
-              ? Colors.transparent
-              : ref.watch(themeProvider).themeColor.codeBgColor(),
+      backgroundColor: ref.watch(themeProvider).themeColor.codePageBg(),
       appBar: QlAppBar(
         canBack: true,
         backCall: () {
@@ -100,8 +97,7 @@ class ScriptImagePreviewBody extends StatefulWidget {
   });
 
   @override
-  State<ScriptImagePreviewBody> createState() =>
-      _ScriptImagePreviewBodyState();
+  State<ScriptImagePreviewBody> createState() => _ScriptImagePreviewBodyState();
 }
 
 class _ScriptImagePreviewBodyState extends State<ScriptImagePreviewBody> {
@@ -318,10 +314,7 @@ class _ScriptImagePreviewBodyState extends State<ScriptImagePreviewBody> {
             ),
             const SizedBox(height: 6),
             CupertinoButton(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 4,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               onPressed: _load,
               child: const Row(
                 mainAxisSize: MainAxisSize.min,

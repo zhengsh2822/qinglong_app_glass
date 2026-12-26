@@ -85,7 +85,7 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
       // 主题包：赛博模式下透明让 CyberBackground 的渐变背景透出，苹果模式用主题默认背景
       backgroundColor: wallpaperMode
           ? Colors.transparent
-          : (isCyber ? Colors.transparent : null),
+          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
       floatingActionButton: Visibility(
         visible: buttonshow,
         child: FloatingActionButton(
@@ -316,19 +316,16 @@ class AppKeyItemCell extends StatelessWidget {
               if (!isSystemApp)
                 AppSlideButton(
                   context: context,
-                  color:
-                      isCyber
-                          ? const Color(0xFF00F0FF)
-                          : const Color(0xff5D5E70),
+                  color: ref.watch(themeProvider).themeColor.mutedAccent(),
                   icon: CupertinoIcons.pencil_outline,
                   label: '编辑',
-                cyberMode: isCyber,
-                width: double.infinity,
-                cornerRadius: 12,
-                iconSize: 22,
-                outerGap: 5,
-                innerGap: 6,
-                onTap: () {
+                  cyberMode: isCyber,
+                  width: double.infinity,
+                  cornerRadius: 12,
+                  iconSize: 22,
+                  outerGap: 5,
+                  innerGap: 6,
+                  onTap: () {
                     Navigator.of(context)
                         .push(
                           appPageRoute(
@@ -350,8 +347,7 @@ class AppKeyItemCell extends StatelessWidget {
                 ),
               AppSlideButton(
                 context: context,
-                color:
-                    isCyber ? const Color(0xFFA356D6) : const Color(0xffA356D6),
+                color: AppColors.purple,
                 icon: CupertinoIcons.arrow_2_circlepath,
                 label: '重置',
                 cyberMode: isCyber,
@@ -370,25 +366,25 @@ class AppKeyItemCell extends StatelessWidget {
               if (!isSystemApp)
                 AppSlideButton(
                   context: context,
-                  color:
-                      isCyber
-                          ? const Color(0xFFFF3D5C)
-                          : const Color(0xffEA4D3E),
+                  color: ref
+                      .watch(themeProvider)
+                      .themeColor
+                      .dangerBrightColor(),
                   icon: CupertinoIcons.delete,
                   label: '删除',
-                cyberMode: isCyber,
-                width: double.infinity,
-                cornerRadius: 12,
-                iconSize: 22,
-                outerGap: 5,
-                innerGap: 6,
-                onTap: () {
-                  WidgetsBinding.instance.endOfFrame.then((value) {
-                    if (!context.mounted) return;
-                    _del(context, ref);
-                  });
-                },
-              ),
+                  cyberMode: isCyber,
+                  width: double.infinity,
+                  cornerRadius: 12,
+                  iconSize: 22,
+                  outerGap: 5,
+                  innerGap: 6,
+                  onTap: () {
+                    WidgetsBinding.instance.endOfFrame.then((value) {
+                      if (!context.mounted) return;
+                      _del(context, ref);
+                    });
+                  },
+                ),
             ],
           ),
           child: cardChild,
@@ -451,10 +447,9 @@ class AppKeyItemCell extends StatelessWidget {
             Wrap(
               runSpacing: 6,
               spacing: 6,
-              children:
-                  AppKeyViewModel.getScopeNames(
-                    (bean["scopes"] as List<dynamic>?),
-                  ).map((e) => TagChip(label: e)).toList(),
+              children: AppKeyViewModel.getScopeNames(
+                (bean["scopes"] as List<dynamic>?),
+              ).map((e) => TagChip(label: e)).toList(),
             ),
           ],
         ),

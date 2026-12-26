@@ -2,7 +2,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -17,17 +16,13 @@ import '../../base/ui/glass_text_field.dart';
 import '../../base/ui/keyboard_inset.dart';
 import '../../base/ui/selectable_chip.dart';
 import '../subscribe/add_subscribe_page.dart';
+
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
-
-
 
 class AddAppKeyPage extends ConsumerStatefulWidget {
   final Map<String, dynamic> bean;
 
-  const AddAppKeyPage({
-    super.key,
-    required this.bean,
-  });
+  const AddAppKeyPage({super.key, required this.bean});
 
   @override
   ConsumerState<AddAppKeyPage> createState() => _AddAppKeyPageState();
@@ -117,10 +112,8 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
-    final bool isCyber = theme.usesCyberPalette;
     final Color accentColor = theme.primaryColor;
-    final Color titleColor =
-        isCyber ? CyberColors.titleWhite : AppleColors.textPrimary;
+    final Color titleColor = ref.watch(themeProvider).themeColor.titleText();
 
     // 页面内容两包共用。壁纸包在 body 里垫 GlassPageBackground（壁纸版写法），主题包不垫（主题版写法）
     final Widget content = SingleChildScrollView(
@@ -132,23 +125,14 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
         children: [
           Padding(
             // 左右留白：壁纸包 16（壁纸版写法）；主题包 15（主题版写法）
-            padding: EdgeInsets.symmetric(
-              horizontal: wallpaperMode ? 16 : 15,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: wallpaperMode ? 16 : 15),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(
-                  height: 15,
-                ),
-                const TitleWidget(
-                  "名称",
-                  required: true,
-                ),
-                const SizedBox(
-                  height: 10,
-                ),
+                const SizedBox(height: 15),
+                const TitleWidget("名称", required: true),
+                const SizedBox(height: 10),
                 // 壁纸包：GlassTextField（内置可复制菜单）；主题包：主题版的裸 TextField
                 wallpaperMode
                     ? GlassTextField(
@@ -156,7 +140,7 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
                         hintText: "请输入名称",
                         maxLines: 3,
                         minLines: 1,
-                    )
+                      )
                     : TextField(
                         contextMenuBuilder: copyableEditableTextMenu,
                         controller: _nameController,
@@ -165,29 +149,20 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
                         textAlignVertical: TextAlignVertical.center,
                         decoration: const InputDecoration(hintText: "请输入名称"),
                         autofocus: false,
-                    ),
+                      ),
               ],
             ),
           ),
           Padding(
             // 左右留白：壁纸包 16（壁纸版写法）；主题包 15（主题版写法）
-            padding: EdgeInsets.symmetric(
-              horizontal: wallpaperMode ? 16 : 15,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: wallpaperMode ? 16 : 15),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(
-                  height: 15,
-                ),
-                const TitleWidget(
-                  "权限",
-                  required: true,
-                ),
-                const SizedBox(
-                  height: 10,
-                ),
+                const SizedBox(height: 15),
+                const TitleWidget("权限", required: true),
+                const SizedBox(height: 10),
                 // 权限平铺多选（SelectableChip 点击切换选中），与主题版一致
                 Wrap(
                   runSpacing: 8,
@@ -209,16 +184,9 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
                     );
                   }).toList(),
                 ),
-                const SizedBox(
-                  height: 15,
-                ),
-                const TitleWidget(
-                  "自定义权限",
-                  required: false,
-                ),
-                const SizedBox(
-                  height: 10,
-                ),
+                const SizedBox(height: 15),
+                const TitleWidget("自定义权限", required: false),
+                const SizedBox(height: 10),
                 // 青龙新增权限时手动输入 scope key，无需等 App 更新
                 Row(
                   children: [
@@ -238,7 +206,7 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
                                 horizontal: 16,
                                 vertical: 10,
                               ),
-                          )
+                            )
                           : TextField(
                               contextMenuBuilder: copyableEditableTextMenu,
                               controller: _customScopeController,
@@ -247,7 +215,7 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
                               decoration: const InputDecoration(
                                 hintText: "青龙新增的 scope key，如 subscriptions",
                               ),
-                          ),
+                            ),
                     ),
                     const SizedBox(width: 8),
                     GestureDetector(
@@ -338,17 +306,14 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
             },
           ),
         ],
-        title:
-            (widget.bean.containsKey("_id") || widget.bean.containsKey("id"))
-                ? "编辑应用"
-                : "新增应用",
+        title: (widget.bean.containsKey("_id") || widget.bean.containsKey("id"))
+            ? "编辑应用"
+            : "新增应用",
       ),
       // 与主题版一致：无卡片平铺，字段宽度 = 屏宽-32（左右留白16），
       // 与内容/标签数量无关，天然固定宽度（杜绝自适应宽窄不一）
       body: KeyboardAvoidingView(
-        child: wallpaperMode
-            ? GlassPageBackground(child: content)
-            : content,
+        child: wallpaperMode ? GlassPageBackground(child: content) : content,
       ),
     );
   }

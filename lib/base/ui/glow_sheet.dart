@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/theme_scope.dart';
+import 'package:qinglong_app/base/theme.dart';
 
 /// 高光内发光底部弹层容器（与 CapsuleGlowCard 同设计语言）
 ///
@@ -105,9 +107,7 @@ class DragHandle extends StatelessWidget {
       height: 4,
       margin: const EdgeInsets.only(top: 10, bottom: 6),
       decoration: BoxDecoration(
-        color: isCyber
-            ? CyberColors.cyan.withValues(alpha: 0.4)
-            : Colors.black.withValues(alpha: 0.15),
+        color: context.themeColors.sheetGlow(),
         borderRadius: BorderRadius.circular(2),
       ),
     );

@@ -112,12 +112,11 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
           ? Colors.transparent
           : entrance != null
           ? Colors.transparent
-          : (isCyber ? CyberColors.bg : null),
+          : (ref.watch(themeProvider).themeColor.pageBgOrNull()),
       body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value:
-            (ref.watch(themeProvider).themeMode == modeDark || isCyber)
-                ? SystemUiOverlayStyle.light
-                : SystemUiOverlayStyle.dark,
+        value: (ref.watch(themeProvider).themeMode == modeDark || isCyber)
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         child: SingleChildScrollView(
           child: SizedBox(
             width: MediaQuery.of(context).size.width,
@@ -140,7 +139,10 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                         child: Icon(
                           CupertinoIcons.clear_thick,
                           size: 24,
-                          color: isCyber ? CyberColors.cyan : null,
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .accentOrNull(),
                         ),
                       ),
                     ),
@@ -154,10 +156,10 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                   Text(
                     "轻触账号以切换身份使用",
                     style: TextStyle(
-                      color:
-                          isCyber
-                              ? Colors.blueGrey
-                              : ref.watch(themeProvider).themeColor.descColor(),
+                      color: ref
+                          .watch(themeProvider)
+                          .themeColor
+                          .mutedDescText(),
                       fontSize: 13,
                     ),
                   ),
@@ -191,11 +193,10 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                             // 收回完成后再切层——长帧只在"我的"页静止时
                             // 发生一次，观感从"收回动画卡死"变为"页面轻微
                             // 内容跳变"。
-                            final navState =
-                                context
-                                    .findAncestorStateOfType<
-                                      MultiAccountPageState
-                                    >();
+                            final navState = context
+                                .findAncestorStateOfType<
+                                  MultiAccountPageState
+                                >();
                             // pop 是 void，收回动画 480ms——动画完成后切层
                             Navigator.of(context).pop();
                             Future.delayed(
@@ -351,9 +352,8 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
         if (getIt.isRegistered<UserInfoViewModel>(
           instanceName: index.toString(),
         )) {
-          getIt<UserInfoViewModel>(
-            instanceName: index.toString(),
-          ).clearCurrentInfo(index);
+          getIt<UserInfoViewModel>(instanceName: index.toString())
+              .clearCurrentInfo(index);
         }
         setState(() {});
       }
@@ -377,10 +377,9 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: wallpaperMode ? 'MiSans' : null,
-                    color:
-                        wallpaperMode
-                            ? CyberColors.titleWhite
-                            : ref.watch(themeProvider).themeColor.titleColor(),
+                    color: wallpaperMode
+                        ? CyberColors.titleWhite
+                        : ref.watch(themeProvider).themeColor.titleColor(),
                     fontSize: 15,
                   ),
                 ),
@@ -390,10 +389,9 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color:
-                        wallpaperMode
-                            ? CyberColors.descColor
-                            : ref.watch(themeProvider).themeColor.descColor(),
+                    color: wallpaperMode
+                        ? CyberColors.descColor
+                        : ref.watch(themeProvider).themeColor.descColor(),
                     fontSize: 13,
                   ),
                 ),
@@ -410,10 +408,9 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
   /// 状态指示器（赛博/非赛博统一：圆点 + 文本）
   Widget _buildStatus(UserInfoViewModel model, bool isCyber) {
     final bool loggedIn = model.token != null && model.token!.isNotEmpty;
-    final Color color =
-        loggedIn
-            ? (isCyber ? CyberColors.neonGreen : AppleColors.accent)
-            : (isCyber ? CyberColors.neonRed : const Color(0xffFB5858));
+    final Color color = loggedIn
+        ? (ref.watch(themeProvider).themeColor.successAccentColor())
+        : (ref.watch(themeProvider).themeColor.dangerSoftColor());
     final String text = loggedIn ? "已登录" : "未登录";
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -424,8 +421,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: color,
-            boxShadow:
-                isCyber ? [BoxShadow(color: color, blurRadius: 4)] : null,
+            boxShadow: ref.watch(themeProvider).themeColor.glowShadow(color),
           ),
         ),
         const SizedBox(width: 4),
@@ -462,17 +458,16 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
             sourceBlurSigma: sigma,
             sourceHighlightOpacity: 0,
             pageBackground: const Color(0xFF080A0D),
-            pageBuilder:
-                (context, animation) => AccountIndexScope(
-                  index: index,
-                  child: SharedPageEntrance(
-                    animation: animation,
-                    child: LoginPage(
-                      fromAddNewAccount: true,
-                      targetAccountIndex: index,
-                    ),
-                  ),
+            pageBuilder: (context, animation) => AccountIndexScope(
+              index: index,
+              child: SharedPageEntrance(
+                animation: animation,
+                child: LoginPage(
+                  fromAddNewAccount: true,
+                  targetAccountIndex: index,
                 ),
+              ),
+            ),
           ),
         )
         .whenComplete(() {
@@ -497,65 +492,63 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
   Widget addAccount(BuildContext context, int index) {
     if (wallpaperMode) {
       final bool isCyber = _isCyber;
-      final accentColor =
-          isCyber ? CyberColors.cyan : ref.watch(themeProvider).primaryColor;
+      final accentColor = ref.watch(themeProvider).primaryColor;
       return Opacity(
         opacity: _addAccountOpening ? 0 : 1,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _openAddAccountPage(index, accentColor),
-          child:
-              isCyber
-                  ? Container(
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
-                    child: KeyedSubtree(
-                      key: _addAccountKey,
-                      child: OptimizedFrostedGlass(
-                        sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
-                        borderRadius: BorderRadius.circular(18),
-                        child: Container(
-                          decoration: ShapeDecoration(
-                            color: Colors.transparent,
-                            shape: appCornerBorder(
-                              radius: 18,
-                              side: BorderSide(color: CyberColors.cardStroke),
-                            ),
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(18),
-                            child: _buildAddAccountContent(accentColor),
+          child: isCyber
+              ? Container(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  child: KeyedSubtree(
+                    key: _addAccountKey,
+                    child: OptimizedFrostedGlass(
+                      sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        decoration: ShapeDecoration(
+                          color: Colors.transparent,
+                          shape: appCornerBorder(
+                            radius: 18,
+                            side: BorderSide(color: CyberColors.cardStroke),
                           ),
                         ),
-                      ),
-                    ),
-                  )
-                  : Container(
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
-                    child: KeyedSubtree(
-                      key: _addAccountKey,
-                      child: OptimizedFrostedGlass(
-                        sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
-                        borderRadius: BorderRadius.circular(18),
-                        child: Container(
-                          decoration: ShapeDecoration(
-                            color: Colors.transparent,
-                            shape: appCornerBorder(
-                              radius: 18,
-                              side: BorderSide(color: CyberColors.cardStroke),
-                            ),
-                          ),
+                        child: Material(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(18),
                           child: _buildAddAccountContent(accentColor),
                         ),
                       ),
                     ),
                   ),
+                )
+              : Container(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  child: KeyedSubtree(
+                    key: _addAccountKey,
+                    child: OptimizedFrostedGlass(
+                      sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        decoration: ShapeDecoration(
+                          color: Colors.transparent,
+                          shape: appCornerBorder(
+                            radius: 18,
+                            side: BorderSide(color: CyberColors.cardStroke),
+                          ),
+                        ),
+                        child: _buildAddAccountContent(accentColor),
+                      ),
+                    ),
+                  ),
+                ),
         ),
       );
     }
@@ -579,14 +572,10 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
           ),
         ),
         sourceBuilder: (ctx) => _buildAddAccountContent(accentColor),
-        pageBuilder:
-            (context) => AccountIndexScope(
-              index: index,
-              child: LoginPage(
-                fromAddNewAccount: true,
-                targetAccountIndex: index,
-              ),
-            ),
+        pageBuilder: (context) => AccountIndexScope(
+          index: index,
+          child: LoginPage(fromAddNewAccount: true, targetAccountIndex: index),
+        ),
       ),
     );
   }

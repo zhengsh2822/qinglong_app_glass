@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -110,9 +111,8 @@ class EnvPageState extends ConsumerState<EnvPage>
 
   List<EnvBean> getListByType(int index) {
     var model = ref.read(
-      SingleAccountPageState.ofEnvProvider(context)(
-        getProviderName(context),
-      ).notifier,
+      SingleAccountPageState.ofEnvProvider(context)(getProviderName(context))
+          .notifier,
     );
     if (index == 0) {
       return model.list;
@@ -209,10 +209,9 @@ class EnvPageState extends ConsumerState<EnvPage>
       },
       child: Scaffold(
         appBar: QlAppBar(
-          title:
-              (editMode && checkedIds.isNotEmpty)
-                  ? "当前选中 ${checkedIds.length} 个变量"
-                  : "环境变量",
+          title: (editMode && checkedIds.isNotEmpty)
+              ? "当前选中 ${checkedIds.length} 个变量"
+              : "环境变量",
           canClick2Vip: !editMode,
           // leadingWidth 容纳 编辑(左16) + 间距17 + 名称按钮，名称右移后内容变宽故加宽防溢出
           leadingWidth: 141,
@@ -298,9 +297,9 @@ class EnvPageState extends ConsumerState<EnvPage>
               editMode: editMode,
               allChecked:
                   checkedIds.length ==
-                  getListByType(
-                    _tabController?.index ?? 0,
-                  ).where((value) => value.matchSearch(searchText.text)).length,
+                  getListByType(_tabController?.index ?? 0)
+                      .where((value) => value.matchSearch(searchText.text))
+                      .length,
               color:
                   Theme.of(context).appBarTheme.iconTheme?.color ??
                   Colors.black,
@@ -329,9 +328,7 @@ class EnvPageState extends ConsumerState<EnvPage>
                 }
                 Navigator.of(context)
                     .push(
-                      appPageRoute(
-                        builder: (context) => const AddEnvPage(),
-                      ),
+                      appPageRoute(builder: (context) => const AddEnvPage()),
                     )
                     .then((value) {
                       if (!context.mounted) return;
@@ -351,33 +348,31 @@ class EnvPageState extends ConsumerState<EnvPage>
           builder: (ref, model, child) {
             final Widget content = NestedScrollView(
               controller: _scrollController,
-              headerSliverBuilder: (
-                BuildContext context,
-                bool innerBoxIsScrolled,
-              ) {
-                return [
-                  _buildAppBar(ref, model),
-                  SliverOverlapAbsorber(
-                    handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
-                      context,
-                    ),
-                    sliver: SliverPersistentHeader(
-                      pinned: true,
-                      floating: false,
-                      delegate: GlassSegmentedTabDelegate(
-                        tabs: [
-                          EnvViewModel.allStr,
-                          EnvViewModel.enabledStr,
-                          EnvViewModel.disabledStr,
-                        ],
-                        tabController: _tabController!,
-                        editMode: editMode,
-                        travelListenable: _tabTravel,
+              headerSliverBuilder:
+                  (BuildContext context, bool innerBoxIsScrolled) {
+                    return [
+                      _buildAppBar(ref, model),
+                      SliverOverlapAbsorber(
+                        handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
+                          context,
+                        ),
+                        sliver: SliverPersistentHeader(
+                          pinned: true,
+                          floating: false,
+                          delegate: GlassSegmentedTabDelegate(
+                            tabs: [
+                              EnvViewModel.allStr,
+                              EnvViewModel.enabledStr,
+                              EnvViewModel.disabledStr,
+                            ],
+                            tabController: _tabController!,
+                            editMode: editMode,
+                            travelListenable: _tabTravel,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ];
-              },
+                    ];
+                  },
               body: RefreshIndicator(
                 key: refreshKey,
                 edgeOffset: 15,
@@ -500,16 +495,15 @@ class EnvPageState extends ConsumerState<EnvPage>
     }
     _editModeOverlay = AnimatedEditModeOverlay(
       context: context,
-      backgroundColorBuilder:
-          (ref) =>
-              ref
-                  .read(themeProvider)
-                  .currentTheme
-                  .bottomNavigationBarTheme
-                  .backgroundColor
-                  ?.withValues(alpha: 1) ??
-              Theme.of(context).bottomNavigationBarTheme.backgroundColor ??
-              Colors.black,
+      backgroundColorBuilder: (ref) =>
+          ref
+              .read(themeProvider)
+              .currentTheme
+              .bottomNavigationBarTheme
+              .backgroundColor
+              ?.withValues(alpha: 1) ??
+          Theme.of(context).bottomNavigationBarTheme.backgroundColor ??
+          Colors.black,
       builder: (BuildContext context) {
         return SizedBox(
           height: kBottomNavigationBarHeight,
@@ -694,10 +688,9 @@ class EnvItemCell extends StatelessWidget {
                         ? CupertinoIcons.checkmark_alt_circle
                         : CupertinoIcons.circle,
                     size: 25,
-                    color:
-                        checked
-                            ? ref.watch(themeProvider).primaryColor
-                            : ref.watch(themeProvider).themeColor.descColor(),
+                    color: checked
+                        ? ref.watch(themeProvider).primaryColor
+                        : ref.watch(themeProvider).themeColor.descColor(),
                   ),
                 ),
               ),
@@ -706,7 +699,7 @@ class EnvItemCell extends StatelessWidget {
           Expanded(
             child: Container(
               padding: EdgeInsets.symmetric(
-                horizontal: isCyber ? 15 : AppleColors.spaceMd,
+                horizontal: ref.watch(themeProvider).themeColor.listGap(),
                 vertical: 8,
               ),
               child: Column(
@@ -728,11 +721,10 @@ class EnvItemCell extends StatelessWidget {
                                 // 排序号圆角适度放大（原 3 近似直角）；不做成胶囊/圆形
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(
-                                  color:
-                                      ref
-                                          .watch(themeProvider)
-                                          .themeColor
-                                          .descColor(),
+                                  color: ref
+                                      .watch(themeProvider)
+                                      .themeColor
+                                      .descColor(),
                                   width: 1,
                                 ),
                               ),
@@ -740,14 +732,14 @@ class EnvItemCell extends StatelessWidget {
                                 "${getIndexByIndex(context, index)}",
                                 style: TextStyle(
                                   fontFamily: 'MiSans',
-                                  color:
-                                      isCyber
-                                          ? ref
-                                              .watch(themeProvider)
-                                              .themeColor
-                                              .descColor()
-                                          : AppleColors.textSecondary,
-                                  fontSize: isCyber ? 12 : 13,
+                                  color: ref
+                                      .watch(themeProvider)
+                                      .themeColor
+                                      .descText(),
+                                  fontSize: ref
+                                      .watch(themeProvider)
+                                      .themeColor
+                                      .fontSizeBody(),
                                 ),
                               ),
                             ),
@@ -762,14 +754,16 @@ class EnvItemCell extends StatelessWidget {
                                   style: TextStyle(
                                     fontFamily: 'MiSans',
                                     overflow: TextOverflow.ellipsis,
-                                    color:
-                                        wallpaperMode
-                                            ? CyberColors.titleWhite
-                                            : ref
-                                                .watch(themeProvider)
-                                                .themeColor
-                                                .titleColor(),
-                                    fontSize: isCyber ? 16 : 17,
+                                    color: wallpaperMode
+                                        ? CyberColors.titleWhite
+                                        : ref
+                                              .watch(themeProvider)
+                                              .themeColor
+                                              .titleColor(),
+                                    fontSize: ref
+                                        .watch(themeProvider)
+                                        .themeColor
+                                        .fontSizeName(),
                                     // 三个模式统一跟随全局字重（四档 400/500/600/700）
                                     fontWeight: FontWeight(
                                       ref.watch(textWeightProvider),
@@ -779,18 +773,20 @@ class EnvItemCell extends StatelessWidget {
                                     TextSpan(
                                       text:
                                           (bean.remarks == null ||
-                                                  bean.remarks!.isEmpty)
-                                              ? ""
-                                              : "(${bean.remarks})",
+                                              bean.remarks!.isEmpty)
+                                          ? ""
+                                          : "(${bean.remarks})",
                                       style: TextStyle(
                                         fontFamily: 'MiSans',
                                         overflow: TextOverflow.ellipsis,
-                                        color:
-                                            ref
-                                                .watch(themeProvider)
-                                                .themeColor
-                                                .descColor(),
-                                        fontSize: isCyber ? 14 : 13,
+                                        color: ref
+                                            .watch(themeProvider)
+                                            .themeColor
+                                            .descColor(),
+                                        fontSize: ref
+                                            .watch(themeProvider)
+                                            .themeColor
+                                            .fontSizeMeta(),
                                       ),
                                     ),
                                   ],
@@ -808,17 +804,21 @@ class EnvItemCell extends StatelessWidget {
                             ],
                             bean.status == 1
                                 ? const StatusWidget(
-                                  title: "已禁用",
-                                  color: Color(0xffFB5858),
-                                )
+                                    title: "已禁用",
+                                    color: Color(0xffFB5858),
+                                  )
                                 : StatusWidget(
-                                  title: "已启用",
-                                  color: ref.watch(themeProvider).primaryColor,
-                                ),
+                                    title: "已启用",
+                                    color: ref
+                                        .watch(themeProvider)
+                                        .primaryColor,
+                                  ),
                           ],
                         ),
                       ),
-                      SizedBox(width: isCyber ? 15 : AppleColors.spaceMd),
+                      SizedBox(
+                        width: ref.watch(themeProvider).themeColor.listGap(),
+                      ),
                       // 编辑态卡片时间淡出（占位保留，状态徽标不跳动）
                       AnimatedOpacity(
                         opacity: editMode2 ? 0 : 1,
@@ -833,19 +833,23 @@ class EnvItemCell extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: 'MiSans',
                               overflow: TextOverflow.ellipsis,
-                              color:
-                                  ref
-                                      .watch(themeProvider)
-                                      .themeColor
-                                      .descColor(),
-                              fontSize: isCyber ? 12 : 13,
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .descColor(),
+                              fontSize: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .fontSizeBody(),
                             ),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: isCyber ? 15 : AppleColors.spaceMd),
+                  SizedBox(
+                    height: ref.watch(themeProvider).themeColor.listGap(),
+                  ),
                   Material(
                     color: Colors.transparent,
                     child: Text(
@@ -854,11 +858,10 @@ class EnvItemCell extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: 'MiSans',
                         overflow: TextOverflow.ellipsis,
-                      color:
-                          wallpaperMode
-                              ? CyberColors.descColor
-                              : ref.watch(themeProvider).themeColor.descColor(),
-                      fontSize: 12,
+                        color: wallpaperMode
+                            ? CyberColors.descColor
+                            : ref.watch(themeProvider).themeColor.descColor(),
+                        fontSize: 12,
                       ),
                     ),
                   ),
@@ -903,7 +906,7 @@ class EnvItemCell extends StatelessWidget {
         slidableKey: ValueKey(bean.sId),
         enabled: !editMode,
         margin: EdgeInsets.symmetric(
-          horizontal: isCyber ? 12 : AppleColors.spaceMd,
+          horizontal: ref.watch(themeProvider).themeColor.cardMargin(),
         ),
         startActions: [
           SwipeActionSpec(
@@ -941,10 +944,9 @@ class EnvItemCell extends StatelessWidget {
           ),
           SwipeActionSpec(
             label: bean.status == 0 ? '禁用' : '启用',
-            icon:
-                bean.status == 0
-                    ? Icons.dnd_forwardslash
-                    : Icons.check_circle_outline_sharp,
+            icon: bean.status == 0
+                ? Icons.dnd_forwardslash
+                : Icons.check_circle_outline_sharp,
             color: const Color(0xFF333333),
             normalColor: const Color(0xffA356D6),
             onTap: () => enableEnv(context),
@@ -1017,10 +1019,9 @@ class EnvItemCell extends StatelessWidget {
             ),
             CyberSlideAction(
               label: bean.status == 0 ? '禁用' : '启用',
-              icon:
-                  bean.status == 0
-                      ? Icons.dnd_forwardslash
-                      : Icons.check_circle_outline_sharp,
+              icon: bean.status == 0
+                  ? Icons.dnd_forwardslash
+                  : Icons.check_circle_outline_sharp,
               color: const Color(0xFF333333),
               onTap: () => enableEnv(context),
             ),
@@ -1100,10 +1101,9 @@ class EnvItemCell extends StatelessWidget {
               AppSlideButton(
                 context: context,
                 color: const Color(0xffA356D6),
-                icon:
-                    bean.status == 0
-                        ? Icons.dnd_forwardslash
-                        : Icons.check_circle_outline_sharp,
+                icon: bean.status == 0
+                    ? Icons.dnd_forwardslash
+                    : Icons.check_circle_outline_sharp,
                 label: bean.status == 0 ? '禁用' : '启用',
                 cyberMode: isCyber,
                 width: double.infinity,
@@ -1334,53 +1334,52 @@ class _EnvRecordListViewState extends ConsumerState<EnvRecordListView>
       controller: PrimaryScrollController.maybeOf(context),
       autoScroll: false,
       padding: const EdgeInsets.only(
-          bottom: kBottomNavigationBarHeight + 50,
-          top: kToolbarHeight,
-        ),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        // 长按 320ms 抓取（抓取放大 1.03 + 邻卡弹性让位 + 落位回弹，见共享拖拽组件）
-        itemBuilder: (BuildContext context, EnvBean value, int displayIndex) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: EnvItemCell(
-              value,
-              displayIndex,
-              ref,
-              editMode: widget.editMode,
-              editMode2: widget.editMode,
-              checkedCallback: (id) {
-                widget.changed(id);
-              },
-              checked: widget.checked.contains(value.sId),
-            ),
-          );
-        },
-      onReorder:
-          widget.draggable
-              ? (int oldIndex, int newIndex) {
-                if (widget.searchText.isNotEmpty) {
-                  "请先清空搜索关键词".toast();
-                  return;
-                }
-
-                setState(() {
-                  //交换数据
-                  if (newIndex > oldIndex) {
-                    newIndex -= 1;
-                  }
-                  final EnvBean item = widget.list.removeAt(oldIndex);
-                  widget.list.insert(newIndex, item);
-
-                  ref
-                      .read(
-                        SingleAccountPageState.ofEnvProvider(context)(
-                          getProviderName(context),
-                        ).notifier,
-                      )
-                      .update(context, item.sId ?? "", newIndex, oldIndex);
-                });
+        bottom: kBottomNavigationBarHeight + 50,
+        top: kToolbarHeight,
+      ),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      // 长按 320ms 抓取（抓取放大 1.03 + 邻卡弹性让位 + 落位回弹，见共享拖拽组件）
+      itemBuilder: (BuildContext context, EnvBean value, int displayIndex) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: EnvItemCell(
+            value,
+            displayIndex,
+            ref,
+            editMode: widget.editMode,
+            editMode2: widget.editMode,
+            checkedCallback: (id) {
+              widget.changed(id);
+            },
+            checked: widget.checked.contains(value.sId),
+          ),
+        );
+      },
+      onReorder: widget.draggable
+          ? (int oldIndex, int newIndex) {
+              if (widget.searchText.isNotEmpty) {
+                "请先清空搜索关键词".toast();
+                return;
               }
-              : (_, __) {},
+
+              setState(() {
+                //交换数据
+                if (newIndex > oldIndex) {
+                  newIndex -= 1;
+                }
+                final EnvBean item = widget.list.removeAt(oldIndex);
+                widget.list.insert(newIndex, item);
+
+                ref
+                    .read(
+                      SingleAccountPageState.ofEnvProvider(context)(
+                        getProviderName(context),
+                      ).notifier,
+                    )
+                    .update(context, item.sId ?? "", newIndex, oldIndex);
+              });
+            }
+          : (_, __) {},
     );
   }
 }

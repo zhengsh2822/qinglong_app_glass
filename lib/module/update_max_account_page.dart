@@ -50,7 +50,7 @@ class _UpdateMaxAccountPageState extends ConsumerState<UpdateMaxAccountPage> {
         // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
         backgroundColor: wallpaperMode
             ? Colors.transparent
-            : (isCyber ? Colors.transparent : null),
+            : (ref.watch(themeProvider).themeColor.scaffoldBg()),
         resizeToAvoidBottomInset: false,
         appBar: QlAppBar(
           canBack: true,
@@ -63,48 +63,50 @@ class _UpdateMaxAccountPageState extends ConsumerState<UpdateMaxAccountPage> {
           ],
           title: "修改多账号登录最大个数",
         ),
-        body: KeyboardAvoidingView(child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TitleWidget("设置最大个数:当前($count个)"),
-              const SizedBox(height: 15),
-              // 输入框：壁纸包 GlassTextField；主题版 TextField（带可复制菜单）
-              if (wallpaperMode)
-                GlassTextField(
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp("[0-9]")),
-                  ],
-                  controller: controller,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    signed: true,
-                    decimal: true,
+        body: KeyboardAvoidingView(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TitleWidget("设置最大个数:当前($count个)"),
+                const SizedBox(height: 15),
+                // 输入框：壁纸包 GlassTextField；主题版 TextField（带可复制菜单）
+                if (wallpaperMode)
+                  GlassTextField(
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp("[0-9]")),
+                    ],
+                    controller: controller,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      signed: true,
+                      decimal: true,
+                    ),
+                    hintText: "请输入你想要的个数",
+                  )
+                else
+                  TextField(
+                    contextMenuBuilder: copyableEditableTextMenu,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp("[0-9]")),
+                    ],
+                    controller: controller,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      signed: true,
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(hintText: "请输入你想要的个数"),
+                    autofocus: false,
                   ),
-                  hintText: "请输入你想要的个数",
-                )
-              else
-                TextField(
-                  contextMenuBuilder: copyableEditableTextMenu,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp("[0-9]")),
-                  ],
-                  controller: controller,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    signed: true,
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(hintText: "请输入你想要的个数"),
-                  autofocus: false,
+                const SizedBox(height: 10),
+                const Text(
+                  "温馨提示:按需设置，如果你的手机性能有限，建议在系统设置中开启单实例模式",
+                  style: TextStyle(color: Colors.red, fontSize: 12),
                 ),
-              const SizedBox(height: 10),
-              const Text(
-                "温馨提示:按需设置，如果你的手机性能有限，建议在系统设置中开启单实例模式",
-                style: TextStyle(color: Colors.red, fontSize: 12),
-              ),
-            ],
+              ],
+            ),
           ),
-        )),
+        ),
       ),
     );
     return isCyber ? CyberBackground(child: page) : page;

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
 
 /// 「我的」页顶部 4 个入口图标的矢量实现（双色轻质感，代码生成、无图片资源）。
@@ -22,15 +21,18 @@ class FeatureIconView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(themeProvider);
-    final bool isCyber = theme.usesCyberPalette;
-    final Color stroke = isCyber ? CyberColors.cyan : theme.primaryColor;
+    final Color stroke = theme.primaryColor;
     final _IconColors colors = _IconColors(
       stroke: stroke,
-      accent: isCyber ? const Color(0xFF7CF8FF) : const Color(0xFF009B9F),
+      accent: ref.watch(themeProvider).themeColor.featureIconAccent(),
       fill: stroke.withValues(alpha: 0.14),
-      fillStrong: stroke.withValues(alpha: isCyber ? 0.24 : 0.22),
-      soft: stroke.withValues(alpha: isCyber ? 0.28 : 0.24),
-      badgeBg: isCyber ? CyberColors.cardBg : const Color(0xFFF3F3F6),
+      fillStrong: stroke.withValues(
+        alpha: ref.watch(themeProvider).themeColor.featureIconFillStrongAlpha(),
+      ),
+      soft: stroke.withValues(
+        alpha: ref.watch(themeProvider).themeColor.featureIconSoftAlpha(),
+      ),
+      badgeBg: ref.watch(themeProvider).themeColor.badgeBg(),
     );
     return SizedBox(
       width: size,
@@ -69,13 +71,12 @@ class _FeatureIconPainter extends CustomPainter {
     double w, {
     StrokeCap cap = StrokeCap.butt,
     StrokeJoin join = StrokeJoin.miter,
-  }) =>
-      Paint()
-        ..color = c
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w
-        ..strokeCap = cap
-        ..strokeJoin = join;
+  }) => Paint()
+    ..color = c
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = w
+    ..strokeCap = cap
+    ..strokeJoin = join;
 
   Paint _fill(Color c) => Paint()
     ..color = c

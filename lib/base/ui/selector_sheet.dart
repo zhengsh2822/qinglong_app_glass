@@ -1,13 +1,13 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/glow_sheet.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
+import 'package:qinglong_app/base/theme_scope.dart';
 
 /// 通用底部弹窗选择器（可复用组件）
 ///
@@ -63,18 +63,14 @@ Future<void> showSelectorSheet<T>({
   // 壁纸包：壁纸版写法（CyberColors.titleWhite / descColor 读壁纸版自定义字色）；
   // 主题包：主题版写法（走 themeProvider 的 themeColor）
   final Color mainTextColor = wallpaperMode
-      ? (isCyber ? CyberColors.titleWhite : AppleColors.textPrimary)
+      ? (context.themeColors.titleText())
       : themeModel.themeColor.titleColor();
   final Color subTextColor = wallpaperMode
-      ? (isCyber ? CyberColors.descColor : AppleColors.textSecondary)
+      ? (context.themeColors.searchDescText())
       : themeModel.themeColor.descColor();
   // 强调色：赛博青色；非赛博时壁纸包 AppleColors.accent，主题包跟随主题 primaryColor
-  final Color accent = isCyber
-      ? CyberColors.cyan
-      : (wallpaperMode ? AppleColors.accent : themeModel.primaryColor);
-  final Color dividerColor = isCyber
-      ? const Color(0x22FFFFFF)
-      : const Color(0xFFE5E5EA);
+  final Color accent = themeModel.primaryColor;
+  final Color dividerColor = context.themeColors.dividerColor();
 
   await showSpringSheet<void>(
     context: context,
@@ -106,9 +102,7 @@ Future<void> showSelectorSheet<T>({
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: fw,
-                          color: isCyber
-                              ? CyberColors.cyan
-                              : AppleColors.textPrimary,
+                          color: context.themeColors.selectedText(),
                           fontFamily: wallpaperMode ? 'MiSans' : null,
                         ),
                       ),
@@ -118,9 +112,7 @@ Future<void> showSelectorSheet<T>({
                       child: Icon(
                         CupertinoIcons.xmark_circle_fill,
                         size: 22,
-                        color: isCyber
-                            ? CyberColors.titleWhite.withValues(alpha: 0.5)
-                            : Colors.black.withValues(alpha: 0.3),
+                        color: context.themeColors.dimIcon(),
                       ),
                     ),
                   ],
@@ -130,7 +122,8 @@ Future<void> showSelectorSheet<T>({
               // 选项列表（最大高度：壁纸包 55% / 主题包 50% 屏幕高），超出可滚动
               ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(context).size.height *
+                  maxHeight:
+                      MediaQuery.of(context).size.height *
                       (wallpaperMode ? 0.55 : 0.5),
                 ),
                 child: ListView.builder(
@@ -172,7 +165,9 @@ Future<void> showSelectorSheet<T>({
                                       style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: fw,
-                                        color: selected ? accent : mainTextColor,
+                                        color: selected
+                                            ? accent
+                                            : mainTextColor,
                                         fontFamily: 'MiSans',
                                       ),
                                     ),
@@ -267,10 +262,7 @@ class _SelectorRow<T> extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
                   // 选中标记圆点
@@ -283,9 +275,7 @@ class _SelectorRow<T> extends StatelessWidget {
                       border: Border.all(
                         color: selected
                             ? accent
-                            : (isCyber
-                                  ? Colors.white.withValues(alpha: 0.25)
-                                  : Colors.black.withValues(alpha: 0.25)),
+                            : (context.themeColors.dragHandleColor()),
                         width: selected ? 0 : 1.5,
                       ),
                     ),
@@ -320,10 +310,7 @@ class _SelectorRow<T> extends StatelessWidget {
                             option.subtitle!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: subTextColor,
-                            ),
+                            style: TextStyle(fontSize: 12, color: subTextColor),
                           ),
                         ],
                       ],
@@ -365,7 +352,6 @@ class SelectorFieldCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
     // 字重跟随全局粗细调节
     final FontWeight fw = FontWeight(ref.read(textWeightProvider));
     final String displayText = currentValue.isEmpty ? emptyHint : currentValue;
@@ -391,7 +377,7 @@ class SelectorFieldCard extends ConsumerWidget {
         Icon(
           CupertinoIcons.chevron_down,
           size: 16,
-          color: isCyber ? CyberColors.cyan : null,
+          color: ref.watch(themeProvider).themeColor.accentOrNull(),
         ),
       ],
     );
@@ -404,18 +390,12 @@ class SelectorFieldCard extends ConsumerWidget {
       child: wallpaperMode
           ? GlassCard(
               margin: EdgeInsets.zero,
-              padding: const EdgeInsets.symmetric(
-                vertical: 14,
-                horizontal: 12,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
               child: content,
             )
           : OtherPageCard(
               margin: EdgeInsets.zero,
-              padding: const EdgeInsets.symmetric(
-                vertical: 14,
-                horizontal: 12,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
               child: content,
             ),
     );

@@ -71,7 +71,9 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
   void _onScroll() {
     final c = _scrollController;
     if (c == null || !c.hasClients) return;
-    if (_hasMore && !_loadingMore && c.position.pixels >= c.position.maxScrollExtent - 200) {
+    if (_hasMore &&
+        !_loadingMore &&
+        c.position.pixels >= c.position.maxScrollExtent - 200) {
       _loadMore();
     }
   }
@@ -93,8 +95,7 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
         _loading = false;
         _items = rows;
         _hasMore = rows.length >= _pageSize;
-        _beforeId =
-            rows.isNotEmpty ? (rows.last['id'] as num?)?.toInt() : null;
+        _beforeId = rows.isNotEmpty ? (rows.last['id'] as num?)?.toInt() : null;
         _errorMsg = res.success ? null : (res.message ?? '加载失败');
       });
       return;
@@ -111,9 +112,8 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
   Future<void> _loadMore() async {
     if (_loadingMore || !_hasMore || _beforeId == null) return;
     setState(() => _loadingMore = true);
-    final res = await SingleAccountPageState.ofApi(
-      context,
-    ).cronInstancesPaged(widget.cronId, limit: _pageSize, before: _beforeId);
+    final res = await SingleAccountPageState.ofApi(context)
+        .cronInstancesPaged(widget.cronId, limit: _pageSize, before: _beforeId);
     if (!mounted) return;
     final rows = _parseList(res.bean);
     setState(() {
@@ -159,9 +159,8 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
   /// 停止单个运行实例
   Future<void> _stopInstance(int instanceId) async {
     EasyLoading.show(status: "停止中");
-    final res = await SingleAccountPageState.ofApi(
-      context,
-    ).stopCronInstance(widget.cronId, instanceId);
+    final res = await SingleAccountPageState.ofApi(context)
+        .stopCronInstance(widget.cronId, instanceId);
     await EasyLoading.dismiss();
     if (res.success) {
       "实例已停止".toast();
@@ -214,8 +213,8 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
           itemCount:
               _items.length +
               (_pagedMode && (_hasMore || _loadingMore) ? 1 : 0),
-          separatorBuilder:
-              (_, _) => const SizedBox(height: AppleColors.spaceMd),
+          separatorBuilder: (_, _) =>
+              const SizedBox(height: AppleColors.spaceMd),
           itemBuilder: (context, index) {
             if (index >= _items.length) {
               return Center(
@@ -246,9 +245,7 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
       // 主题包：主题版写法（赛博实色 / 其余外观主题底色）
       backgroundColor: wallpaperMode
           ? Colors.transparent
-          : (isCyber
-                ? CyberColors.bg
-                : ref.watch(themeProvider).themeColor.bg2Color()),
+          : (ref.watch(themeProvider).themeColor.pageBg()),
       appBar: QlAppBar(
         title: widget.cronName.isEmpty ? '运行实例' : widget.cronName,
         canBack: true,
@@ -310,10 +307,9 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
 
   String _formatDuration(num? start, num? end) {
     if (start == null || start.toInt() <= 0) return '-';
-    final int finish =
-        (end == null || end.toInt() <= 0)
-            ? DateTime.now().millisecondsSinceEpoch ~/ 1000
-            : end.toInt();
+    final int finish = (end == null || end.toInt() <= 0)
+        ? DateTime.now().millisecondsSinceEpoch ~/ 1000
+        : end.toInt();
     int diff = finish - start.toInt();
     if (diff < 0) diff = 0;
     if (diff < 60) return '${diff}s';
@@ -363,12 +359,12 @@ class CronInstancesPageState extends ConsumerState<CronInstancesPage> {
               Text(
                 _statusText(status),
                 style: TextStyle(
-                  fontSize: isCyber ? 14 : 15,
+                  fontSize: ref.watch(themeProvider).themeColor.fontSizeSm(),
                   fontWeight: _globalFw,
-                  color:
-                      isCyber
-                          ? statusColor
-                          : ref.watch(themeProvider).themeColor.titleColor(),
+                  color: ref
+                      .watch(themeProvider)
+                      .themeColor
+                      .stateText(statusColor),
                 ),
               ),
               const Spacer(),

@@ -117,8 +117,9 @@ Base64ImageLine? tryExtractBase64Image(String line) {
   if (m != null) {
     return Base64ImageLine(
       base64: m.group(2)!,
-      mime:
-          m.group(1)!.toLowerCase().contains('jp') ? 'image/jpeg' : 'image/png',
+      mime: m.group(1)!.toLowerCase().contains('jp')
+          ? 'image/jpeg'
+          : 'image/png',
       raw: line,
     );
   }
@@ -228,31 +229,25 @@ class _ImagePathCardState extends ConsumerState<_ImagePathCard> {
     // 统一走弹簧弹层，与全 App 其它底部弹层手感一致
     showSpringSheet<void>(
       context: context,
-      builder:
-          (_) => Material(
-            type: MaterialType.transparency,
-            child: _PathActionSheet(
-              path: widget.path,
-              accountIndex: widget.accountIndex,
-            ),
-          ),
+      builder: (_) => Material(
+        type: MaterialType.transparency,
+        child: _PathActionSheet(
+          path: widget.path,
+          accountIndex: widget.accountIndex,
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
-    final isCyber = theme.usesCyberPalette;
     final accent = theme.primaryColor;
-    final borderColor = accent.withValues(alpha: isCyber ? 0.55 : 0.35);
-    final textColor =
-        isCyber
-            ? CupertinoColors.white
-            : CupertinoColors.label.resolveFrom(context);
-    final dimColor =
-        isCyber
-            ? const Color(0xFF8D8D8D)
-            : CupertinoColors.secondaryLabel.resolveFrom(context);
+    final borderColor = accent.withValues(
+      alpha: ref.watch(themeProvider).themeColor.logBorderAlpha(),
+    );
+    final textColor = ref.watch(themeProvider).themeColor.logText(context);
+    final dimColor = ref.watch(themeProvider).themeColor.logDimText(context);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -274,10 +269,10 @@ class _ImagePathCardState extends ConsumerState<_ImagePathCard> {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color:
-                        isCyber
-                            ? CyberColors.surfaceRaised
-                            : CupertinoColors.white,
+                    color: ref
+                        .watch(themeProvider)
+                        .themeColor
+                        .raisedSurfaceBg(),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: borderColor.withValues(alpha: 0.4),
@@ -344,8 +339,9 @@ class _PathActionSheetState extends ConsumerState<_PathActionSheet> {
       // POST /scripts/download 需要 filename + scripts 相对子目录，先归一化
       final p = widget.path.replaceAll('\\', '/');
       final idx = p.lastIndexOf('/');
-      final filename =
-          (idx >= 0 && idx < p.length - 1) ? p.substring(idx + 1) : p;
+      final filename = (idx >= 0 && idx < p.length - 1)
+          ? p.substring(idx + 1)
+          : p;
       var dir = idx >= 0 ? p.substring(0, idx) : '';
       const serverPrefixes = [
         '/ql/data/scripts/',
@@ -376,9 +372,8 @@ class _PathActionSheetState extends ConsumerState<_PathActionSheet> {
           PageRouteBuilder(
             opaque: false,
             barrierColor: Colors.black87,
-            pageBuilder:
-                (_, __, ___) =>
-                    LogImagePreviewPage(path: widget.path, bytes: bytes),
+            pageBuilder: (_, __, ___) =>
+                LogImagePreviewPage(path: widget.path, bytes: bytes),
           ),
         );
       } else {
@@ -437,8 +432,10 @@ class _PathActionSheetState extends ConsumerState<_PathActionSheet> {
     final theme = ref.watch(themeProvider);
     final bool isCyber = theme.usesCyberPalette;
     final Color descColor = theme.themeColor.descColor();
-    final Color dividerColor =
-        isCyber ? const Color(0x22FFFFFF) : const Color(0xFFE5E5EA);
+    final Color dividerColor = ref
+        .watch(themeProvider)
+        .themeColor
+        .dividerColor();
     return SpringSheetBody(
       child: GlowSheetContainer(
         isCyber: isCyber,
@@ -558,22 +555,20 @@ class _Base64ImageCardState extends State<_Base64ImageCard> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
-          onTap:
-              _bytes == null
-                  ? null
-                  : () {
-                    Navigator.of(context).push(
-                      PageRouteBuilder(
-                        opaque: false,
-                        barrierColor: Colors.black87,
-                        pageBuilder:
-                            (_, __, ___) => LogImagePreviewPage(
-                              path: 'Base64 图片',
-                              bytes: _bytes!,
-                            ),
+          onTap: _bytes == null
+              ? null
+              : () {
+                  Navigator.of(context).push(
+                    PageRouteBuilder(
+                      opaque: false,
+                      barrierColor: Colors.black87,
+                      pageBuilder: (_, __, ___) => LogImagePreviewPage(
+                        path: 'Base64 图片',
+                        bytes: _bytes!,
                       ),
-                    );
-                  },
+                    ),
+                  );
+                },
           child: Container(
             decoration: BoxDecoration(
               color: CyberColors.surfaceRaised,
@@ -594,22 +589,21 @@ class _Base64ImageCardState extends State<_Base64ImageCard> {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child:
-                      _bytes != null
-                          ? Image.memory(
-                            _bytes!,
-                            fit: BoxFit.cover,
-                            gaplessPlayback: true,
-                          )
-                          : Center(
-                            child: Icon(
-                              _error != null
-                                  ? CupertinoIcons.exclamationmark_triangle
-                                  : CupertinoIcons.photo,
-                              color: const Color(0xFF555555),
-                              size: 22,
-                            ),
+                  child: _bytes != null
+                      ? Image.memory(
+                          _bytes!,
+                          fit: BoxFit.cover,
+                          gaplessPlayback: true,
+                        )
+                      : Center(
+                          child: Icon(
+                            _error != null
+                                ? CupertinoIcons.exclamationmark_triangle
+                                : CupertinoIcons.photo,
+                            color: const Color(0xFF555555),
+                            size: 22,
                           ),
+                        ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -676,8 +670,8 @@ class _AsciiArtCard extends StatelessWidget {
               PageRouteBuilder(
                 opaque: false,
                 barrierColor: Colors.black87,
-                pageBuilder:
-                    (_, __, ___) => LogAsciiArtPreviewPage(lines: line.lines),
+                pageBuilder: (_, __, ___) =>
+                    LogAsciiArtPreviewPage(lines: line.lines),
               ),
             );
           },

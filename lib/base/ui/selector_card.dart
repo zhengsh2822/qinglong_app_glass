@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 
@@ -77,7 +76,6 @@ class _SelectorCardState extends ConsumerState<SelectorCard> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
     // 字重跟随全局四档调节（400/500/600/700）
     final FontWeight fw = FontWeight(ref.watch(textWeightProvider));
 
@@ -104,11 +102,10 @@ class _SelectorCardState extends ConsumerState<SelectorCard> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: fw,
-                            color:
-                                ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .titleColor(),
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .titleColor(),
                           ),
                         ),
                         if (widget.subtitle != null)
@@ -118,11 +115,10 @@ class _SelectorCardState extends ConsumerState<SelectorCard> {
                               widget.subtitle!,
                               style: TextStyle(
                                 fontSize: 12,
-                                color:
-                                    ref
-                                        .watch(themeProvider)
-                                        .themeColor
-                                        .descColor(),
+                                color: ref
+                                    .watch(themeProvider)
+                                    .themeColor
+                                    .descColor(),
                               ),
                             ),
                           ),
@@ -135,7 +131,7 @@ class _SelectorCardState extends ConsumerState<SelectorCard> {
                     child: Icon(
                       CupertinoIcons.chevron_down,
                       size: 16,
-                      color: isCyber ? CyberColors.cyan : null,
+                      color: ref.watch(themeProvider).themeColor.accentOrNull(),
                     ),
                   ),
                 ],
@@ -147,94 +143,84 @@ class _SelectorCardState extends ConsumerState<SelectorCard> {
             duration: const Duration(milliseconds: 260),
             curve: Curves.easeInOutCubic,
             alignment: Alignment.topCenter,
-            child:
-                _expanded
-                    ? Column(
-                      children:
-                          widget.items
-                              .map(
-                                (item) => InkWell(
-                                  onTap: () {
-                                    item.onTap();
-                                    if (widget.collapseOnSelect) {
-                                      setState(() => _expanded = false);
-                                    }
-                                  },
-                                  child: Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 12,
-                                    ),
-                                    decoration: const BoxDecoration(
-                                      border: Border(
-                                        top: BorderSide(
-                                          color: Color(0xFFEFEFF1),
-                                          width: 0.5,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Row(
+            child: _expanded
+                ? Column(
+                    children: widget.items
+                        .map(
+                          (item) => InkWell(
+                            onTap: () {
+                              item.onTap();
+                              if (widget.collapseOnSelect) {
+                                setState(() => _expanded = false);
+                              }
+                            },
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              decoration: const BoxDecoration(
+                                border: Border(
+                                  top: BorderSide(
+                                    color: Color(0xFFEFEFF1),
+                                    width: 0.5,
+                                  ),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                item.title,
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: fw,
-                                                  color:
-                                                      ref
-                                                          .watch(themeProvider)
-                                                          .themeColor
-                                                          .titleColor(),
-                                                ),
-                                              ),
-                                              if (item.subtitle != null)
-                                                Padding(
-                                                  padding:
-                                                      const EdgeInsets.only(
-                                                        top: 2,
-                                                      ),
-                                                  child: Text(
-                                                    item.subtitle!,
-                                                    style: TextStyle(
-                                                      fontSize: 12,
-                                                      color:
-                                                          ref
-                                                              .watch(
-                                                                themeProvider,
-                                                              )
-                                                              .themeColor
-                                                              .descColor(),
-                                                    ),
-                                                  ),
-                                                ),
-                                            ],
+                                        Text(
+                                          item.title,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: fw,
+                                            color: ref
+                                                .watch(themeProvider)
+                                                .themeColor
+                                                .titleColor(),
                                           ),
                                         ),
-                                        if (item.selected)
-                                          Icon(
-                                            CupertinoIcons.checkmark_alt_circle,
-                                            size: 20,
-                                            color:
-                                                isCyber
-                                                    ? CyberColors.cyan
-                                                    : ref
-                                                        .watch(themeProvider)
-                                                        .primaryColor,
+                                        if (item.subtitle != null)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 2,
+                                            ),
+                                            child: Text(
+                                              item.subtitle!,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: ref
+                                                    .watch(themeProvider)
+                                                    .themeColor
+                                                    .descColor(),
+                                              ),
+                                            ),
                                           ),
                                       ],
                                     ),
                                   ),
-                                ),
-                              )
-                              .toList(),
-                    )
-                    : const SizedBox(width: double.infinity),
+                                  if (item.selected)
+                                    Icon(
+                                      CupertinoIcons.checkmark_alt_circle,
+                                      size: 20,
+                                      color: ref
+                                          .watch(themeProvider)
+                                          .primaryColor,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  )
+                : const SizedBox(width: double.infinity),
           ),
         ],
       ),

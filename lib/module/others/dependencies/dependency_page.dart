@@ -87,9 +87,8 @@ class DependcyPageState extends ConsumerState<DependencyPage>
   /// 进入页面时恢复进行中的检查任务（刷新了页面/重进也能看到进度）
   Future<void> _recoverDependencyRefresh() async {
     if (!_is25()) return;
-    final res = await SingleAccountPageState.ofApi(
-      context,
-    ).dependenciesRefreshActive();
+    final res = await SingleAccountPageState.ofApi(context)
+        .dependenciesRefreshActive();
     if (!mounted || !res.success) return;
     final job = _parseRefreshJob(res.bean);
     if (job != null && job['state'] == 'running') {
@@ -127,10 +126,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
     if (!mounted) return;
     final job = active.success ? _parseRefreshJob(active.bean) : null;
     if (job != null && job['state'] == 'running') {
-      _attachRefreshJob(
-        job['id']?.toString(),
-        job['type']?.toString() ?? type,
-      );
+      _attachRefreshJob(job['id']?.toString(), job['type']?.toString() ?? type);
       return;
     }
     setState(() {
@@ -168,9 +164,8 @@ class DependcyPageState extends ConsumerState<DependencyPage>
       stopPauseableTimer();
       return;
     }
-    final res = await SingleAccountPageState.ofApi(
-      context,
-    ).dependenciesRefreshJob(id);
+    final res = await SingleAccountPageState.ofApi(context)
+        .dependenciesRefreshJob(id);
     if (!mounted) return;
     if (!res.success) {
       // 404：任务已过期/服务端重启丢失，按中断收尾
@@ -189,10 +184,9 @@ class DependcyPageState extends ConsumerState<DependencyPage>
     final String state = job?['state']?.toString() ?? '';
     if (state == 'running') return;
     stopPauseableTimer();
-    final String typeLabel =
-        _depRefreshingType == 'nodejs'
-            ? 'Node'
-            : (_depRefreshingType == 'python3' ? 'Python' : '');
+    final String typeLabel = _depRefreshingType == 'nodejs'
+        ? 'Node'
+        : (_depRefreshingType == 'python3' ? 'Python' : '');
     setState(() {
       _depRefreshing = false;
       _depRefreshingType = null;
@@ -281,7 +275,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
         // 壁纸包：透明；主题包：赛博模式下透明，让 CyberBackground 的渐变背景透出
         backgroundColor: wallpaperMode
             ? Colors.transparent
-            : (isCyber ? Colors.transparent : null),
+            : (ref.watch(themeProvider).themeColor.scaffoldBg()),
         floatingActionButton: Visibility(
           visible: buttonshow,
           child: FloatingActionButton(
@@ -298,10 +292,9 @@ class DependcyPageState extends ConsumerState<DependencyPage>
           backCall: () {
             Navigator.of(context).pop();
           },
-          title:
-              (editMode && checkedIds.isNotEmpty)
-                  ? "当前选中 ${checkedIds.length} 个依赖"
-                  : "依赖管理",
+          title: (editMode && checkedIds.isNotEmpty)
+              ? "当前选中 ${checkedIds.length} 个依赖"
+              : "依赖管理",
           canClick2Vip: !editMode,
           actions: [
             // 青龙 2.25+：重新检查依赖（异步刷新已安装依赖状态，Linux 不支持）
@@ -315,21 +308,20 @@ class DependcyPageState extends ConsumerState<DependencyPage>
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Center(
-                    child:
-                        _depRefreshing
-                            ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CupertinoActivityIndicator(),
-                            )
-                            : Icon(
-                              CupertinoIcons.arrow_2_circlepath,
-                              size: 20,
-                              color:
-                                  Theme.of(
-                                    context,
-                                  ).appBarTheme.iconTheme?.color,
-                            ),
+                    child: _depRefreshing
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CupertinoActivityIndicator(),
+                          )
+                        : Icon(
+                            CupertinoIcons.arrow_2_circlepath,
+                            size: 20,
+                            color: Theme.of(context)
+                                .appBarTheme
+                                .iconTheme
+                                ?.color,
+                          ),
                   ),
                 ),
               ),
@@ -465,109 +457,106 @@ class DependcyPageState extends ConsumerState<DependencyPage>
             // 壁纸包独有：LOADING→CONTENT 切换时内容柔和进场（首次挂载播放一次）。
             // 纯淡入：同订阅管理，毛玻璃列表整体位移会导致 BackdropFilter
             // 逐帧重采样（生硬掉帧），位置不动只做透明度过渡。
-            final Widget listContent =
-                NotificationListener<ScrollNotification>(
-                onNotification: (detail) {
-                  if (detail is ScrollUpdateNotification && detail.depth == 2) {
-                    double y = detail.metrics.pixels;
-                    if (y > MediaQuery.of(context).size.height / 2) {
-                      if (buttonshow != true) {
-                        setState(() {
-                          buttonshow = true;
-                        });
-                      }
-                    } else {
-                      if (buttonshow != false) {
-                        setState(() {
-                          buttonshow = false;
-                        });
-                      }
+            final Widget listContent = NotificationListener<ScrollNotification>(
+              onNotification: (detail) {
+                if (detail is ScrollUpdateNotification && detail.depth == 2) {
+                  double y = detail.metrics.pixels;
+                  if (y > MediaQuery.of(context).size.height / 2) {
+                    if (buttonshow != true) {
+                      setState(() {
+                        buttonshow = true;
+                      });
+                    }
+                  } else {
+                    if (buttonshow != false) {
+                      setState(() {
+                        buttonshow = false;
+                      });
                     }
                   }
-                  return true;
-                },
-                child: NestedScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  controller: controller,
-                  headerSliverBuilder: (
-                    BuildContext context,
-                    bool innerBoxIsScrolled,
-                  ) {
-                    return [
-                      _buildAppBar(context, ref, model),
-                      SliverOverlapAbsorber(
-                        handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
-                          context,
-                        ),
-                        sliver: SliverPersistentHeader(
-                          pinned: true,
-                          floating: false,
-                          delegate: GlassSegmentedTabDelegate(
-                            tabs: [
-                              DependcyPageState.types[0].label,
-                              DependcyPageState.types[1].label,
-                              DependcyPageState.types[2].label,
-                            ],
-                            tabController: _tabController!,
-                            editMode: editMode,
-                            travelListenable: _tabTravel,
+                }
+                return true;
+              },
+              child: NestedScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                controller: controller,
+                headerSliverBuilder:
+                    (BuildContext context, bool innerBoxIsScrolled) {
+                      return [
+                        _buildAppBar(context, ref, model),
+                        SliverOverlapAbsorber(
+                          handle:
+                              NestedScrollView.sliverOverlapAbsorberHandleFor(
+                                context,
+                              ),
+                          sliver: SliverPersistentHeader(
+                            pinned: true,
+                            floating: false,
+                            delegate: GlassSegmentedTabDelegate(
+                              tabs: [
+                                DependcyPageState.types[0].label,
+                                DependcyPageState.types[1].label,
+                                DependcyPageState.types[2].label,
+                              ],
+                              tabController: _tabController!,
+                              editMode: editMode,
+                              travelListenable: _tabTravel,
+                            ),
                           ),
                         ),
-                      ),
-                    ];
-                  },
-                  body: SlidableAutoCloseBehavior(
-                    // 主题包（主题版写法）：换 key 重建子树，兜底关闭非赛博侧滑；
-                    // 壁纸包（壁纸版写法）不设 key，不重建子树
-                    key: wallpaperMode
-                        ? null
-                        : ValueKey('dep_slidable_$_slidableResetKey'),
-                    // 弹簧景深轨道（S1 纯盖上）：页面跟随顶部滑块弹簧；
-                    // Slidable 关闭走 SlidableCloseNotifier，不再用 key 重建子树
-                    child: RefreshIndicator(
-                      color: Theme.of(context).primaryColor,
-                      notificationPredicate: (_) => true,
-                      onRefresh: () async {
-                        return model.loadData(
-                          context,
-                          types[_tabController!.index].apiType,
-                        );
-                      },
-                      child: SpringDepthPageTrack(
-                        position: _tabTravel,
-                        current: _tabController!.index,
-                        children:
-                            types.map((e) {
-                              List<DependencyBean> list;
-                              if (e.index == 0) {
-                                list = model.nodeJsList;
-                              } else if (e.index == 1) {
-                                list = model.python3List;
-                              } else {
-                                list = model.linuxList;
-                              }
+                      ];
+                    },
+                body: SlidableAutoCloseBehavior(
+                  // 主题包（主题版写法）：换 key 重建子树，兜底关闭非赛博侧滑；
+                  // 壁纸包（壁纸版写法）不设 key，不重建子树
+                  key: wallpaperMode
+                      ? null
+                      : ValueKey('dep_slidable_$_slidableResetKey'),
+                  // 弹簧景深轨道（S1 纯盖上）：页面跟随顶部滑块弹簧；
+                  // Slidable 关闭走 SlidableCloseNotifier，不再用 key 重建子树
+                  child: RefreshIndicator(
+                    color: Theme.of(context).primaryColor,
+                    notificationPredicate: (_) => true,
+                    onRefresh: () async {
+                      return model.loadData(
+                        context,
+                        types[_tabController!.index].apiType,
+                      );
+                    },
+                    child: SpringDepthPageTrack(
+                      position: _tabTravel,
+                      current: _tabController!.index,
+                      children: types.map((e) {
+                        List<DependencyBean> list;
+                        if (e.index == 0) {
+                          list = model.nodeJsList;
+                        } else if (e.index == 1) {
+                          list = model.python3List;
+                        } else {
+                          list = model.linuxList;
+                        }
 
-                              return DepListView(
-                                list: list,
-                                type: e,
-                                searchText: searchText.text,
-                                editMode: editMode,
-                                checked: checkedIds,
-                                changed: (id) {
-                                  if (checkedIds.contains(id)) {
-                                    checkedIds.remove(id);
-                                  } else {
-                                    checkedIds.add(id);
-                                  }
-                                  setState(() {});
-                                },
-                              );
-                            }).toList(),
-                      ),
+                        return DepListView(
+                          list: list,
+                          type: e,
+                          searchText: searchText.text,
+                          editMode: editMode,
+                          checked: checkedIds,
+                          changed: (id) {
+                            if (checkedIds.contains(id)) {
+                              checkedIds.remove(id);
+                            } else {
+                              checkedIds.add(id);
+                            }
+                            setState(() {});
+                          },
+                        );
+                      }).toList(),
                     ),
                   ),
                 ),
-                );
+              ),
+            );
 
             // 主题包（主题版写法）：没有这层进场
             if (wallpaperMode) {
@@ -611,10 +600,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
                   getProviderName(context),
                 ),
               )
-              .loadData(
-                context,
-                types[_tabController!.index].apiType,
-              );
+              .loadData(context, types[_tabController!.index].apiType);
         });
   }
 
@@ -669,16 +655,15 @@ class DependcyPageState extends ConsumerState<DependencyPage>
     }
     _editModeOverlay = AnimatedEditModeOverlay(
       context: context,
-      backgroundColorBuilder:
-          (ref) =>
-              ref
-                  .read(themeProvider)
-                  .currentTheme
-                  .bottomNavigationBarTheme
-                  .backgroundColor
-                  ?.withValues(alpha: 1) ??
-              Theme.of(context).bottomNavigationBarTheme.backgroundColor ??
-              Colors.black,
+      backgroundColorBuilder: (ref) =>
+          ref
+              .read(themeProvider)
+              .currentTheme
+              .bottomNavigationBarTheme
+              .backgroundColor
+              ?.withValues(alpha: 1) ??
+          Theme.of(context).bottomNavigationBarTheme.backgroundColor ??
+          Colors.black,
       builder: (BuildContext context1) {
         return SizedBox(
           height: kBottomNavigationBarHeight,
@@ -723,66 +708,61 @@ class DependcyPageState extends ConsumerState<DependencyPage>
       removeOverlay();
       WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
         if (s == "重新安装") {
-          List<String?> sids =
-              ref
-                  .read(
-                    SingleAccountPageState.ofDependencyProvider(context)(
-                      getProviderName(context),
-                    ).notifier,
-                  )
-                  .getListByType(_tabController!.index)
-                  .where((element) => checkedIds.contains(element.mustId))
-                  .map((e) => e.sId)
-                  .toList();
+          List<String?> sids = ref
+              .read(
+                SingleAccountPageState.ofDependencyProvider(context)(
+                  getProviderName(context),
+                ).notifier,
+              )
+              .getListByType(_tabController!.index)
+              .where((element) => checkedIds.contains(element.mustId))
+              .map((e) => e.sId)
+              .toList();
 
-          List<int?> ids =
-              ref
-                  .read(
-                    SingleAccountPageState.ofDependencyProvider(context)(
-                      getProviderName(context),
-                    ).notifier,
-                  )
-                  .getListByType(_tabController!.index)
-                  .where((element) => checkedIds.contains(element.mustId))
-                  .map((e) => e.id)
-                  .toList();
+          List<int?> ids = ref
+              .read(
+                SingleAccountPageState.ofDependencyProvider(context)(
+                  getProviderName(context),
+                ).notifier,
+              )
+              .getListByType(_tabController!.index)
+              .where((element) => checkedIds.contains(element.mustId))
+              .map((e) => e.id)
+              .toList();
 
           reInstalls(context, sids, ids);
         } else if (s == "删除") {
-          List<String?> sids =
-              ref
-                  .read(
-                    SingleAccountPageState.ofDependencyProvider(context)(
-                      getProviderName(context),
-                    ).notifier,
-                  )
-                  .getListByType(_tabController!.index)
-                  .where((element) => checkedIds.contains(element.mustId))
-                  .map((e) => e.sId)
-                  .toList();
+          List<String?> sids = ref
+              .read(
+                SingleAccountPageState.ofDependencyProvider(context)(
+                  getProviderName(context),
+                ).notifier,
+              )
+              .getListByType(_tabController!.index)
+              .where((element) => checkedIds.contains(element.mustId))
+              .map((e) => e.sId)
+              .toList();
 
-          List<int?> ids =
-              ref
-                  .read(
-                    SingleAccountPageState.ofDependencyProvider(context)(
-                      getProviderName(context),
-                    ).notifier,
-                  )
-                  .getListByType(_tabController!.index)
-                  .where((element) => checkedIds.contains(element.mustId))
-                  .map((e) => e.id)
-                  .toList();
-          List<String?> keys =
-              ref
-                  .read(
-                    SingleAccountPageState.ofDependencyProvider(context)(
-                      getProviderName(context),
-                    ).notifier,
-                  )
-                  .getListByType(_tabController!.index)
-                  .where((element) => checkedIds.contains(element.mustId))
-                  .map((e) => e.mustId)
-                  .toList();
+          List<int?> ids = ref
+              .read(
+                SingleAccountPageState.ofDependencyProvider(context)(
+                  getProviderName(context),
+                ).notifier,
+              )
+              .getListByType(_tabController!.index)
+              .where((element) => checkedIds.contains(element.mustId))
+              .map((e) => e.id)
+              .toList();
+          List<String?> keys = ref
+              .read(
+                SingleAccountPageState.ofDependencyProvider(context)(
+                  getProviderName(context),
+                ).notifier,
+              )
+              .getListByType(_tabController!.index)
+              .where((element) => checkedIds.contains(element.mustId))
+              .map((e) => e.mustId)
+              .toList();
           ref
               .read(
                 SingleAccountPageState.ofDependencyProvider(context)(
@@ -983,8 +963,9 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
         .deletingKeys
         .contains(bean.mustId);
     // 主题包：本地标记 + 视图模型的删除中；壁纸包：只看视图模型
-    final bool deleting =
-        wallpaperMode ? remoteDeleting : (_localDeleting || remoteDeleting);
+    final bool deleting = wallpaperMode
+        ? remoteDeleting
+        : (_localDeleting || remoteDeleting);
     // 卡片内容行：真实卡片与共享转场源共用（两处布局必须一致）
     final Widget depRow = Row(
       children: [
@@ -1002,10 +983,9 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
                       ? CupertinoIcons.checkmark_alt_circle
                       : CupertinoIcons.circle,
                   size: 25,
-                  color:
-                      checked
-                          ? ref.watch(themeProvider).primaryColor
-                          : ref.watch(themeProvider).themeColor.descColor(),
+                  color: checked
+                      ? ref.watch(themeProvider).primaryColor
+                      : ref.watch(themeProvider).themeColor.descColor(),
                 ),
               ),
             ),
@@ -1031,11 +1011,10 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
                           maxLines: 1,
                           style: TextStyle(
                             overflow: TextOverflow.ellipsis,
-                            color:
-                                ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .titleColor(),
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .titleColor(),
                             fontSize: 17,
                           ),
                         ),
@@ -1044,29 +1023,28 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
                     const SizedBox(width: 5),
                     deleting
                         ? const StatusWidget(
-                          title: "删除中",
-                          color: Color(0xffFB5858),
-                        )
+                            title: "删除中",
+                            color: Color(0xffFB5858),
+                          )
                         : (bean.status == 1
-                            ? StatusWidget(
-                              title: "已安装",
-                              color: ref.watch(themeProvider).primaryColor,
-                            )
-                            : (bean.status == 2
-                                ? const StatusWidget(
-                                  title: "安装失败",
-                                  color: Color(0xffFB5858),
+                              ? StatusWidget(
+                                  title: "已安装",
+                                  color: ref.watch(themeProvider).primaryColor,
                                 )
-                                : (bean.status == 6
-                                    ? StatusWidget(
-                                      title: "排队中",
-                                      color:
-                                          ref
-                                              .watch(themeProvider)
-                                              .themeColor
-                                              .descColor(),
-                                    )
-                                    : const RunningWidget(text: "安装中")))),
+                              : (bean.status == 2
+                                    ? const StatusWidget(
+                                        title: "安装失败",
+                                        color: Color(0xffFB5858),
+                                      )
+                                    : (bean.status == 6
+                                          ? StatusWidget(
+                                              title: "排队中",
+                                              color: ref
+                                                  .watch(themeProvider)
+                                                  .themeColor
+                                                  .descColor(),
+                                            )
+                                          : const RunningWidget(text: "安装中")))),
                     Expanded(
                       child: Align(
                         alignment: Alignment.centerRight,
@@ -1079,11 +1057,10 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
                             maxLines: 1,
                             style: TextStyle(
                               overflow: TextOverflow.ellipsis,
-                              color:
-                                  ref
-                                      .watch(themeProvider)
-                                      .themeColor
-                                      .descColor(),
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .descColor(),
                               fontSize: 12,
                             ),
                           ),
@@ -1147,13 +1124,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
         cyberMode: false,
         width: double.infinity,
         onTap: () {
-          reInstall(
-            bean.name ?? "",
-            context,
-            ref,
-            bean.sId,
-            bean.id,
-          );
+          reInstall(bean.name ?? "", context, ref, bean.sId, bean.id);
         },
       ),
       AppSlideButton(
@@ -1185,66 +1156,63 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
       // 解决：1.非赛博模式 BackdropFilter 在白色 Container 内部导致模糊层级错误
       //      2.列表项重复 BackdropFilter 导致滚动卡顿（GlassListItemCard 自带 RepaintBoundary）
       //      3.两种模式卡片样式不一致
-      final slidableChild =
-          isCyber
-              ? CyberSlidable(
-                slidableKey: ValueKey(bean.mustId),
-                enabled: !editMode && !deleting,
-                endActions: cyberEndActions,
-                // 卡片共享展开：点击卡片 → 卡片隐藏 → 容器从卡片矩形展开日志页
-                child: CardTransitionSource(
-                  sourceBuilder: (ctx) => depRow,
-                  pageBuilder:
-                      (context) => InTimeDepLogPage(
-                        bean.sId ?? bean.id.toString(),
-                        true,
-                        bean.name ?? "",
-                      ),
-                  blurSigma: 6,
-                  blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
-                  onResult: (value) async {
-                    await ref
-                        .read(
-                          SingleAccountPageState.ofDependencyProvider(context)(
-                            getProviderName(context),
-                          ),
-                        )
-                        .loadData(context, type.apiType);
-                  },
-                  child: cardContent,
+      final slidableChild = isCyber
+          ? CyberSlidable(
+              slidableKey: ValueKey(bean.mustId),
+              enabled: !editMode && !deleting,
+              endActions: cyberEndActions,
+              // 卡片共享展开：点击卡片 → 卡片隐藏 → 容器从卡片矩形展开日志页
+              child: CardTransitionSource(
+                sourceBuilder: (ctx) => depRow,
+                pageBuilder: (context) => InTimeDepLogPage(
+                  bean.sId ?? bean.id.toString(),
+                  true,
+                  bean.name ?? "",
                 ),
-              )
-              : Slidable(
-                key: ValueKey(bean.mustId),
-                enabled: !editMode && !deleting,
-                endActionPane: ActionPane(
-                  motion: const ScrollMotion(),
-                  extentRatio: 0.55,
-                  children: slideActions,
+                blurSigma: 6,
+                blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
+                onResult: (value) async {
+                  await ref
+                      .read(
+                        SingleAccountPageState.ofDependencyProvider(context)(
+                          getProviderName(context),
+                        ),
+                      )
+                      .loadData(context, type.apiType);
+                },
+                child: cardContent,
+              ),
+            )
+          : Slidable(
+              key: ValueKey(bean.mustId),
+              enabled: !editMode && !deleting,
+              endActionPane: ActionPane(
+                motion: const ScrollMotion(),
+                extentRatio: 0.55,
+                children: slideActions,
+              ),
+              // 卡片共享展开：点击卡片 → 卡片隐藏 → 容器从卡片矩形展开日志页
+              child: CardTransitionSource(
+                sourceBuilder: (ctx) => depRow,
+                pageBuilder: (context) => InTimeDepLogPage(
+                  bean.sId ?? bean.id.toString(),
+                  true,
+                  bean.name ?? "",
                 ),
-                // 卡片共享展开：点击卡片 → 卡片隐藏 → 容器从卡片矩形展开日志页
-                child: CardTransitionSource(
-                  sourceBuilder: (ctx) => depRow,
-                  pageBuilder:
-                      (context) => InTimeDepLogPage(
-                        bean.sId ?? bean.id.toString(),
-                        true,
-                        bean.name ?? "",
-                      ),
-                  blurSigma: 6,
-                  blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
-                  onResult: (value) async {
-                    await ref
-                        .read(
-                          SingleAccountPageState.ofDependencyProvider(context)(
-                            getProviderName(context),
-                          ),
-                        )
-                        .loadData(context, type.apiType);
-                  },
-                  child: cardContent,
-                ),
-              );
+                blurSigma: 6,
+                blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
+                onResult: (value) async {
+                  await ref
+                      .read(
+                        SingleAccountPageState.ofDependencyProvider(context)(
+                          getProviderName(context),
+                        ),
+                      )
+                      .loadData(context, type.apiType);
+                },
+                child: cardContent,
+              ),
+            );
 
       return GlassListItemCard(
         sigma: 8,
@@ -1264,12 +1232,11 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
         child: cardContent,
       ),
       sourceBuilder: (ctx) => cardContent,
-      pageBuilder:
-          (context) => InTimeDepLogPage(
-            bean.sId ?? bean.id.toString(),
-            true,
-            bean.name ?? "",
-          ),
+      pageBuilder: (context) => InTimeDepLogPage(
+        bean.sId ?? bean.id.toString(),
+        true,
+        bean.name ?? "",
+      ),
       onResult: (_) async {
         await ref
             .read(
@@ -1305,9 +1272,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
       isPinned: false,
       margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
       child: ClipPath(
-        clipper: ShapeBorderClipper(
-          shape: appCornerBorder(radius: 18),
-        ),
+        clipper: ShapeBorderClipper(shape: appCornerBorder(radius: 18)),
         child: Slidable(
           key: ValueKey(bean.mustId),
           enabled: !editMode && !deleting,
@@ -1400,13 +1365,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
               getProviderName(context1),
             ).notifier,
           )
-          .del(
-            context1,
-            type.apiType,
-            [sId],
-            [id],
-            keys: [bean.mustId],
-          );
+          .del(context1, type.apiType, [sId], [id], keys: [bean.mustId]);
       // 主题包：删除失败时恢复卡片原状态（成功时列表已刷新，卡片消失）
       if (!wallpaperMode && !ok && mounted) {
         setState(() {

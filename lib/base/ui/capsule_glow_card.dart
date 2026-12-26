@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/theme_scope.dart';
+import 'package:qinglong_app/base/theme.dart';
 
 /// 胶囊高光内发光卡片容器（可复用组件）
 ///
@@ -128,25 +130,17 @@ class CapsuleGlowCard extends StatelessWidget {
       ];
     }
 
-    final Color borderColor = isCyber
-        ? CyberColors.cyan.withValues(alpha: isPinned ? 0.6 : 0.2)
-        : Colors.white;
+    final Color borderColor = context.themeColors.capsuleBorderColor(isPinned);
     // 赛博置顶边框：newPinnedStyle 1.25px，默认 1.5px（未置顶均 1px）
-    final double borderWidth = isCyber
-        ? (isPinned ? (newPinnedStyle ? 1.25 : 1.5) : 1)
-        : 1;
+    final double borderWidth = context.themeColors.capsuleBorderWidth(
+      isPinned,
+      newPinnedStyle,
+    );
 
-    final Color backgroundColor = isCyber
-        ? CyberColors.cardBg
-        // 苹果：newPinnedStyle 互换（置顶浅 #F7F7F7 / 未置顶灰 #EDEDF2），
-        // 默认原样式（未置顶 #F7F7F7 / 置顶 #EDEDF2）
-        : (newPinnedStyle
-            ? (isPinned
-                ? const Color(0xFFF7F7F7)
-                : const Color(0xFFEDEDF2))
-            : (isPinned
-                ? const Color(0xFFEDEDF2)
-                : const Color(0xFFF7F7F7)));
+    final Color backgroundColor = context.themeColors.capsuleCardBg(
+      isPinned,
+      newPinnedStyle,
+    );
 
     final double cornerRadius = borderRadius?.topLeft.x ?? 18;
     final bool useContinuous =

@@ -75,10 +75,9 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
     final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
       // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : (isCyber ? Colors.transparent : null),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
         title: "通知设置",
@@ -92,9 +91,9 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
       ),
       body: KeyboardAvoidingView(
         child: _pageBackground(
-            loading
-                ? const Center(child: LoadingWidget())
-                : SingleChildScrollView(
+          loading
+              ? const Center(child: LoadingWidget())
+              : SingleChildScrollView(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 15,
@@ -124,33 +123,30 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
                           // 透明背景由外层毛玻璃卡壳提供底色圆角。
                           _selectorShell(
                             SelectorCard(
-                                title:
-                                    current != null
-                                        ? getNameByKey(current!.name)
-                                        : "请选择",
-                                subtitle: "通知方式",
-                                collapseOnSelect: true,
-                                items:
-                                    list
-                                        .map(
-                                          (bean) => SelectorCardItem(
-                                            title: getNameByKey(bean.name),
-                                            subtitle:
-                                                bean.children.isEmpty
-                                                    ? "已关闭通知"
-                                                    : "${bean.children.length} 项配置",
-                                            selected: current?.key == bean.key,
-                                            onTap: () {
-                                              setState(() {
-                                                current = bean;
-                                              });
-                                            },
-                                          ),
-                                        )
-                                        .toList(),
-                              ),
-                              ),
-                              Column(
+                              title: current != null
+                                  ? getNameByKey(current!.name)
+                                  : "请选择",
+                              subtitle: "通知方式",
+                              collapseOnSelect: true,
+                              items: list
+                                  .map(
+                                    (bean) => SelectorCardItem(
+                                      title: getNameByKey(bean.name),
+                                      subtitle: bean.children.isEmpty
+                                          ? "已关闭通知"
+                                          : "${bean.children.length} 项配置",
+                                      selected: current?.key == bean.key,
+                                      onTap: () {
+                                        setState(() {
+                                          current = bean;
+                                        });
+                                      },
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+                          Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children:
@@ -175,70 +171,78 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
                                             Wrap(
                                               spacing: 10,
                                               runSpacing: 10,
-                                              children:
-                                                  e.options!
-                                                      .map(
-                                                        (opt) => SelectableChip(
-                                                          label: opt.label,
-                                                          selected:
+                                              children: e.options!
+                                                  .map(
+                                                    (opt) => SelectableChip(
+                                                      label: opt.label,
+                                                      selected:
+                                                          e.controller.text ==
+                                                          opt.value,
+                                                      onToggle: (_) {
+                                                        setState(() {
+                                                          e.controller.text =
                                                               e
                                                                       .controller
                                                                       .text ==
-                                                                  opt.value,
-                                                          onToggle: (_) {
-                                                            setState(() {
-                                                              e.controller.text =
-                                                                  e.controller
-                                                                              .text ==
-                                                                          opt
-                                                                              .value
-                                                                      ? ''
-                                                                      : opt.value;
-                                                            });
-                                                          },
-                                                        ),
-                                                      )
-                                                      .toList(),
+                                                                  opt.value
+                                                              ? ''
+                                                              : opt.value;
+                                                        });
+                                                      },
+                                                    ),
+                                                  )
+                                                  .toList(),
                                             )
                                           else
-                                            // 壁纸包：壁纸版的 GlassTextField；主题包：主题版原来的 TextField（赛博用 CyberInputDecoration）
-                                            if (wallpaperMode)
-                                              GlassTextField(
-                                                controller: e.controller,
-                                                hintText: "请输入${e.key}",
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  color: isCyber ? CyberColors.titleWhite : null,
-                                                  fontFamily: 'MiSans',
-                                                ),
-                                              )
-                                            else
-                                              TextField(
-                                                contextMenuBuilder: copyableEditableTextMenu,
-                                                controller: e.controller,
-                                                textAlignVertical: TextAlignVertical.center,
-                                                decoration:
-                                                    isCyber
-                                                        ? CyberInputDecoration.standard.copyWith(
-                                                          hintText: "请输入${e.key}",
-                                                        )
-                                                        : InputDecoration(hintText: "请输入${e.key}"),
-                                                autofocus: false,
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  color: isCyber ? CyberColors.titleWhite : null,
-                                                ),
+                                          // 壁纸包：壁纸版的 GlassTextField；主题包：主题版原来的 TextField（赛博用 CyberInputDecoration）
+                                          if (wallpaperMode)
+                                            GlassTextField(
+                                              controller: e.controller,
+                                              hintText: "请输入${e.key}",
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                color: ref
+                                                    .watch(themeProvider)
+                                                    .themeColor
+                                                    .titleOrNull(),
+                                                fontFamily: 'MiSans',
                                               ),
+                                            )
+                                          else
+                                            TextField(
+                                              contextMenuBuilder:
+                                                  copyableEditableTextMenu,
+                                              controller: e.controller,
+                                              textAlignVertical:
+                                                  TextAlignVertical.center,
+                                              decoration: isCyber
+                                                  ? CyberInputDecoration
+                                                        .standard
+                                                        .copyWith(
+                                                          hintText:
+                                                              "请输入${e.key}",
+                                                        )
+                                                  : InputDecoration(
+                                                      hintText: "请输入${e.key}",
+                                                    ),
+                                              autofocus: false,
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                color: ref
+                                                    .watch(themeProvider)
+                                                    .themeColor
+                                                    .titleOrNull(),
+                                              ),
+                                            ),
                                           const SizedBox(height: 10),
                                           Text(
                                             e.name,
                                             style: TextStyle(
                                               fontSize: 12,
-                                              color:
-                                                  ref
-                                                      .watch(themeProvider)
-                                                      .themeColor
-                                                      .descColor(),
+                                              color: ref
+                                                  .watch(themeProvider)
+                                                  .themeColor
+                                                  .descColor(),
                                             ),
                                           ),
                                         ],
@@ -252,7 +256,8 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
                     ),
                   ),
                 ),
-      )),
+        ),
+      ),
     );
     return isCyber ? CyberBackground(child: scaffold) : scaffold;
   }
@@ -284,15 +289,13 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
       "goCqHttpBot": [
         {
           "label": 'goCqHttpBotUrl',
-          "tip":
-              '推送到个人QQ: http://127.0.0.1/send_private_msg，群：http://127.0.0.1/send_group_msg',
+          "tip": '推送到个人QQ: http://127.0.0.1/send_private_msg，群：http://127.0.0.1/send_group_msg',
           "required": true,
         },
         {"label": 'goCqHttpBotToken', "tip": '访问密钥', "required": true},
         {
           "label": 'goCqHttpBotQq',
-          "tip":
-              '如果GOBOT_URL设置 /send_private_msg 则需要填入 user_id=个人QQ 相反如果是 /send_group_msg 则需要填入 group_id=QQ群',
+          "tip": '如果GOBOT_URL设置 /send_private_msg 则需要填入 user_id=个人QQ 相反如果是 /send_group_msg 则需要填入 group_id=QQ群',
           "required": true,
         },
       ],
@@ -324,8 +327,7 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
       "telegramBot": [
         {
           "label": 'telegramBotToken',
-          "tip":
-              'telegram机器人的token，例如：1077xxx4424:AAFjv0FcqxxxxxxgEMGfi22B4yh15R5uw',
+          "tip": 'telegram机器人的token，例如：1077xxx4424:AAFjv0FcqxxxxxxgEMGfi22B4yh15R5uw',
           "required": true,
         },
         {
@@ -347,8 +349,7 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
       "dingtalkBot": [
         {
           "label": 'dingtalkBotToken',
-          "tip":
-              '钉钉机器人webhook token，例如：5a544165465465645d0f31dca676e7bd07415asdasd',
+          "tip": '钉钉机器人webhook token，例如：5a544165465465645d0f31dca676e7bd07415asdasd',
           "required": true,
         },
         {
@@ -359,24 +360,21 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
       "weWorkBot": [
         {
           "label": 'weWorkBotKey',
-          "tip":
-              '企业微信机器人的 webhook(详见文档 https://work.weixin.qq.com/api/doc/90000/90136/91770)，例如：693a91f6-7xxx-4bc4-97a0-0ec2sifa5aaa',
+          "tip": '企业微信机器人的 webhook(详见文档 https://work.weixin.qq.com/api/doc/90000/90136/91770)，例如：693a91f6-7xxx-4bc4-97a0-0ec2sifa5aaa',
           "required": true,
         },
       ],
       "weWorkApp": [
         {
           "label": 'weWorkAppKey',
-          "tip":
-              'corpid,corpsecret,touser(注:多个成员ID使用|隔开),agentid,消息类型(选填,不填默认文本消息类型) 注意用,号隔开(英文输入法的逗号)，例如：wwcfrs,B-76WERQ,qinglong,1000001,2COat',
+          "tip": 'corpid,corpsecret,touser(注:多个成员ID使用|隔开),agentid,消息类型(选填,不填默认文本消息类型) 注意用,号隔开(英文输入法的逗号)，例如：wwcfrs,B-76WERQ,qinglong,1000001,2COat',
           "required": true,
         },
       ],
       "aibotk": [
         {
           "label": 'aibotkKey',
-          "tip":
-              '密钥key，智能微秘书个人中心获取apikey，申请地址：https://wechat.aibotk.com/signup?from=ql',
+          "tip": '密钥key，智能微秘书个人中心获取apikey，申请地址：https://wechat.aibotk.com/signup?from=ql',
           "required": true,
         },
         {
@@ -390,8 +388,7 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
         },
         {
           "label": 'aibotkName',
-          "tip":
-              '要发送的用户昵称或群名，如果目标是群，需要填群名，如果目标是好友，需要填好友昵称',
+          "tip": '要发送的用户昵称或群名，如果目标是群，需要填群名，如果目标是好友，需要填好友昵称',
           "required": true,
         },
       ],
@@ -411,15 +408,13 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
         },
         {
           "label": 'pushPlusUser',
-          "tip":
-              '一对多推送的“群组编码”（一对多推送下面->您的群组(如无则新建)->群组编码，如果您是创建群组人。也需点击“查看二维码”扫描绑定，否则不能接受群组消息推送）',
+          "tip": '一对多推送的“群组编码”（一对多推送下面->您的群组(如无则新建)->群组编码，如果您是创建群组人。也需点击“查看二维码”扫描绑定，否则不能接受群组消息推送）',
         },
       ],
       "wePlusBot": [
         {
           "label": 'wePlusBotToken',
-          "tip":
-              '用户令牌，扫描登录后 我的—>设置->令牌 中获取，参考 https://www.weplusbot.com/',
+          "tip": '用户令牌，扫描登录后 我的—>设置->令牌 中获取，参考 https://www.weplusbot.com/',
           "required": true,
         },
         {"label": 'wePlusBotReceiver', "tip": '消息接收人'},
@@ -447,14 +442,12 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
       "openiLink": [
         {
           "label": 'openiLinkAppToken',
-          "tip":
-              'OpeniLink的app_token，在OpeniLink Hub后台安装App后获取，参考 https://openilink.com/docs/hub/apps',
+          "tip": 'OpeniLink的app_token，在OpeniLink Hub后台安装App后获取，参考 https://openilink.com/docs/hub/apps',
           "required": true,
         },
         {
           "label": 'openiLinkHubUrl',
-          "tip":
-              'OpeniLink Hub地址，默认为 https://hub.openilink.com，自建Hub时填写自己的地址',
+          "tip": 'OpeniLink Hub地址，默认为 https://hub.openilink.com，自建Hub时填写自己的地址',
         },
         {
           "label": 'openiLinkContextToken',
@@ -464,14 +457,12 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
       "wpush": [
         {
           "label": 'wpushApiKey',
-          "tip":
-              'WPUSH的API Key，在 https://wpush.cn/settings 获取，参考 https://wpush.cn/docs',
+          "tip": 'WPUSH的API Key，在 https://wpush.cn/settings 获取，参考 https://wpush.cn/docs',
           "required": true,
         },
         {
           "label": 'wpushChannel',
-          "tip":
-              '推送渠道，支持 wechat/app/sms/mail/webhook/dingtalk/feishu/wechat_work/clawbot/qqbot，默认 wechat',
+          "tip": '推送渠道，支持 wechat/app/sms/mail/webhook/dingtalk/feishu/wechat_work/clawbot/qqbot，默认 wechat',
         },
         {
           "label": 'wpushTopicCode',
@@ -482,14 +473,14 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
       "opush": [
         {
           "label": 'opushKey',
-          "tip":
-              'Opush 的推送 key 或完整推送地址，在 Opush App 或 https://app.opu.sh 获取，例如：https://opu.sh/XXXXXXXX',
+          "tip": 'Opush 的推送 key 或完整推送地址，在 Opush App 或 https://app.opu.sh 获取，例如：https://opu.sh/XXXXXXXX',
           "required": true,
         },
         {"label": 'opushGroup', "tip": 'Opush 推送消息的分组，可选'},
         {
           "label": 'opushLevel',
-          "tip": 'Opush 推送消息的级别：active、timeSensitive、passive、critical，默认 active',
+          "tip":
+              'Opush 推送消息的级别：active、timeSensitive、passive、critical，默认 active',
         },
         {"label": 'opushUrl', "tip": 'Opush 推送消息的跳转 URL，可选'},
       ],
@@ -500,8 +491,7 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
       "email": [
         {
           "label": 'emailService',
-          "tip":
-              '邮箱服务名称，比如126、163、Gmail、QQ等，支持列表https://nodemailer.com/smtp/well-known/',
+          "tip": '邮箱服务名称，比如126、163、Gmail、QQ等，支持列表https://nodemailer.com/smtp/well-known/',
           "required": true,
         },
         {"label": 'emailUser', "tip": '邮箱地址', "required": true},
@@ -513,10 +503,7 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
           "tip": '飞书群组机器人：https://www.feishu.cn/hc/zh-CN/articles/360024984973',
           "required": true,
         },
-        {
-          "label": 'larkSecret',
-          "tip": '飞书群组机器人加签密钥，安全设置中开启签名校验后获得',
-        },
+        {"label": 'larkSecret', "tip": '飞书群组机器人加签密钥，安全设置中开启签名校验后获得'},
       ],
       "pushMe": [
         {
@@ -526,21 +513,18 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
         },
         {
           "label": 'pushMeUrl',
-          "tip":
-              '自建的PushMeServer消息接口地址，例如：http://127.0.0.1:3010，不填则使用官方消息接口',
+          "tip": '自建的PushMeServer消息接口地址，例如：http://127.0.0.1:3010，不填则使用官方消息接口',
         },
       ],
       "chronocat": [
         {
           "label": 'chronocatURL',
-          "tip":
-              'Chronocat Red 服务的连接地址 https://chronocat.vercel.app/install/docker/official/',
+          "tip": 'Chronocat Red 服务的连接地址 https://chronocat.vercel.app/install/docker/official/',
           "required": true,
         },
         {
           "label": 'chronocatQQ',
-          "tip":
-              '个人:user_id=个人QQ 群则填入group_id=QQ群 多个用英文;隔开同时支持个人和群 如：user_id=xxx;group_id=xxxx;group_id=xxxxx',
+          "tip": '个人:user_id=个人QQ 群则填入group_id=QQ群 多个用英文;隔开同时支持个人和群 如：user_id=xxx;group_id=xxxx;group_id=xxxxx',
           "required": true,
         },
         {
@@ -685,9 +669,8 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
     if (current == null || current!.key == "已关闭") {
       EasyLoading.show(status: "提交中");
 
-      var response = await SingleAccountPageState.ofApi(
-        context,
-      ).updateNotifcation({});
+      var response = await SingleAccountPageState.ofApi(context)
+          .updateNotifcation({});
       EasyLoading.dismiss();
       if (!mounted) return;
       if (response.success) {
@@ -713,9 +696,8 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
 
     params["type"] = current!.key.toString();
     params.addAll(current!.children2Json());
-    var response = await SingleAccountPageState.ofApi(
-      context,
-    ).updateNotifcation(params);
+    var response = await SingleAccountPageState.ofApi(context)
+        .updateNotifcation(params);
     EasyLoading.dismiss();
     if (!mounted) return;
     if (response.success) {
@@ -829,24 +811,23 @@ Widget _pageBackground(Widget child) =>
 /// 通知方式选择卡的外壳按包分流：
 /// 壁纸包 = 毛玻璃（模糊值读「卡片模糊值」设置 spCardBlurSigma）+ 描边容器（壁纸版写法）；
 /// 主题包 = 主题版的 OtherPageCard（无边距、无内边距）。
-Widget _selectorShell(Widget child) =>
-    wallpaperMode
-        ? OptimizedFrostedGlass(
-          sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            decoration: ShapeDecoration(
-              color: Colors.transparent,
-              shape: appCornerBorder(
-                radius: 18,
-                side: BorderSide(color: CyberColors.cardStroke, width: 1),
-              ),
+Widget _selectorShell(Widget child) => wallpaperMode
+    ? OptimizedFrostedGlass(
+        sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          decoration: ShapeDecoration(
+            color: Colors.transparent,
+            shape: appCornerBorder(
+              radius: 18,
+              side: BorderSide(color: CyberColors.cardStroke, width: 1),
             ),
-            child: child,
           ),
-        )
-        : OtherPageCard.continuous(
-          margin: EdgeInsets.zero,
-          padding: EdgeInsets.zero,
           child: child,
-        );
+        ),
+      )
+    : OtherPageCard.continuous(
+        margin: EdgeInsets.zero,
+        padding: EdgeInsets.zero,
+        child: child,
+      );

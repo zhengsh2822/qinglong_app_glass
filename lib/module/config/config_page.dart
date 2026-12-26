@@ -24,6 +24,7 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/utils/utils.dart';
 
 import 'config_viewmodel.dart';
+
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
@@ -79,9 +80,8 @@ class ConfigPageState extends ConsumerState<ConfigPage>
   }
 
   Future<void> loadConfigData(BuildContext context) async {
-    HttpResponse<String> result = await SingleAccountPageState.ofApi(
-      context,
-    ).content("config.sh");
+    HttpResponse<String> result = await SingleAccountPageState.ofApi(context)
+        .content("config.sh");
     if (!context.mounted) return;
     if (result.success && result.bean != null) {
       configContent = result.bean;
@@ -138,9 +138,7 @@ class ConfigPageState extends ConsumerState<ConfigPage>
             onPressed: () {
               Navigator.of(context)
                   .push(
-                    appPageRoute(
-                      builder: (context) => const AddConfigPage(),
-                    ),
+                    appPageRoute(builder: (context) => const AddConfigPage()),
                   )
                   .then((value) {
                     if (!context.mounted) return;
@@ -213,27 +211,26 @@ class ConfigPageState extends ConsumerState<ConfigPage>
             }
           }
 
-          final Widget content =
-              model.list.isEmpty
-                  ? const EmptyWidget()
-                  : RefreshIndicator(
-                    color: Theme.of(context).primaryColor,
-                    onRefresh: () async {
-                      await loadConfigData(context);
-                      if (!context.mounted) return;
-                      return model.loadData(context, false);
-                    },
-                    child: ListView(
-                      controller: _scrollController,
-                      primary: false,
-                      padding: const EdgeInsets.only(
-                        bottom: kBottomNavigationBarHeight + 50,
-                      ),
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      children: list,
+          final Widget content = model.list.isEmpty
+              ? const EmptyWidget()
+              : RefreshIndicator(
+                  color: Theme.of(context).primaryColor,
+                  onRefresh: () async {
+                    await loadConfigData(context);
+                    if (!context.mounted) return;
+                    return model.loadData(context, false);
+                  },
+                  child: ListView(
+                    controller: _scrollController,
+                    primary: false,
+                    padding: const EdgeInsets.only(
+                      bottom: kBottomNavigationBarHeight + 50,
                     ),
-                  );
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    children: list,
+                  ),
+                );
           // 与环境变量页、定时任务页同一写法：两种外观下保持同一棵树（背景层随外观增减），
           // 切换外观时列表和滚动位置原样保留，不整棵重建
           return CyberBackground(isCyber: isCyber, child: content);
@@ -280,17 +277,13 @@ class ConfigCell extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 // 取色、字重、字体按包分流：壁纸包读壁纸版自定义字色（MiSans），
                 // 主题包跟随主题取色和全局字重（四档 400/500/600/700），统一三个模式
-                color:
-                    wallpaperMode
-                        ? (isCyber
-                            ? CyberColors.titleWhite
-                            : AppleColors.textPrimary)
-                        : ref.watch(themeProvider).themeColor.titleColor(),
+                color: wallpaperMode
+                    ? (ref.watch(themeProvider).themeColor.titleText())
+                    : ref.watch(themeProvider).themeColor.titleColor(),
                 fontSize: 17,
-                fontWeight:
-                    wallpaperMode
-                        ? (isCyber ? null : FontWeight.w600)
-                        : FontWeight(ref.watch(textWeightProvider)),
+                fontWeight: wallpaperMode
+                    ? (ref.watch(themeProvider).themeColor.configTitleWeight())
+                    : FontWeight(ref.watch(textWeightProvider)),
                 fontFamily: wallpaperMode ? 'MiSans' : null,
               ),
             ),
@@ -315,7 +308,7 @@ class ConfigCell extends ConsumerWidget {
           if (wallpaperMode)
             Container(
               margin: EdgeInsets.symmetric(
-                horizontal: isCyber ? 12 : AppleColors.spaceMd,
+                horizontal: ref.watch(themeProvider).themeColor.cardMargin(),
                 vertical: 6,
               ),
               // 卡片共享展开：点击卡片 → 卡片隐藏 → 容器从卡片矩形展开详情页
@@ -341,12 +334,17 @@ class ConfigCell extends ConsumerWidget {
                       // 形状走连续曲率，与毛玻璃裁剪轮廓完全重合
                       shape: appCornerBorder(
                         radius: AppleColors.radiusCard,
-                        side: BorderSide(color: CyberColors.cardStroke, width: 1),
+                        side: BorderSide(
+                          color: CyberColors.cardStroke,
+                          width: 1,
+                        ),
                       ),
                     ),
                     child: Material(
                       color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(AppleColors.radiusCard),
+                      borderRadius: BorderRadius.circular(
+                        AppleColors.radiusCard,
+                      ),
                       child: configContent,
                     ),
                   ),
@@ -382,7 +380,7 @@ class ConfigCell extends ConsumerWidget {
                 ),
               ),
             ),
-          isCyber ? const SizedBox.shrink() : const SizedBox.shrink(),
+          const SizedBox.shrink(),
         ],
       ),
     );

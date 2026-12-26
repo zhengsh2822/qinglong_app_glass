@@ -79,8 +79,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (!widget.fromAddNewAccount) {
       _hostController.text =
           SingleAccountPageState.ofUserInfo(context).host ?? "";
-      _allowSelfSigned =
-          SingleAccountPageState.ofUserInfo(context).allowSelfSigned;
+      _allowSelfSigned = SingleAccountPageState.ofUserInfo(context)
+          .allowSelfSigned;
       if (SingleAccountPageState.ofUserInfo(context).userName != null &&
           SingleAccountPageState.ofUserInfo(context).userName!.isNotEmpty) {
         if (SingleAccountPageState.ofUserInfo(context).useSecretLogined) {
@@ -160,14 +160,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       resizeToAvoidBottomInset: false,
       backgroundColor: wallpaperMode
           ? Colors.transparent
-          : (isCyber ? Colors.transparent : null),
+          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
       body: KeyboardAvoidingView(
         child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: isCyber
-              ? SystemUiOverlayStyle.light
-              : (ref.watch(themeProvider).themeMode == modeDark
-                    ? SystemUiOverlayStyle.light
-                    : SystemUiOverlayStyle.dark),
+          value: systemUiOverlayStyleFor(ref.watch(themeProvider).themeMode),
           child: SizedBox(
             height: MediaQuery.of(context).size.height,
             child: SingleChildScrollView(
@@ -286,9 +282,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       fontSize: 26,
       fontWeight: FontWeight.bold,
       color: wallpaperMode
-          ? (isCyber
-                ? CyberColors.titleWhite
-                : ref.watch(themeProvider).themeColor.title2Color())
+          ? (ref.watch(themeProvider).themeColor.titleText())
           : ref.watch(themeProvider).themeColor.titleColor(),
       fontFamily: 'MiSans',
     );
@@ -323,9 +317,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               onPressed: () => Navigator.of(context).pop(),
               child: Icon(
                 CupertinoIcons.chevron_back,
-                color: isCyber
-                    ? CyberColors.cyan
-                    : ref.watch(themeProvider).primaryColor,
+                color: ref.watch(themeProvider).primaryColor,
                 size: 26,
               ),
             ),
@@ -454,16 +446,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     bool obscureText = false,
     List<TextInputFormatter>? inputFormatters,
   }) {
-    final labelStyle = isCyber
-        ? const TextStyle(
-            fontSize: 14,
-            color: CyberColors.cyan,
-            fontFamily: 'MiSans',
-          )
-        : TextStyle(
-            fontSize: 14,
-            color: ref.watch(themeProvider).themeColor.descColor(),
-          );
+    final labelStyle = ref.watch(themeProvider).themeColor.loginLabelStyle();
     final Widget field = G2TextField(
       controller: controller,
       obscureText: obscureText,
@@ -471,51 +454,21 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       autofocus: false,
       onChanged: (_) => setState(() {}),
       style: wallpaperMode
-          ? (isCyber
-                ? TextStyle(
-                    fontSize: 14,
-                    color: CyberColors.titleWhite,
-                    fontFamily: 'MiSans',
-                  )
-                : TextStyle(
-                    fontSize: 16,
-                    color: ref.watch(themeProvider).themeColor.title2Color(),
-                  ))
+          ? (ref.watch(themeProvider).themeColor.loginInputStyle())
           : TextStyle(
               fontSize: 16,
               color: ref.watch(themeProvider).themeColor.titleColor(),
             ),
       hintText: hint,
       hintStyle: wallpaperMode
-          ? (isCyber
-                ? TextStyle(
-                    fontSize: 14,
-                    color: Colors.white.withValues(alpha: 0.3),
-                    fontFamily: 'MiSans',
-                  )
-                : TextStyle(
-                    fontSize: 15,
-                    color: ref.watch(themeProvider).themeColor.hintColor(),
-                  ))
+          ? (ref.watch(themeProvider).themeColor.loginHintStyle())
           : TextStyle(
               fontSize: 15,
               color: ref.watch(themeProvider).themeColor.hintColor(),
             ),
-      fillColor: isCyber
-          ? Colors.white.withValues(alpha: 0.05)
-          : (ref.watch(themeProvider).themeMode == modeWhite
-                ? Colors.black.withValues(alpha: 0.03)
-                : Colors.white.withValues(alpha: 0.05)),
-      borderColor: isCyber
-          ? Colors.transparent
-          : ref
-                .watch(themeProvider)
-                .themeColor
-                .title2Color()
-                .withValues(alpha: 0.2),
-      focusColor: isCyber
-          ? CyberColors.cyan
-          : ref.watch(themeProvider).primaryColor,
+      fillColor: ref.watch(themeProvider).themeColor.loginFieldFill(),
+      borderColor: ref.watch(themeProvider).themeColor.loginFieldBorder(),
+      focusColor: ref.watch(themeProvider).primaryColor,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     );
     return Column(
@@ -531,9 +484,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   /// 记住密码；面板是 https 时额外提供「允许自签证书」开关。
   Widget _buildRememberPassword(bool isCyber) {
     // 按规范化后的地址判断：中文输入法打出的全角「：」「。」或大写协议头也是 https
-    final bool https = Utils.normalizeHost(
-      _hostController.text,
-    ).startsWith("https://");
+    final bool https = Utils.normalizeHost(_hostController.text)
+        .startsWith("https://");
     final Color descColor = ref.watch(themeProvider).themeColor.descColor();
     final TextStyle labelStyle = TextStyle(color: descColor, fontSize: 14);
     return Padding(
@@ -548,10 +500,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               setState(() {});
             },
           ),
-          Text(
-            "记住密码",
-            style: labelStyle,
-          ),
+          Text("记住密码", style: labelStyle),
           const SizedBox(width: 10),
           if (https) ...[
             const Spacer(),
@@ -563,20 +512,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 // 取消勾选立即收回该账号已保存的信任（勾选仍要登录成功才保存，
                 // 避免误触后默认信任）
                 if (!_allowSelfSigned) {
-                  SingleAccountPageState.ofUserInfo(
-                    context,
-                  ).revokeSelfSignedTrust(
-                    SingleAccountPageState.ofIndex(context),
-                    Utils.normalizeHost(_hostController.text),
-                  );
+                  SingleAccountPageState.ofUserInfo(context)
+                      .revokeSelfSignedTrust(
+                        SingleAccountPageState.ofIndex(context),
+                        Utils.normalizeHost(_hostController.text),
+                      );
                 }
                 setState(() {});
               },
             ),
-            Text(
-              "允许自签证书",
-              style: labelStyle,
-            ),
+            Text("允许自签证书", style: labelStyle),
           ],
         ],
       ),
@@ -592,10 +537,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     return Checkbox(
       value: value,
       onChanged: onChanged,
-      checkColor: isCyber ? CyberColors.bg : Colors.white,
+      checkColor: ref.watch(themeProvider).themeColor.loginCheckColor(),
       fillColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return isCyber ? CyberColors.cyan : primaryColor;
+          return primaryColor;
         }
         return null;
       }),
@@ -641,24 +586,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               : BoxDecoration(
                   gradient: LinearGradient(
                     colors: canClick
-                        ? (isCyber
-                              ? [
-                                  CyberColors.cyan,
-                                  CyberColors.cyan.withValues(alpha: 0.85),
-                                ]
-                              : [
-                                  AppleColors.accent,
-                                  AppleColors.accent.withValues(alpha: 0.85),
-                                ])
-                        : (isCyber
-                              ? [
-                                  CyberColors.cyan.withValues(alpha: 0.3),
-                                  CyberColors.cyan.withValues(alpha: 0.2),
-                                ]
-                              : [
-                                  AppleColors.accent.withValues(alpha: 0.6),
-                                  AppleColors.accent.withValues(alpha: 0.6),
-                                ]),
+                        ? (ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .loginButtonColors())
+                        : (ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .loginButtonColorsSoft()),
                   ),
                   borderRadius: BorderRadius.all(
                     Radius.circular(AppleColors.radiusButton),
@@ -677,9 +612,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         style: TextStyle(
                           fontSize: 16,
                           color: Colors.white,
-                          fontWeight: isCyber
-                              ? FontWeight.bold
-                              : FontWeight.normal,
+                          fontWeight: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .loginTitleWeight(),
                           fontFamily: 'MiSans',
                         ),
                       ),
@@ -724,7 +660,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   /// 未登录状态导入 App 配置备份（账号 + 本地设置）
   Widget _buildImportBackupEntry(bool isCyber) {
     final Color color = wallpaperMode
-        ? (isCyber ? CyberColors.descColor : const Color(0xff555555))
+        ? (ref.watch(themeProvider).themeColor.loginDescText())
         : ref.watch(themeProvider).themeColor.descColor();
     return SafeArea(
       top: false,
@@ -792,9 +728,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   "历史账号",
                   style: TextStyle(
                     color: wallpaperMode
-                        ? (isCyber
-                              ? CyberColors.descColor
-                              : const Color(0xff555555))
+                        ? (ref.watch(themeProvider).themeColor.loginDescText())
                         : ref.read(themeProvider).themeColor.descColor(),
                     fontSize: 14,
                     fontFamily: 'MiSans',
@@ -838,9 +772,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           fontSize: 16,
                           // 弹窗卡片标题跟随全局字体粗细
                           fontWeight: FontWeight(ref.read(textWeightProvider)),
-                          color: isCyber
-                              ? CyberColors.cyan
-                              : ref.read(themeProvider).themeColor.titleColor(),
+                          color: ref
+                              .read(themeProvider)
+                              .themeColor
+                              .loginLinkText(),
                           fontFamily: 'MiSans',
                         ),
                       ),
@@ -871,19 +806,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     // 取色：壁纸分支用壁纸版原来的表达式（其中的非赛博分支在壁纸包里是死代码）；
     // 主题分支保持主题版写法，不引入写死的 CyberColors
     final Color hostColor = wallpaperMode
-        ? (isCyber
-              ? CyberColors.titleWhite
-              : ref.read(themeProvider).themeColor.titleColor())
+        ? (ref.read(themeProvider).themeColor.titleColor())
         : ref.read(themeProvider).themeColor.titleColor();
     final Color descColor = wallpaperMode
-        ? (isCyber
-              ? CyberColors.descColor
-              : ref.read(themeProvider).themeColor.descColor())
+        ? (ref.read(themeProvider).themeColor.descColor())
         : ref.read(themeProvider).themeColor.descColor();
     final Color iconColor = wallpaperMode
-        ? (isCyber
-              ? CyberColors.descColor
-              : (isDark ? Colors.white54 : Colors.black45))
+        ? (ref.watch(themeProvider).themeColor.loginAgreementText(isDark))
         : ref.read(themeProvider).themeColor.descColor();
     void onTap() {
       Navigator.of(context).pop();
@@ -944,11 +873,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           },
           child: Padding(
             padding: const EdgeInsets.all(4),
-            child: Icon(
-              CupertinoIcons.clear_thick,
-              size: 18,
-              color: iconColor,
-            ),
+            child: Icon(CupertinoIcons.clear_thick, size: 18, color: iconColor),
           ),
         ),
       ],
@@ -1125,9 +1050,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               ),
             );
       } else {
-        getIt<GlobalKey<NavigatorState>>(
-          instanceName: name,
-        ).currentState?.pushReplacementNamed(Routes.routeHomePage);
+        getIt<GlobalKey<NavigatorState>>(instanceName: name).currentState
+            ?.pushReplacementNamed(Routes.routeHomePage);
       }
     }
     context.findAncestorStateOfType<MultiAccountPageState>()?.updateIndex(

@@ -137,8 +137,9 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
         _triggerError = res.success ? null : (res.message ?? '加载失败');
         _triggers = page;
         // 多取一条判断是否还有更早记录；游标取本页最后一条
-        _nextCursor =
-            rows.length > _pageSize && page.isNotEmpty ? page.last : null;
+        _nextCursor = rows.length > _pageSize && page.isNotEmpty
+            ? page.last
+            : null;
         _olderFailed = false;
       });
       return;
@@ -165,8 +166,9 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
         return;
       }
       _triggers = [..._triggers, ...page];
-      _nextCursor =
-          rows.length > _pageSize && page.isNotEmpty ? page.last : null;
+      _nextCursor = rows.length > _pageSize && page.isNotEmpty
+          ? page.last
+          : null;
     });
   }
 
@@ -178,9 +180,8 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
       });
       return;
     }
-    final res = await SingleAccountPageState.ofApi(
-      context,
-    ).cronDailyResults(widget.cronId);
+    final res = await SingleAccountPageState.ofApi(context)
+        .cronDailyResults(widget.cronId);
     if (!mounted) return;
     setState(() {
       _dailyLoading = false;
@@ -267,10 +268,9 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
     _globalFw = FontWeight(ref.watch(textWeightProvider));
     final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
-    Widget content =
-        _tabController.index == 0
-            ? _buildTriggersTab(isCyber)
-            : _buildDailyTab(isCyber);
+    Widget content = _tabController.index == 0
+        ? _buildTriggersTab(isCyber)
+        : _buildDailyTab(isCyber);
 
     // 沉浸式悬浮 tab：列表与滚动内容铺满整个 body，卡片从 tab 下方穿过
     Widget body = Stack(
@@ -293,12 +293,9 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
     }
 
     return Scaffold(
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : isCyber
-              ? CyberColors.bg
-              : ref.watch(themeProvider).themeColor.bg2Color(),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(
         title: widget.cronName.isEmpty ? '触发记录' : widget.cronName,
         canBack: true,
@@ -425,7 +422,9 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
           (queued
               ? DateTime.now().millisecondsSinceEpoch
               : (skipped || state == 'stopped' ? row['finished_at'] : null));
-      if (queueEnd != null) queueWait = _formatElapsed(row['queued_at'], queueEnd);
+      if (queueEnd != null) {
+        queueWait = _formatElapsed(row['queued_at'], queueEnd);
+      }
     }
     String? launch;
     if (!queued && !skipped && row['scheduled_at'] != null) {
@@ -434,116 +433,109 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
     final dynamic exitCode = row['exit_code'];
 
     final Widget cardChild = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: stateColor,
-                  shape: BoxShape.circle,
-                ),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: stateColor,
+                shape: BoxShape.circle,
               ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              _label(state),
+              style: TextStyle(
+                fontSize: ref.watch(themeProvider).themeColor.fontSizeSm(),
+                fontWeight: _globalFw,
+                color: ref
+                    .watch(themeProvider)
+                    .themeColor
+                    .stateText(stateColor),
+              ),
+            ),
+            if (source.isNotEmpty) ...[
               const SizedBox(width: 8),
               Text(
-                _label(state),
+                _label(source),
                 style: TextStyle(
-                  fontSize: isCyber ? 14 : 15,
-                  fontWeight: _globalFw,
-                  color:
-                      isCyber
-                          ? stateColor
-                          : ref.watch(themeProvider).themeColor.titleColor(),
+                  fontSize: 12,
+                  color: ref.watch(themeProvider).themeColor.descColor(),
                 ),
               ),
-              if (source.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                Text(
-                  _label(source),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: ref.watch(themeProvider).themeColor.descColor(),
-                  ),
-                ),
-              ],
-              const Spacer(),
-              if (canViewLog)
-                GestureDetector(
-                  onTap: () => _openTriggerLog(row),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 2,
-                    ),
-                    child: Text(
-                      '查看日志',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: ref.watch(themeProvider).primaryColor,
-                      ),
-                    ),
-                  ),
-                ),
             ],
-          ),
-          const SizedBox(height: 10),
-          _buildInfoLine('时间', Utils.formatTimestampMs(start)),
-          if (reason != null && reason.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            _buildInfoLine('原因', _label(reason)),
+            const Spacer(),
+            if (canViewLog)
+              GestureDetector(
+                onTap: () => _openTriggerLog(row),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    '查看日志',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: ref.watch(themeProvider).primaryColor,
+                    ),
+                  ),
+                ),
+              ),
           ],
-          if (queueWait != null) ...[
-            const SizedBox(height: 4),
-            _buildInfoLine('排队等待', queueWait),
-          ],
-          if (launch != null) ...[
-            const SizedBox(height: 4),
-            _buildInfoLine(
-              '计划到命令启动',
-              skipped || unknown ? '-' : launch,
-            ),
-          ],
-          if (!queued &&
-              !skipped &&
-              !unknown &&
-              row['finished_at'] != null) ...[
-            const SizedBox(height: 4),
-            _buildInfoLine('结束', Utils.formatTimestampMs(row['finished_at'])),
-          ],
-          if (exitCode != null && exitCode.toString() != '0') ...[
-            const SizedBox(height: 4),
-            _buildInfoLine('退出码', exitCode.toString()),
-          ],
+        ),
+        const SizedBox(height: 10),
+        _buildInfoLine('时间', Utils.formatTimestampMs(start)),
+        if (reason != null && reason.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          _buildInfoLine('原因', _label(reason)),
         ],
+        if (queueWait != null) ...[
+          const SizedBox(height: 4),
+          _buildInfoLine('排队等待', queueWait),
+        ],
+        if (launch != null) ...[
+          const SizedBox(height: 4),
+          _buildInfoLine('计划到命令启动', skipped || unknown ? '-' : launch),
+        ],
+        if (!queued && !skipped && !unknown && row['finished_at'] != null) ...[
+          const SizedBox(height: 4),
+          _buildInfoLine('结束', Utils.formatTimestampMs(row['finished_at'])),
+        ],
+        if (exitCode != null && exitCode.toString() != '0') ...[
+          const SizedBox(height: 4),
+          _buildInfoLine('退出码', exitCode.toString()),
+        ],
+      ],
     );
     return wallpaperMode
         ? GlassCard(
-          margin: EdgeInsets.zero,
-          padding: const EdgeInsets.all(14),
-          child: cardChild,
-        )
+            margin: EdgeInsets.zero,
+            padding: const EdgeInsets.all(14),
+            child: cardChild,
+          )
         : CapsuleGlowCard.continuous(
-          isCyber: isCyber,
-          isPinned: false,
-          padding: const EdgeInsets.all(14),
-          child: cardChild,
-        );
+            isCyber: isCyber,
+            isPinned: false,
+            padding: const EdgeInsets.all(14),
+            child: cardChild,
+          );
   }
 
   void _openTriggerLog(Map<String, dynamic> row) {
     Navigator.of(context).push(
       appPageRoute(
         blurred: true,
-        builder:
-            (_) => InTimeLogPage(
-              widget.cronId,
-              false,
-              widget.cronName.isEmpty ? '触发日志' : widget.cronName,
-              command: widget.command,
-              triggerId: row['id']?.toString(),
-            ),
+        builder: (_) => InTimeLogPage(
+          widget.cronId,
+          false,
+          widget.cronName.isEmpty ? '触发日志' : widget.cronName,
+          command: widget.command,
+          triggerId: row['id']?.toString(),
+        ),
       ),
     );
   }
@@ -606,72 +598,78 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
     final Color titleColor = ref.watch(themeProvider).themeColor.titleColor();
     final Color descColor = ref.watch(themeProvider).themeColor.descColor();
     final Widget cardChild = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              row['day']?.toString() ?? '-',
+              style: TextStyle(
+                fontSize: ref.watch(themeProvider).themeColor.fontSizeSm(),
+                fontWeight: _globalFw,
+                color: titleColor,
+              ),
+            ),
+            const Spacer(),
+            if ((row['supplement'] as num?) != null &&
+                (row['supplement'] as num?) != 0)
               Text(
-                row['day']?.toString() ?? '-',
-                style: TextStyle(
-                  fontSize: isCyber ? 14 : 15,
-                  fontWeight: _globalFw,
-                  color: titleColor,
-                ),
+                '升级补记 ${n(row['supplement'])}',
+                style: TextStyle(fontSize: 12, color: descColor),
               ),
-              const Spacer(),
-              if ((row['supplement'] as num?) != null &&
-                  (row['supplement'] as num?) != 0)
-                Text(
-                  '升级补记 ${n(row['supplement'])}',
-                  style: TextStyle(fontSize: 12, color: descColor),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('按执行明细统计', style: TextStyle(fontSize: 12, color: descColor)),
-                    const SizedBox(height: 4),
-                    Text(
-                      '成功 ${n(row['exitSuccess'])} · 失败 ${n(row['exitFail'])}',
-                      style: TextStyle(fontSize: 13, color: titleColor),
-                    ),
-                  ],
-                ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '按执行明细统计',
+                    style: TextStyle(fontSize: 12, color: descColor),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '成功 ${n(row['exitSuccess'])} · 失败 ${n(row['exitFail'])}',
+                    style: TextStyle(fontSize: 13, color: titleColor),
+                  ),
+                ],
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('每日汇总', style: TextStyle(fontSize: 12, color: descColor)),
-                    const SizedBox(height: 4),
-                    Text(
-                      '成功 ${n(row['bookedSuccess'])} · 失败 ${n(row['bookedFail'])}',
-                      style: TextStyle(fontSize: 13, color: titleColor),
-                    ),
-                  ],
-                ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '每日汇总',
+                    style: TextStyle(fontSize: 12, color: descColor),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '成功 ${n(row['bookedSuccess'])} · 失败 ${n(row['bookedFail'])}',
+                    style: TextStyle(fontSize: 13, color: titleColor),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
+      ],
     );
     return wallpaperMode
         ? GlassCard(
-          margin: EdgeInsets.zero,
-          padding: const EdgeInsets.all(14),
-          child: cardChild,
-        )
+            margin: EdgeInsets.zero,
+            padding: const EdgeInsets.all(14),
+            child: cardChild,
+          )
         : CapsuleGlowCard.continuous(
-          isCyber: isCyber,
-          isPinned: false,
-          padding: const EdgeInsets.all(14),
-          child: cardChild,
-        );
+            isCyber: isCyber,
+            isPinned: false,
+            padding: const EdgeInsets.all(14),
+            child: cardChild,
+          );
   }
 
   Widget _buildInfoLine(String label, String value) {

@@ -1,7 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 
@@ -34,32 +32,31 @@ class SelectableChip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
 
-    final Color accentColor =
-        ref.watch(themeProvider).primaryColor;
-    final Color descColor =
-        isCyber ? CyberColors.descColor : AppleColors.textSecondary;
+    final Color accentColor = ref.watch(themeProvider).primaryColor;
+    final Color descColor = ref
+        .watch(themeProvider)
+        .themeColor
+        .searchDescText();
     // 选中态字体跟随自定义"主字体颜色"，未选中跟随"次字体颜色"
-    final Color selectedText =
-        ref.watch(themeProvider).customPrimaryTextColor;
-    final Color unselectedText =
-        ref.watch(themeProvider).customSecondaryTextColor;
+    final Color selectedText = ref.watch(themeProvider).customPrimaryTextColor;
+    final Color unselectedText = ref
+        .watch(themeProvider)
+        .customSecondaryTextColor;
     final FontWeight fw = FontWeight(ref.watch(textWeightProvider));
 
     // 选中态颜色
     final Color selectedBg = accentColor.withValues(alpha: 0.15);
     final Color selectedBorder = accentColor.withValues(alpha: 0.6);
     // 未选中态颜色
-    final Color unselectedBg = isCyber
-        ? Colors.white.withValues(alpha: 0.05)
-        : AppleColors.bgSecondary;
+    final Color unselectedBg = ref
+        .watch(themeProvider)
+        .themeColor
+        .chipUnselectedBg();
     final Color unselectedBorder = descColor.withValues(alpha: 0.3);
 
     return GestureDetector(
-      onTap: disabled || onToggle == null
-          ? null
-          : () => onToggle!(!selected),
+      onTap: disabled || onToggle == null ? null : () => onToggle!(!selected),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: ShapeDecoration(
@@ -81,7 +78,9 @@ class SelectableChip extends ConsumerWidget {
               size: 14,
               color: selected
                   ? accentColor
-                  : (disabled ? descColor.withValues(alpha: 0.5) : unselectedText),
+                  : (disabled
+                        ? descColor.withValues(alpha: 0.5)
+                        : unselectedText),
             ),
             const SizedBox(width: 4),
             Text(
@@ -91,7 +90,9 @@ class SelectableChip extends ConsumerWidget {
                 fontWeight: fw,
                 color: selected
                     ? selectedText
-                    : (disabled ? descColor.withValues(alpha: 0.5) : unselectedText),
+                    : (disabled
+                          ? descColor.withValues(alpha: 0.5)
+                          : unselectedText),
               ),
             ),
           ],

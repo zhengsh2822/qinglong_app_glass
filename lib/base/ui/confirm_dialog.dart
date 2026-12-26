@@ -8,6 +8,7 @@ import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/g2_text_field.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/utils/extension.dart';
+import 'package:qinglong_app/base/theme_scope.dart';
 
 const double _dialogBarrierDim = 0.65;
 const Duration _dialogTransitionDuration = Duration(milliseconds: 400);
@@ -48,11 +49,8 @@ class DialogButton extends StatelessWidget {
     } else {
       // 取消按钮：赛博模式用白色，非赛博模式用黑色（浅色背景下可见）
       btnColor = Colors.transparent;
-      textColor = isCyber ? Colors.white : AppleColors.textPrimary;
-      borderColor =
-          isCyber
-              ? Colors.white.withValues(alpha: 0.3)
-              : AppleColors.textPrimary.withValues(alpha: 0.3);
+      textColor = context.themeColors.plainText();
+      borderColor = context.themeColors.confirmBorder();
     }
 
     return Expanded(
@@ -63,16 +61,14 @@ class DialogButton extends StatelessWidget {
           decoration: ShapeDecoration(
             shape: appCornerBorder(
               radius: _dialogButtonRadius,
-              side:
-                  primary || danger
-                      ? BorderSide.none
-                      : BorderSide(color: borderColor, width: 1),
+              side: primary || danger
+                  ? BorderSide.none
+                  : BorderSide(color: borderColor, width: 1),
             ),
             // 确定按钮：赛博模式 alpha 0.2，非赛博模式完全主色（避免透明度太浅）
-            color:
-                primary || danger
-                    ? (isCyber ? btnColor.withValues(alpha: 0.2) : btnColor)
-                    : Colors.transparent,
+            color: primary || danger
+                ? (context.themeColors.confirmBtnBg(btnColor))
+                : Colors.transparent,
           ),
           child: Center(
             child: Text(
@@ -217,25 +213,27 @@ Widget _buildDialogPage({
                 ),
               ),
             ),
-            KeyboardAvoidingView(child: Center(
-              child: Opacity(
-                opacity: t,
-                child: Transform.scale(
-                  scale: 0.94 + 0.06 * t,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 380),
-                      child: CapsuleGlowCard.continuous(
-                        isCyber: isCyber,
-                        isPinned: false,
-                        child: child,
+            KeyboardAvoidingView(
+              child: Center(
+                child: Opacity(
+                  opacity: t,
+                  child: Transform.scale(
+                    scale: 0.94 + 0.06 * t,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 380),
+                        child: CapsuleGlowCard.continuous(
+                          isCyber: isCyber,
+                          isPinned: false,
+                          child: child,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            )),
+            ),
           ],
         ),
       );
@@ -279,6 +277,7 @@ Future<bool?> showConfirmDialog(
   BuildContext context, {
   required String title,
   String? content,
+
   /// 富内容（长文本、可滚动列表、可复制文本等）。
   /// 与 [content] 二选一，同时传时优先使用本参数。
   Widget? contentWidget,
@@ -330,9 +329,8 @@ Future<bool?> showConfirmDialog(
                     fontSize: 17,
                     // 标题跟随全局字体粗细（弹窗卡片统一）
                     fontWeight: FontWeight(
-                      ProviderScope.containerOf(
-                        context,
-                      ).read(textWeightProvider),
+                      ProviderScope.containerOf(context)
+                          .read(textWeightProvider),
                     ),
                     letterSpacing: 0.3,
                   ),

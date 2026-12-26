@@ -59,8 +59,8 @@ class AnimatedEditModeOverlay {
       return;
     }
     _entry = OverlayEntry(
-      builder:
-          (c) => _AnimatedOverlayHost(owner: this, contentBuilder: builder),
+      builder: (c) =>
+          _AnimatedOverlayHost(owner: this, contentBuilder: builder),
     );
     Overlay.of(context).insert(_entry!);
   }
@@ -118,19 +118,17 @@ class _AnimatedOverlayHostState extends ConsumerState<_AnimatedOverlayHost>
       reverseDuration: const Duration(milliseconds: 260),
     );
     // 从屏幕底部滑入
-    _slideOffset = Tween<Offset>(
-      begin: const Offset(0, 1),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        // 进场 easeOutCubic（末尾减速，自然的弹起感）
-        // 退场也用 easeOutCubic（起始快→末尾慢），末尾减速让整个滑出过程清晰可见
-        // （原先用 easeInCubic 末尾加速，最后阶段太快，看起来像直接消失）
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeOutCubic,
-      ),
-    );
+    _slideOffset = Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _controller,
+            // 进场 easeOutCubic（末尾减速，自然的弹起感）
+            // 退场也用 easeOutCubic（起始快→末尾慢），末尾减速让整个滑出过程清晰可见
+            // （原先用 easeInCubic 末尾加速，最后阶段太快，看起来像直接消失）
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeOutCubic,
+          ),
+        );
     // 轻微淡入淡出，避免边界突变
     _fadeOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
@@ -206,7 +204,12 @@ class _AnimatedOverlayHostState extends ConsumerState<_AnimatedOverlayHost>
           color: backgroundColor,
           shadows: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isCyber ? 0.55 : 0.10),
+              color: Colors.black.withValues(
+                alpha: ref
+                    .watch(themeProvider)
+                    .themeColor
+                    .editOverlayShadowAlpha(),
+              ),
               blurRadius: 20,
               offset: const Offset(0, -6),
             ),

@@ -81,12 +81,9 @@ class _AboutPageState extends ConsumerState<AboutPage>
     final Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
       // 壁纸包恒透明（全局壁纸层透出）；主题包：赛博透明让 CyberBackground 的渐变透出，否则主题底色
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : isCyber
-              ? Colors.transparent
-              : ref.watch(themeProvider).themeColor.bg2Color(),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : ref.watch(themeProvider).themeColor.pageBgClear(),
       appBar: QlAppBar(canBack: true, title: "关于软件"),
       body: SingleChildScrollView(
         child: SizedBox(
@@ -579,8 +576,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
     bool autoRemind = false,
   }) async {
     // 【版本专属】仓库地址按外观取（见 edition.dart）
-    final String releaseUrl =
-        'https://github.com/$releaseRepo/releases/latest';
+    final String releaseUrl = 'https://github.com/$releaseRepo/releases/latest';
     // iOS 跳过安装包版本检测：云构建 IPA 未注入 LOCAL_BUILD_NO/LOCAL_BUILD_TIME，
     // 本地无比对基准会恒判有新版；且 IPA 靠手动下载安装，App 内无法得知已装包序号。
     // 冷启动静默跳过；关于页手动刷新改为直接打开 GitHub release 页由用户自行查看。

@@ -31,7 +31,8 @@ class DashboardTaskResultPage extends ConsumerStatefulWidget {
   DashboardTaskResultPageState createState() => DashboardTaskResultPageState();
 }
 
-class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage> {
+class DashboardTaskResultPageState
+    extends ConsumerState<DashboardTaskResultPage> {
   /// 全局字重（build 顶部统一 watch，供 helper 方法使用）
   FontWeight _globalFw = FontWeight.w400;
   bool _loading = true;
@@ -48,10 +49,9 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
 
   Future<void> _loadData() async {
     final api = SingleAccountPageState.ofApi(context);
-    final res =
-        widget.isSuccess
-            ? await api.dashboardSuccesses()
-            : await api.dashboardFailures();
+    final res = widget.isSuccess
+        ? await api.dashboardSuccesses()
+        : await api.dashboardFailures();
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -88,7 +88,8 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
     Navigator.of(context).push(
       appPageRoute(
         blurred: true,
-        builder: (context) => InTimeLogPage('$id', true, name, command: command),
+        builder: (context) =>
+            InTimeLogPage('$id', true, name, command: command),
       ),
     );
   }
@@ -115,12 +116,9 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
     return Scaffold(
       // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
       // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : isCyber
-              ? CyberColors.bg
-              : ref.watch(themeProvider).themeColor.bg2Color(),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(
         title: widget.isSuccess ? '今日成功' : '今日失败',
         canBack: true,
@@ -131,12 +129,9 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
             onPressed: _loadData,
             child: Icon(
               CupertinoIcons.refresh,
-              color:
-                  wallpaperMode
-                      ? isCyber
-                          ? CyberColors.cyan
-                          : AppleColors.accent
-                      : ref.watch(themeProvider).primaryColor,
+              color: wallpaperMode
+                  ? ref.watch(themeProvider).primaryColor
+                  : ref.watch(themeProvider).primaryColor,
               size: 22,
             ),
           ),
@@ -149,12 +144,9 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
   Widget _buildLoading(bool isCyber) {
     return Center(
       child: LoadingWidget(
-        color:
-            wallpaperMode
-                ? isCyber
-                    ? CyberColors.cyan
-                    : AppleColors.accent
-                : ref.watch(themeProvider).primaryColor,
+        color: wallpaperMode
+            ? ref.watch(themeProvider).primaryColor
+            : ref.watch(themeProvider).primaryColor,
         size: 30,
       ),
     );
@@ -162,8 +154,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
 
   Widget _buildEmpty(bool isCyber) {
     final String text =
-        _errorMsg ??
-        (widget.isSuccess ? '今日暂无成功的任务' : '今日暂无失败的任务');
+        _errorMsg ?? (widget.isSuccess ? '今日暂无成功的任务' : '今日暂无失败的任务');
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 30),
@@ -171,12 +162,9 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
           text,
           textAlign: TextAlign.center,
           style: TextStyle(
-            color:
-                wallpaperMode
-                    ? isCyber
-                        ? CyberColors.descColor
-                        : AppleColors.textSecondary
-                    : ref.watch(themeProvider).themeColor.descColor(),
+            color: wallpaperMode
+                ? ref.watch(themeProvider).themeColor.searchDescText()
+                : ref.watch(themeProvider).themeColor.descColor(),
             fontSize: 14,
           ),
         ),
@@ -214,8 +202,9 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
         (row[widget.isSuccess ? 'successCount' : 'failCount'] as num?)
             ?.toInt() ??
         0;
-    final Color countColor =
-        widget.isSuccess ? CyberColors.neonGreen : CyberColors.neonRed;
+    final Color countColor = widget.isSuccess
+        ? CyberColors.neonGreen
+        : CyberColors.neonRed;
 
     // 卡片外壳按包分流：壁纸包 GlassCard；主题包 CapsuleGlowCard（高光内发光，主题版原写法）
     final Widget content = Row(
@@ -229,12 +218,9 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
             style: TextStyle(
               fontSize: 13,
               fontWeight: _globalFw,
-              color:
-                  wallpaperMode
-                      ? isCyber
-                          ? CyberColors.descColor
-                          : AppleColors.textSecondary
-                      : ref.watch(themeProvider).themeColor.descColor(),
+              color: wallpaperMode
+                  ? ref.watch(themeProvider).themeColor.searchDescText()
+                  : ref.watch(themeProvider).themeColor.descColor(),
             ),
           ),
         ),
@@ -251,14 +237,14 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: isCyber ? 14 : 15,
+                        fontSize: ref
+                            .watch(themeProvider)
+                            .themeColor
+                            .fontSizeSm(),
                         fontWeight: _globalFw,
-                        color:
-                            wallpaperMode
-                                ? isCyber
-                                    ? CyberColors.titleWhite
-                                    : AppleColors.textPrimary
-                                : ref.watch(themeProvider).themeColor.titleColor(),
+                        color: wallpaperMode
+                            ? ref.watch(themeProvider).themeColor.titleText()
+                            : ref.watch(themeProvider).themeColor.titleColor(),
                       ),
                     ),
                   ),
@@ -276,12 +262,9 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
-                    color:
-                        wallpaperMode
-                            ? isCyber
-                                ? CyberColors.descColor
-                                : AppleColors.textSecondary
-                            : ref.watch(themeProvider).themeColor.descColor(),
+                    color: wallpaperMode
+                        ? ref.watch(themeProvider).themeColor.searchDescText()
+                        : ref.watch(themeProvider).themeColor.descColor(),
                   ),
                 ),
               ],
@@ -301,10 +284,12 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
             Text(
               '$count',
               style: TextStyle(
-                fontSize: isCyber ? 20 : 18,
+                fontSize: ref.watch(themeProvider).themeColor.fontSizeCount(),
                 fontWeight: _globalFw,
-                color:
-                    isCyber ? countColor : AppleColors.textPrimary,
+                color: ref
+                    .watch(themeProvider)
+                    .themeColor
+                    .stateText2(countColor),
               ),
             ),
             const SizedBox(height: 2),
@@ -312,12 +297,9 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
               '次',
               style: TextStyle(
                 fontSize: 12,
-                color:
-                    wallpaperMode
-                        ? isCyber
-                            ? CyberColors.descColor
-                            : AppleColors.textSecondary
-                        : ref.watch(themeProvider).themeColor.descColor(),
+                color: wallpaperMode
+                    ? ref.watch(themeProvider).themeColor.searchDescText()
+                    : ref.watch(themeProvider).themeColor.descColor(),
               ),
             ),
           ],
@@ -325,10 +307,7 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
       ],
     );
     if (wallpaperMode) {
-      return GlassCard(
-        padding: const EdgeInsets.all(14),
-        child: content,
-      );
+      return GlassCard(padding: const EdgeInsets.all(14), child: content);
     }
     return CapsuleGlowCard.continuous(
       isCyber: isCyber,
@@ -340,12 +319,9 @@ class DashboardTaskResultPageState extends ConsumerState<DashboardTaskResultPage
 
   // 已删除任务标记
   Widget _buildDeletedTag(bool isCyber) {
-    final Color color =
-        wallpaperMode
-            ? isCyber
-                ? CyberColors.descColor
-                : AppleColors.textSecondary
-            : ref.watch(themeProvider).themeColor.descColor();
+    final Color color = wallpaperMode
+        ? ref.watch(themeProvider).themeColor.searchDescText()
+        : ref.watch(themeProvider).themeColor.descColor();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(

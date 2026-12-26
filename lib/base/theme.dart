@@ -13,6 +13,8 @@ import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/utils/codeeditor_theme.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 
+part 'theme_tokens.dart';
+
 var themeProvider = ChangeNotifierProvider((ref) => ThemeViewModel());
 
 /// 全局字体粗细运行时状态（400/500/600/700，四档）
@@ -42,10 +44,13 @@ Color _primaryColor = const Color(0xFF00CCCC);
 
 /// 非赛博（主题版）主字体默认色
 const Color kThemePrimaryTextDefault = Color(0xFF1F1F1F);
+
 /// 非赛博（主题版）次字体默认色
 const Color kThemeSecondaryTextDefault = Color(0xFFA2A2A2);
+
 /// 赛博主字体默认色
 const Color kCyberPrimaryTextDefault = Color(0xFFF0F0F0);
+
 /// 赛博次字体默认色
 const Color kCyberSecondaryTextDefault = Color(0xFF8D8D8D);
 
@@ -145,10 +150,13 @@ class ThemeViewModel extends ChangeNotifier {
   }
 
   /// 当前生效的主色：动画期间返回 from→to 的插值色
-  Color get primaryColor =>
-      !_animating
-          ? _toPrimary
-          : (Color.lerp(_fromPrimary, _toPrimary, _animCurve.transform(_animValue)))!;
+  Color get primaryColor => !_animating
+      ? _toPrimary
+      : (Color.lerp(
+          _fromPrimary,
+          _toPrimary,
+          _animCurve.transform(_animValue),
+        ))!;
 
   /// 每帧自驱动画（SchedulerBinding 帧回调，无需 vsync）
   void _scheduleFrame() {
@@ -158,7 +166,10 @@ class ThemeViewModel extends ChangeNotifier {
   void _onFrame(Duration _) {
     if (!_animating || _animStart == null) return;
     final elapsed = DateTime.now().difference(_animStart!);
-    final p = (elapsed.inMicroseconds / _animDuration.inMicroseconds).clamp(0.0, 1.0);
+    final p = (elapsed.inMicroseconds / _animDuration.inMicroseconds).clamp(
+      0.0,
+      1.0,
+    );
     if (p >= 1.0) {
       _animating = false;
       _animValue = 1.0;
@@ -209,56 +220,57 @@ class ThemeViewModel extends ChangeNotifier {
       _themeMode == modeWallpaper ? spPrimaryTextColor : _cyberPrimaryTextKey;
 
   /// 深色那一侧的自定义次字色键（ADR-0007）：同上
-  String get _darkSecondaryTextKey =>
-      _themeMode == modeWallpaper
-          ? spSecondaryTextColor
-          : _cyberSecondaryTextKey;
+  String get _darkSecondaryTextKey => _themeMode == modeWallpaper
+      ? spSecondaryTextColor
+      : _cyberSecondaryTextKey;
 
   Color get customPrimaryTextColor {
     final custom = SpUtil.getInt(
-          _isDarkSideNow ? _darkPrimaryTextKey : spThemePrimaryTextColor,
-          defValue: -1,
-        );
+      _isDarkSideNow ? _darkPrimaryTextKey : spThemePrimaryTextColor,
+      defValue: -1,
+    );
     return custom >= 0 ? Color(custom) : themeColor.titleColor();
   }
+
   Color get customSecondaryTextColor {
     final custom = SpUtil.getInt(
-          _isDarkSideNow ? _darkSecondaryTextKey : spThemeSecondaryTextColor,
-          defValue: -1,
-        );
+      _isDarkSideNow ? _darkSecondaryTextKey : spThemeSecondaryTextColor,
+      defValue: -1,
+    );
     return custom >= 0 ? Color(custom) : themeColor.descColor();
   }
 
   /// 当前自定义主字体色（未设置为 null）
-  Color? get primaryTextColor =>
-      _readCustom(_isDarkSideNow ? _darkPrimaryTextKey : spThemePrimaryTextColor);
+  Color? get primaryTextColor => _readCustom(
+    _isDarkSideNow ? _darkPrimaryTextKey : spThemePrimaryTextColor,
+  );
+
   /// 当前自定义次字体色（未设置为 null）
-  Color? get secondaryTextColor =>
-      _readCustom(_isDarkSideNow ? _darkSecondaryTextKey : spThemeSecondaryTextColor);
+  Color? get secondaryTextColor => _readCustom(
+    _isDarkSideNow ? _darkSecondaryTextKey : spThemeSecondaryTextColor,
+  );
 
   // —— 赛博模式颜色（供字体设置页独立读写）——
-  Color? get cyberPrimaryTextColor =>
-      _readCustom(_darkPrimaryTextKey);
-  Color? get cyberSecondaryTextColor =>
-      _readCustom(_darkSecondaryTextKey);
+  Color? get cyberPrimaryTextColor => _readCustom(_darkPrimaryTextKey);
+  Color? get cyberSecondaryTextColor => _readCustom(_darkSecondaryTextKey);
   void setCyberPrimaryTextColor(Color? color) {
     SpUtil.putInt(_darkPrimaryTextKey, color?.toARGB32() ?? -1);
     notifyListeners();
   }
+
   void setCyberSecondaryTextColor(Color? color) {
     SpUtil.putInt(_darkSecondaryTextKey, color?.toARGB32() ?? -1);
     notifyListeners();
   }
 
   // —— 非赛博（主题版）颜色（供字体设置页独立读写）——
-  Color? get themePrimaryTextColor =>
-      _readCustom(spThemePrimaryTextColor);
-  Color? get themeSecondaryTextColor =>
-      _readCustom(spThemeSecondaryTextColor);
+  Color? get themePrimaryTextColor => _readCustom(spThemePrimaryTextColor);
+  Color? get themeSecondaryTextColor => _readCustom(spThemeSecondaryTextColor);
   void setThemePrimaryTextColor(Color? color) {
     SpUtil.putInt(spThemePrimaryTextColor, color?.toARGB32() ?? -1);
     notifyListeners();
   }
+
   void setThemeSecondaryTextColor(Color? color) {
     SpUtil.putInt(spThemeSecondaryTextColor, color?.toARGB32() ?? -1);
     notifyListeners();
@@ -805,12 +817,12 @@ class ThemeViewModel extends ChangeNotifier {
 
   ThemeData _buildCyberTheme({required bool wallpaper}) {
     // 壁纸模式：文字跟随壁纸版的自定义字色键；赛博：正文 #F0F0F0、标题固定纯白
-    final Color bodyText =
-        wallpaper ? _wallpaperPrimaryOf(const Color(0xFFFFFFFF)) : kCyberPrimaryTextDefault;
-    final Color hintText =
-        wallpaper
-            ? _wallpaperSecondaryOf(const Color(0xFF9A9A9A))
-            : CyberColors.hintGray;
+    final Color bodyText = wallpaper
+        ? _wallpaperPrimaryOf(const Color(0xFFFFFFFF))
+        : kCyberPrimaryTextDefault;
+    final Color hintText = wallpaper
+        ? _wallpaperSecondaryOf(const Color(0xFF9A9A9A))
+        : CyberColors.hintGray;
     return ThemeData.dark().copyWith(
       // 没单独指定颜色的文字（输入框文字、系统组件内文字等）走这套：Material
       // 默认深色文字是 #E6E0E9，带淡紫，这里改成中性白
@@ -854,7 +866,9 @@ class ThemeViewModel extends ChangeNotifier {
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         selectedItemColor: CyberColors.cyan,
-        unselectedItemColor: wallpaper ? CyberColors.idleGray : CyberColors.hintGray,
+        unselectedItemColor: wallpaper
+            ? CyberColors.idleGray
+            : CyberColors.hintGray,
         backgroundColor: wallpaper
             ? Colors.transparent
             : CyberColors.bg.withValues(alpha: 0.7),
@@ -891,7 +905,9 @@ class ThemeViewModel extends ChangeNotifier {
         labelStyle: TextStyle(fontSize: 14),
         unselectedLabelStyle: TextStyle(fontSize: 14),
         labelColor: CyberColors.cyan,
-        unselectedLabelColor: wallpaper ? CyberColors.idleGray : CyberColors.hintGray,
+        unselectedLabelColor: wallpaper
+            ? CyberColors.idleGray
+            : CyberColors.hintGray,
       ),
       // 只传 primary/secondary 时其余面色会被推导成默认值（error 是偏粉的
       // #CF6679），所以把会用到的几项明确成中性色 + 赛博青
@@ -925,7 +941,9 @@ class ThemeViewModel extends ChangeNotifier {
       cupertinoOverrideTheme: NoDefaultCupertinoThemeData(
         brightness: Brightness.dark,
         primaryColor: CyberColors.cyan,
-        scaffoldBackgroundColor: wallpaper ? Colors.transparent : CyberColors.bg,
+        scaffoldBackgroundColor: wallpaper
+            ? Colors.transparent
+            : CyberColors.bg,
         textTheme: CupertinoTextThemeData(
           actionTextStyle: TextStyle(fontFamily: 'MiSans'),
           actionSmallTextStyle: TextStyle(fontFamily: 'MiSans'),
@@ -936,6 +954,11 @@ class ThemeViewModel extends ChangeNotifier {
 }
 
 abstract class ThemeColors {
+  /// 取外观令牌在当前外观下的值（[AppTokens]）；主题过渡动画期间按帧插值
+  T resolve<T>(AppToken<T> token);
+
+  /// 是否深色配色（赛博 / 壁纸模式）。只给带参数的令牌（theme_tokens.dart）用，页面不要拿它做判断
+  bool get onDarkPalette;
   Color settingBgColor();
 
   Color bg2Color();
@@ -1032,6 +1055,12 @@ class LightThemeColors extends ThemeColors {
 
   @override
   Color codeBgColor() => AppleColors.bgPrimary;
+
+  @override
+  T resolve<T>(AppToken<T> token) => token.light(this);
+
+  @override
+  bool get onDarkPalette => false;
 }
 
 class WhiteThemeColors extends ThemeColors {
@@ -1091,103 +1120,12 @@ class WhiteThemeColors extends ThemeColors {
 
   @override
   Color segmentedUnCheckBg() => AppleColors.bgTertiary;
-}
-
-class DartThemeColors extends ThemeColors {
-  @override
-  Color hintColor() {
-    return _customThemeSecondaryOf(const Color(0xffBBBBBB));
-  }
 
   @override
-  Color title2Color() {
-    return const Color(0xffffffff);
-  }
+  T resolve<T>(AppToken<T> token) => token.white(this);
 
   @override
-  Color filterColor() {
-    return const Color(0xffffffff);
-  }
-
-  @override
-  Color pinedAndWhite() {
-    return pinColor();
-  }
-
-  @override
-  Color blackAndWhite() {
-    return const Color(0xff111111);
-  }
-
-  @override
-  Color titleColor() {
-    return _customThemePrimaryOf(Colors.white);
-  }
-
-  @override
-  Color pinColor() {
-    return const Color(0xff202020);
-  }
-
-  @override
-  Map<String, TextStyle> codeEditorTheme() {
-    return qinglongDarkTheme;
-  }
-
-  @override
-  Color descColor() {
-    return _customThemeSecondaryOf(const Color(0xFF666666));
-  }
-
-  @override
-  Color settingBgColor() {
-    return const Color(0xff111111);
-  }
-
-  @override
-  Color buttonBgColor() {
-    return const Color(0xff333333);
-  }
-
-  @override
-  Color settingBordorColor() {
-    return const Color(0xff333333);
-  }
-
-  @override
-  Color tabBarColor() {
-    return const Color(0xff111111);
-  }
-
-  @override
-  List<Color> appBarBg() {
-    return [const Color(0xff111111), const Color(0xff111111)];
-  }
-
-  @override
-  Color searchBgColor() {
-    return const Color(0xff111111);
-  }
-
-  @override
-  Color bg2Color() {
-    return const Color(0xff111111);
-  }
-
-  @override
-  Color otherFuncBg() {
-    return Colors.transparent;
-  }
-
-  @override
-  Color segmentedUnCheckBg() {
-    return const Color(0xff333333);
-  }
-
-  @override
-  Color codeBgColor() {
-    return Color(0xff000000);
-  }
+  bool get onDarkPalette => false;
 }
 
 /// 赛博终端配色
@@ -1248,6 +1186,12 @@ class CyberThemeColors extends ThemeColors {
 
   @override
   List<Color> appBarBg() => [CyberColors.bg, CyberColors.bg];
+
+  @override
+  T resolve<T>(AppToken<T> token) => token.cyber(this);
+
+  @override
+  bool get onDarkPalette => true;
 }
 
 /// 壁纸模式的配色（ADR-0002 / 0007）：赛博的深色配色，但底色类一律透明，让根部壁纸层透出来；
@@ -1279,6 +1223,9 @@ class WallpaperThemeColors extends CyberThemeColors {
 
   @override
   List<Color> appBarBg() => [Colors.transparent, Colors.transparent];
+
+  @override
+  T resolve<T>(AppToken<T> token) => token.wallpaper(this);
 }
 
 /// 主题切换过渡用的插值颜色包装器
@@ -1356,7 +1303,20 @@ class _LerpThemeColors implements ThemeColors {
     final a = from.appBarBg();
     final b = to.appBarBg();
     return [
-      for (var i = 0; i < a.length && i < b.length; i++) Color.lerp(a[i], b[i], t)!,
+      for (var i = 0; i < a.length && i < b.length; i++)
+        Color.lerp(a[i], b[i], t)!,
     ];
   }
+
+  @override
+  T resolve<T>(AppToken<T> token) {
+    final T fromValue = from.resolve(token);
+    if (T == Color) {
+      return Color.lerp(fromValue as Color, to.resolve(token) as Color, t) as T;
+    }
+    return fromValue;
+  }
+
+  @override
+  bool get onDarkPalette => from.onDarkPalette;
 }

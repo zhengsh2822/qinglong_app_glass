@@ -101,7 +101,7 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
       // 主题包：赛博模式下透明让 CyberBackground 的渐变背景透出，苹果模式用主题默认背景
       backgroundColor: wallpaperMode
           ? Colors.transparent
-          : (isCyber ? Colors.transparent : null),
+          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
       floatingActionButton: Visibility(
         visible: buttonshow,
         child: FloatingActionButton(
@@ -110,11 +110,8 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
             scrollToTop();
           },
           elevation: 2,
-          backgroundColor: isCyber ? CyberColors.cyan : Colors.white,
-          child: Icon(
-            CupertinoIcons.up_arrow,
-            color: isCyber ? CyberColors.bg : Colors.black,
-          ),
+          backgroundColor: ref.watch(themeProvider).themeColor.fabColor(),
+          child: Icon(CupertinoIcons.up_arrow, color: Colors.black),
         ),
       ),
       appBar: QlAppBar(
@@ -125,8 +122,8 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
               Navigator.of(context)
                   .push(
                     appPageRoute(
-                      builder:
-                          (context) => const AddSubscribePage(taskBean: {}),
+                      builder: (context) =>
+                          const AddSubscribePage(taskBean: {}),
                       blurred: true,
                     ),
                   )
@@ -281,16 +278,15 @@ class TaskItemCell extends StatelessWidget {
       return SwipeGlassCard(
         slidableKey: ValueKey(bean["id"] as int),
         margin: EdgeInsets.symmetric(
-          horizontal: isCyber ? 12 : AppleColors.spaceMd,
+          horizontal: ref.watch(themeProvider).themeColor.cardMargin(),
         ),
         radius: 18,
         startActions: [
           SwipeActionSpec(
             label: bean["status"] == 1 ? '运行' : '停止',
-            icon:
-                bean["status"] == 1
-                    ? CupertinoIcons.memories
-                    : CupertinoIcons.stop_circle,
+            icon: bean["status"] == 1
+                ? CupertinoIcons.memories
+                : CupertinoIcons.stop_circle,
             color: const Color(0xFFFFB800),
             normalColor: const Color(0xffD25535),
             onTap: () {
@@ -343,10 +339,9 @@ class TaskItemCell extends StatelessWidget {
           ),
           SwipeActionSpec(
             label: (bean["is_disabled"] ?? 0) != 1 ? '禁用' : '启用',
-            icon:
-                (bean["is_disabled"] ?? 0) != 1
-                    ? Icons.dnd_forwardslash
-                    : Icons.check_circle_outline_sharp,
+            icon: (bean["is_disabled"] ?? 0) != 1
+                ? Icons.dnd_forwardslash
+                : Icons.check_circle_outline_sharp,
             color: const Color(0xFFA356D6),
             normalColor: const Color(0xffA356D6),
             onTap: () {
@@ -389,9 +384,7 @@ class TaskItemCell extends StatelessWidget {
       isPinned: false,
       margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
       child: ClipPath(
-        clipper: ShapeBorderClipper(
-          shape: appCornerBorder(radius: 18),
-        ),
+        clipper: ShapeBorderClipper(shape: appCornerBorder(radius: 18)),
         child: Slidable(
           key: ValueKey(bean["id"] as int),
           endActionPane: ActionPane(
@@ -410,8 +403,8 @@ class TaskItemCell extends StatelessWidget {
                   Navigator.of(context)
                       .push(
                         appPageRoute(
-                          builder:
-                              (context) => AddSubscribePage(taskBean: bean),
+                          builder: (context) =>
+                              AddSubscribePage(taskBean: bean),
                         ),
                       )
                       .then((value) {
@@ -430,10 +423,9 @@ class TaskItemCell extends StatelessWidget {
               AppSlideButton(
                 context: context,
                 color: const Color(0xFFA356D6),
-                icon:
-                    (bean["is_disabled"] ?? 0) != 1
-                        ? Icons.dnd_forwardslash
-                        : Icons.check_circle_outline_sharp,
+                icon: (bean["is_disabled"] ?? 0) != 1
+                    ? Icons.dnd_forwardslash
+                    : Icons.check_circle_outline_sharp,
                 label: (bean["is_disabled"] ?? 0) != 1 ? '禁用' : '启用',
                 cyberMode: isCyber,
                 width: double.infinity,
@@ -468,10 +460,9 @@ class TaskItemCell extends StatelessWidget {
               AppSlideButton(
                 context: context,
                 color: const Color(0xFFFFB800),
-                icon:
-                    bean["status"] == 1
-                        ? CupertinoIcons.memories
-                        : CupertinoIcons.stop_circle,
+                icon: bean["status"] == 1
+                    ? CupertinoIcons.memories
+                    : CupertinoIcons.stop_circle,
                 label: bean["status"] == 1 ? '运行' : '停止',
                 cyberMode: isCyber,
                 width: double.infinity,
@@ -533,8 +524,8 @@ class TaskItemCell extends StatelessWidget {
                   Navigator.of(context)
                       .push(
                         appPageRoute(
-                          builder:
-                              (context) => AddSubscribePage(taskBean: bean),
+                          builder: (context) =>
+                              AddSubscribePage(taskBean: bean),
                         ),
                       )
                       .then((value) {
@@ -553,10 +544,9 @@ class TaskItemCell extends StatelessWidget {
               AppSlideButton(
                 context: context,
                 color: const Color(0xffA356D6),
-                icon:
-                    (bean["is_disabled"] ?? 0) != 1
-                        ? Icons.dnd_forwardslash
-                        : Icons.check_circle_outline_sharp,
+                icon: (bean["is_disabled"] ?? 0) != 1
+                    ? Icons.dnd_forwardslash
+                    : Icons.check_circle_outline_sharp,
                 label: (bean["is_disabled"] ?? 0) != 1 ? '禁用' : '启用',
                 cyberMode: isCyber,
                 width: double.infinity,
@@ -590,10 +580,9 @@ class TaskItemCell extends StatelessWidget {
               AppSlideButton(
                 context: context,
                 color: const Color(0xffD25535),
-                icon:
-                    bean["status"] == 1
-                        ? CupertinoIcons.memories
-                        : CupertinoIcons.stop_circle,
+                icon: bean["status"] == 1
+                    ? CupertinoIcons.memories
+                    : CupertinoIcons.stop_circle,
                 label: bean["status"] == 1 ? '运行' : '停止',
                 cyberMode: isCyber,
                 width: double.infinity,
@@ -632,11 +621,10 @@ class TaskItemCell extends StatelessWidget {
     if (wallpaperMode) {
       // 壁纸包：纯内容，毛玻璃/描边由外层静态外壳（SwipeGlassCard）承载
       return CardTransitionSource(
-        sourceBuilder:
-            (ctx) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-              child: _buildSubscribeContent(ctx),
-            ),
+        sourceBuilder: (ctx) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+          child: _buildSubscribeContent(ctx),
+        ),
         pageBuilder: (context) => SubscribeDetailPage(bean),
         // 壁纸版写法：展开详情页时加深底层模糊
         blurred: true,
@@ -662,11 +650,10 @@ class TaskItemCell extends StatelessWidget {
           ),
         ),
       ),
-      sourceBuilder:
-          (ctx) => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-            child: _buildSubscribeContent(ctx),
-          ),
+      sourceBuilder: (ctx) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+        child: _buildSubscribeContent(ctx),
+      ),
       pageBuilder: (context) => SubscribeDetailPage(bean),
     );
   }
@@ -677,18 +664,15 @@ class TaskItemCell extends StatelessWidget {
     // descColor 在壁纸包里读壁纸版的自定义字色，定时规则行是 CyberColors.cyan@0.7；
     // 主题包保持主题版写法（themeColor.xxx()），赛博下也跟随用户自定义字色。
     // 字体：壁纸版三处写死 MiSans，主题版不写（全局主题已设）。
-    final Color titleColor =
-        wallpaperMode
-            ? CyberColors.titleWhite
-            : ref.watch(themeProvider).themeColor.titleColor();
-    final Color scheduleColor =
-        wallpaperMode
-            ? CyberColors.cyan.withValues(alpha: 0.7)
-            : ref.watch(themeProvider).themeColor.descColor();
-    final Color urlColor =
-        wallpaperMode
-            ? CyberColors.descColor
-            : ref.watch(themeProvider).themeColor.descColor();
+    final Color titleColor = wallpaperMode
+        ? CyberColors.titleWhite
+        : ref.watch(themeProvider).themeColor.titleColor();
+    final Color scheduleColor = wallpaperMode
+        ? CyberColors.cyan.withValues(alpha: 0.7)
+        : ref.watch(themeProvider).themeColor.descColor();
+    final Color urlColor = wallpaperMode
+        ? CyberColors.descColor
+        : ref.watch(themeProvider).themeColor.descColor();
     final String? fontFamily = wallpaperMode ? 'MiSans' : null;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -729,9 +713,9 @@ class TaskItemCell extends StatelessWidget {
                   const SizedBox(width: 7),
                   (bean["is_disabled"] ?? 0) == 1
                       ? const StatusWidget(
-                        title: "已禁用",
-                        color: Color(0xffFB5858),
-                      )
+                          title: "已禁用",
+                          color: Color(0xffFB5858),
+                        )
                       : const SizedBox.shrink(),
                 ],
               ),
@@ -802,9 +786,8 @@ class TaskItemCell extends StatelessWidget {
     Navigator.of(context).push(
       appPageRoute(
         blurred: true,
-        builder:
-            (context) =>
-                InTimeSubscribeLogPage(bean["id"], true, bean["name"] ?? ""),
+        builder: (context) =>
+            InTimeSubscribeLogPage(bean["id"], true, bean["name"] ?? ""),
       ),
     );
   }

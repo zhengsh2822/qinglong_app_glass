@@ -175,12 +175,12 @@ class OtherPageState extends ConsumerState<OtherPage>
     _headerIsCyber = isCyber;
     // 壁纸包：缓存顶卡颜色（原因见字段注释）。主题包不缓存，顶卡文字用主题版原来的表达式。
     if (wallpaperMode) {
-      _headerTitleColor =
-          _headerIsCyber
-              ? CyberColors.titleWhite
-              : themeState.themeColor.titleColor();
-      _headerDescColor =
-          _headerIsCyber ? CyberColors.descColor : AppleColors.textSecondary;
+      _headerTitleColor = _headerIsCyber
+          ? CyberColors.titleWhite
+          : themeState.themeColor.titleColor();
+      _headerDescColor = _headerIsCyber
+          ? CyberColors.descColor
+          : AppleColors.textSecondary;
     }
     _featurePrimaryColor = themeState.primaryColor;
     _featureTitleColor = themeState.themeColor.titleColor();
@@ -230,16 +230,13 @@ class OtherPageState extends ConsumerState<OtherPage>
     if (isCyber && !wallpaperMode) {
       body = CyberBackground(child: body);
     }
-    
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
       // 壁纸包恒透明（全局壁纸层透出）；主题包按主题版取底色
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : isCyber
-              ? CyberColors.bg
-              : ref.watch(themeProvider).themeColor.bg2Color(),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : ref.watch(themeProvider).themeColor.pageBg(),
       body: body,
     );
   }
@@ -267,8 +264,8 @@ class OtherPageState extends ConsumerState<OtherPage>
       // 布局未完成时保持原行为，避免点击失效
       Navigator.of(context).push(
         PageRouteBuilder(
-          pageBuilder:
-              (context, animation1, animation2) => const ChangeAccountPage(),
+          pageBuilder: (context, animation1, animation2) =>
+              const ChangeAccountPage(),
           transitionDuration: Duration.zero,
           reverseTransitionDuration: Duration.zero,
         ),
@@ -291,8 +288,8 @@ class OtherPageState extends ConsumerState<OtherPage>
             background: const WallpaperBackground(cacheBlur: true),
             sourceBlurSigma: SpUtil.getDouble(spCardBlurSigma, defValue: 10),
             pageBackground: const Color(0xFF080A0D),
-            pageBuilder:
-                (context, animation) => ChangeAccountPage(animation: animation),
+            pageBuilder: (context, animation) =>
+                ChangeAccountPage(animation: animation),
           ),
         )
         .whenComplete(() {
@@ -358,30 +355,23 @@ class OtherPageState extends ConsumerState<OtherPage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipPath(
-                clipper: ShapeBorderClipper(
-                  shape: appCornerBorder(radius: 18),
-                ),
-                child:
-                    (userIcon != null && userIcon!.isNotEmpty)
-                        ? Image.network(
-                          userIcon!,
-                          width: 60,
-                          height: 60,
-                          cacheWidth: 120,
-                          cacheHeight: 120,
-                          errorBuilder: (_, __, ___) {
-                            return Image.asset(
-                              getImageByVIPLogo(),
-                              width: 60,
-                              height: 60,
-                            );
-                          },
-                        )
-                        : Image.asset(
-                          getImageByVIPLogo(),
-                          width: 60,
-                          height: 60,
-                        ),
+                clipper: ShapeBorderClipper(shape: appCornerBorder(radius: 18)),
+                child: (userIcon != null && userIcon!.isNotEmpty)
+                    ? Image.network(
+                        userIcon!,
+                        width: 60,
+                        height: 60,
+                        cacheWidth: 120,
+                        cacheHeight: 120,
+                        errorBuilder: (_, __, ___) {
+                          return Image.asset(
+                            getImageByVIPLogo(),
+                            width: 60,
+                            height: 60,
+                          );
+                        },
+                      )
+                    : Image.asset(getImageByVIPLogo(), width: 60, height: 60),
               ),
               const SizedBox(width: 15),
               Expanded(
@@ -394,20 +384,21 @@ class OtherPageState extends ConsumerState<OtherPage>
                       child: Text(
                         (SingleAccountPageState.ofUserInfo(context).alias ==
                                     null ||
-                                SingleAccountPageState.ofUserInfo(
-                                  context,
-                                ).alias!.isEmpty)
+                                SingleAccountPageState.ofUserInfo(context)
+                                    .alias!
+                                    .isEmpty)
                             ? userName
-                            : SingleAccountPageState.ofUserInfo(
-                              context,
-                            ).alias!,
+                            : SingleAccountPageState.ofUserInfo(context).alias!,
                         maxLines: 1,
                         style: TextStyle(
                           // 主题版：跟随自定义字体颜色（赛博走 _customCyberPrimaryOf，非赛博走 _customThemePrimaryOf）
                           // 和全局字重；壁纸版：build 里缓存的颜色 + 固定 w600
                           color: wallpaperMode
                               ? _headerTitleColor
-                              : ref.watch(themeProvider).themeColor.titleColor(),
+                              : ref
+                                    .watch(themeProvider)
+                                    .themeColor
+                                    .titleColor(),
                           fontSize: 18,
                           fontWeight: wallpaperMode
                               ? FontWeight.w600
@@ -430,7 +421,10 @@ class OtherPageState extends ConsumerState<OtherPage>
                             // 随机语句：主题版走主题的次字体色（赛博/非赛博都走 descColor）；壁纸版用 build 里缓存的颜色
                             color: wallpaperMode
                                 ? _headerDescColor
-                                : ref.watch(themeProvider).themeColor.descColor(),
+                                : ref
+                                      .watch(themeProvider)
+                                      .themeColor
+                                      .descColor(),
                             fontSize: _headerIsCyber ? 12 : 13,
                           ),
                         ),
@@ -448,7 +442,10 @@ class OtherPageState extends ConsumerState<OtherPage>
           children: [
             _buildFeatureButton(
               title: "仪表盘",
-              leading: const FeatureIconView(AppFeatureIcon.dashboard, size: 28),
+              leading: const FeatureIconView(
+                AppFeatureIcon.dashboard,
+                size: 28,
+              ),
               iconSize: 28,
               fontSize: 15,
               onTap: () {
@@ -458,27 +455,29 @@ class OtherPageState extends ConsumerState<OtherPage>
             _buildFeatureButton(
               title:
                   getIt<SystemBean>(
-                        instanceName:
-                            (SingleAccountPageState.of(context)?.index ?? 0)
-                                .toString(),
-                      ).isUpperVersion2_13_0()
-                      ? "订阅管理"
-                      : "拉库管理",
-              leading: const FeatureIconView(AppFeatureIcon.subscribe, size: 28),
+                    instanceName:
+                        (SingleAccountPageState.of(context)?.index ?? 0)
+                            .toString(),
+                  ).isUpperVersion2_13_0()
+                  ? "订阅管理"
+                  : "拉库管理",
+              leading: const FeatureIconView(
+                AppFeatureIcon.subscribe,
+                size: 28,
+              ),
               iconSize: 28,
               fontSize: 15,
               onTap: () {
                 if (getIt<SystemBean>(
-                  instanceName:
-                      (SingleAccountPageState.of(context)?.index ?? 0)
-                          .toString(),
+                  instanceName: (SingleAccountPageState.of(context)?.index ?? 0)
+                      .toString(),
                 ).isUpperVersion2_13_0()) {
                   Navigator.of(context).pushNamed(Routes.routeSubscribeList);
                 } else {
                   Navigator.of(context).push(
                     appPageRoute(
-                      builder:
-                          (context) => const TaskPage(onlyShowPullRepo: true),
+                      builder: (context) =>
+                          const TaskPage(onlyShowPullRepo: true),
                     ),
                   );
                 }
@@ -495,7 +494,10 @@ class OtherPageState extends ConsumerState<OtherPage>
             ),
             _buildFeatureButton(
               title: "依赖管理",
-              leading: const FeatureIconView(AppFeatureIcon.dependency, size: 28),
+              leading: const FeatureIconView(
+                AppFeatureIcon.dependency,
+                size: 28,
+              ),
               iconSize: 28,
               fontSize: 15,
               onTap: () {
@@ -593,8 +595,7 @@ class OtherPageState extends ConsumerState<OtherPage>
   }
 
   /// 卡片标题字号：主题版赛博 16、非赛博 17；壁纸版固定 17。
-  double get _cardTitleSize =>
-      wallpaperMode ? 17 : (_headerIsCyber ? 16 : 17);
+  double get _cardTitleSize => wallpaperMode ? 17 : (_headerIsCyber ? 16 : 17);
 
   /// 「我的」页的卡片外壳按包分流（卡片内容两版共用）：
   /// - 壁纸包：壁纸版的 GlassCard（sigma 10，左右 margin 16）；
@@ -725,9 +726,7 @@ class OtherPageState extends ConsumerState<OtherPage>
                 icon: CupertinoIcons.textformat_size,
                 onTap: () {
                   Navigator.of(context).push(
-                    appPageRoute(
-                      builder: (context) => const TextSizePage(),
-                    ),
+                    appPageRoute(builder: (context) => const TextSizePage()),
                   );
                 },
               ),
@@ -789,9 +788,8 @@ class OtherPageState extends ConsumerState<OtherPage>
                 title: "登录日志",
                 icon: CupertinoIcons.text_badge_checkmark,
                 onTap: () {
-                  if (SingleAccountPageState.ofUserInfo(
-                    context,
-                  ).useSecretLogined) {
+                  if (SingleAccountPageState.ofUserInfo(context)
+                      .useSecretLogined) {
                     "使用client_id方式登录无法获取登录日志".toast();
                   } else {
                     Navigator.of(context).pushNamed(Routes.routeLoginLog);
@@ -829,11 +827,8 @@ class OtherPageState extends ConsumerState<OtherPage>
       title: "IP 与代理",
       icon: CupertinoIcons.arrow_left_right_circle,
       onTap: () {
-        Navigator.of(context).push(
-          appPageRoute(
-            builder: (context) => const ClientIpPage(),
-          ),
-        );
+        Navigator.of(context)
+            .push(appPageRoute(builder: (context) => const ClientIpPage()));
       },
     );
     final Widget wallpaperSettingButton = _buildFeatureButton(
@@ -847,11 +842,8 @@ class OtherPageState extends ConsumerState<OtherPage>
       title: "模糊调节",
       icon: CupertinoIcons.circle_grid_3x3,
       onTap: () {
-        Navigator.of(context).push(
-          appPageRoute(
-            builder: (context) => const BlurSettingsPage(),
-          ),
-        );
+        Navigator.of(context)
+            .push(appPageRoute(builder: (context) => const BlurSettingsPage()));
       },
     );
     return _pageCard(
@@ -906,9 +898,8 @@ class OtherPageState extends ConsumerState<OtherPage>
                 title: "修改密码",
                 icon: CupertinoIcons.lock_shield,
                 onTap: () {
-                  if (SingleAccountPageState.ofUserInfo(
-                    context,
-                  ).useSecretLogined) {
+                  if (SingleAccountPageState.ofUserInfo(context)
+                      .useSecretLogined) {
                     "使用client_id方式登录无法修改密码".toast();
                   } else {
                     Navigator.of(context).push(
@@ -924,9 +915,7 @@ class OtherPageState extends ConsumerState<OtherPage>
                 icon: CupertinoIcons.envelope,
                 onTap: () {
                   Navigator.of(context).push(
-                    appPageRoute(
-                      builder: (context) => const PushSettingPage(),
-                    ),
+                    appPageRoute(builder: (context) => const PushSettingPage()),
                   );
                 },
               ),
@@ -935,15 +924,16 @@ class OtherPageState extends ConsumerState<OtherPage>
                 icon: CupertinoIcons.gear_alt,
                 onTap: () {
                   Navigator.of(context).push(
-                    appPageRoute(
-                      builder: (context) => const AppKeyPage(),
-                    ),
+                    appPageRoute(builder: (context) => const AppKeyPage()),
                   );
                 },
               ),
               // 壁纸包专属入口，壁纸版原来的位置：「IP 与代理」之后、「关于软件」之前
-              if (wallpaperMode)
-                ...[ipButton, wallpaperSettingButton, blurButton],
+              if (wallpaperMode) ...[
+                ipButton,
+                wallpaperSettingButton,
+                blurButton,
+              ],
               _buildFeatureButton(
                 title: "关于软件",
                 icon: CupertinoIcons.info_circle,
@@ -1139,7 +1129,9 @@ class OtherPageState extends ConsumerState<OtherPage>
         poetData.addAll(response.data as Map<String, dynamic>);
         desc.value = poetData["data"]?["content"]?.toString() ?? "欢迎使用青龙客户端";
       }
-    } catch (e) { /* ignore: failure is non-critical */ }
+    } catch (e) {
+      /* ignore: failure is non-critical */
+    }
   }
 }
 

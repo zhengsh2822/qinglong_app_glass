@@ -233,9 +233,7 @@ class _CopyAllButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
-    final Color accent =
-        isCyber ? CyberColors.cyan : ref.watch(themeProvider).primaryColor;
+    final Color accent = ref.watch(themeProvider).primaryColor;
 
     return GestureDetector(
       onTap: onTap,

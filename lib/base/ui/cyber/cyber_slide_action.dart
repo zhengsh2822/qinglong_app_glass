@@ -53,10 +53,9 @@ class AppSlideButton extends StatelessWidget {
   Widget build(BuildContext buildContext) {
     final ShapeBorder shape = appCornerBorder(
       radius: cornerRadius,
-      side:
-          cyberMode
-              ? BorderSide(color: color.withValues(alpha: 0.7), width: 0.5)
-              : BorderSide.none,
+      side: cyberMode
+          ? BorderSide(color: color.withValues(alpha: 0.7), width: 0.5)
+          : BorderSide.none,
     );
     final inner = Padding(
       // 按钮之间留出缝隙（horizontal），上下各留 4px 与卡片等高
@@ -65,16 +64,15 @@ class AppSlideButton extends StatelessWidget {
         decoration: ShapeDecoration(
           shape: shape,
           color: color,
-          shadows:
-              cyberMode
-                  ? [
-                    BoxShadow(
-                      color: color.withValues(alpha: glowOpacity),
-                      blurRadius: glowBlur,
-                      spreadRadius: 0,
-                    ),
-                  ]
-                  : null,
+          shadows: cyberMode
+              ? [
+                  BoxShadow(
+                    color: color.withValues(alpha: glowOpacity),
+                    blurRadius: glowBlur,
+                    spreadRadius: 0,
+                  ),
+                ]
+              : null,
         ),
         child: Material(
           color: Colors.transparent,
@@ -89,31 +87,30 @@ class AppSlideButton extends StatelessWidget {
             },
             customBorder: shape,
             child: Center(
-              child:
-                  label == null
-                      ? Icon(icon, color: Colors.white, size: iconSize)
-                      : Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(icon, color: Colors.white, size: iconSize),
-                          if (label != null) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              label!,
-                              maxLines: 1,
-                              overflow: TextOverflow.clip,
-                              softWrap: false,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                height: 1.1,
-                              ),
+              child: label == null
+                  ? Icon(icon, color: Colors.white, size: iconSize)
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(icon, color: Colors.white, size: iconSize),
+                        if (label != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            label!,
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              height: 1.1,
                             ),
-                          ],
+                          ),
                         ],
-                      ),
+                      ],
+                    ),
             ),
           ),
         ),
@@ -174,7 +171,9 @@ class EditModeButton extends ConsumerWidget {
     final ShapeBorder shape = appCornerBorder(
       radius: 12,
       side: BorderSide(
-        color: accent.withValues(alpha: isCyber ? 0.6 : 0.28),
+        color: accent.withValues(
+          alpha: ref.watch(themeProvider).themeColor.slideActionBorderAlpha(),
+        ),
         width: 0.5,
       ),
     );
@@ -193,7 +192,12 @@ class EditModeButton extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: ShapeDecoration(
               shape: shape,
-              color: accent.withValues(alpha: isCyber ? 0.15 : 0.10),
+              color: accent.withValues(
+                alpha: ref
+                    .watch(themeProvider)
+                    .themeColor
+                    .slideActionFillAlpha(),
+              ),
               shadows: [
                 if (isCyber)
                   // 折射光：与同色外发光（blur 5 ≤ 外边距 6，避免被裁剪硬切）

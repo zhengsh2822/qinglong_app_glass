@@ -6,12 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/blur_effect.dart' show blurEffectProvider;
 import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
+import 'package:qinglong_app/base/theme_scope.dart';
 
 /// 顶部 Tab 大胶囊的毛玻璃模糊强度（仅主题包；独立于共享 kDefaultBlurSigma，本次由
 /// 20 → 10，与底部导航 shader 的 2 区分，视觉更柔和但不糊成一团）。
@@ -97,18 +97,21 @@ class _GlassSegmentedTabState extends ConsumerState<GlassSegmentedTab> {
       // ===== 壁纸版动态配色 =====
       // 大胶囊/小胶囊边框统一对齐底部导航大胶囊边框：
       //  cyber：半透明青微光 borderGlow（宽 0.5）；其他主题：无边框
-      final Color borderColor =
-          isCyber ? CyberColors.borderGlow : Colors.transparent;
+      final Color borderColor = ref
+          .watch(themeProvider)
+          .themeColor
+          .glowBorderOrNone();
       // 滑块底色：cyber 全透明 + 底部内发光；其他主题 #E5E5E5 渐变底
-      thumbColor =
-          isCyber ? Colors.transparent : const Color(0xFFE5E5E5);
+      thumbColor = ref.watch(themeProvider).themeColor.segmentThumbColor();
       // 小胶囊边框：柔和色 + 细边框（0.5）
       thumbBorder = Border.all(color: borderColor, width: 0.5);
-      thumbTopGlow =
-          isCyber ? null : Colors.white.withValues(alpha: 0.9);
-      thumbBottomGlow = isCyber ? const Color(0x22CCCCCC) : null;
+      thumbTopGlow = ref.watch(themeProvider).themeColor.segmentThumbTopGlow();
+      thumbBottomGlow = ref
+          .watch(themeProvider)
+          .themeColor
+          .segmentThumbBottomGlow();
       // 文字色：选中文案主题主色；未选中读自定义次字体色
-      activeColor = isCyber ? CyberColors.cyan : theme.primaryColor;
+      activeColor = theme.primaryColor;
       inactiveColor = theme.themeColor.title2Color();
       // 大胶囊背景默认透明（由 OptimizedFrostedGlass 提供毛玻璃）
       bgColor = Colors.transparent;
@@ -116,13 +119,9 @@ class _GlassSegmentedTabState extends ConsumerState<GlassSegmentedTab> {
     } else {
       // ===== 液态玻璃视觉参数（与 demo 顶部 tab 一致） =====
       // 大胶囊背景（苹果模式接近白色；赛博保持深色）
-      bgColor = isCyber
-          ? CyberColors.surfaceRaised
-          : const Color(0xFFFFFFFF);
+      bgColor = ref.watch(themeProvider).themeColor.raisedSurfaceBg();
       // 大胶囊边框（赛博：未置顶卡片青色；苹果白：1px 纯白边框）
-      bgBorder = isCyber
-          ? Border.all(color: CyberColors.cyan.withValues(alpha: 0.2), width: 1)
-          : Border.all(color: Colors.white, width: 1);
+      bgBorder = ref.watch(themeProvider).themeColor.segmentBgBorder();
       // ===== 液态滑块视觉（对齐底部导航滑块默认状态） =====
       // 滑块底色与底部导航 pill rest 完全一致：浅灰微光 0x2EAEAEB2（约 18% 透明）。
       // 纯色、无描边、无投影、无高光（避免泛白与层叠效果），赛博/苹果统一，不随毛玻璃开关。
@@ -133,9 +132,10 @@ class _GlassSegmentedTabState extends ConsumerState<GlassSegmentedTab> {
 
       // 文字色（提示色统一走 primaryColor，参与主题切换颜色过渡）
       activeColor = ref.watch(themeProvider).primaryColor;
-      inactiveColor = isCyber
-          ? CyberColors.hintGray
-          : const Color(0xB33C3C43); // 未选中灰色（比 AppleColors.textSecondary 0x99 深一点点）
+      inactiveColor = ref
+          .watch(themeProvider)
+          .themeColor
+          .faintLabelText(); // 未选中灰色（比 AppleColors.textSecondary 0x99 深一点点）
     }
 
     return SizedBox(
@@ -349,10 +349,9 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
     _downDx = e.localPosition.dx;
     _downDy = e.localPosition.dy;
     final cellW = _lastTotalW / _count;
-    _pressedIndex =
-        cellW <= 0
-            ? _selectedIndex
-            : (e.localPosition.dx / cellW).floor().clamp(0, _count - 1);
+    _pressedIndex = cellW <= 0
+        ? _selectedIndex
+        : (e.localPosition.dx / cellW).floor().clamp(0, _count - 1);
     _pressDown = true;
     _velSamples
       ..clear()
@@ -625,8 +624,9 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
 
     // 4) 采样滑块当前像素位置 → 加速度变形
     final double frac = _dragging ? _dragFollow : _travelPos;
-    final double sampleX =
-        _lastTotalW > 0 ? _pad + frac * (_lastTotalW / _count) : 0;
+    final double sampleX = _lastTotalW > 0
+        ? _pad + frac * (_lastTotalW / _count)
+        : 0;
     _trackMotion(
       Offset(sampleX, 0),
       seconds: elapsed.inMicroseconds / 1e6,
@@ -704,8 +704,9 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
       -_maxDeformation,
       _maxDeformation,
     );
-    final ease =
-        _responseTime <= 0 ? 1.0 : (dt / _responseTime).clamp(0.0, 1.0);
+    final ease = _responseTime <= 0
+        ? 1.0
+        : (dt / _responseTime).clamp(0.0, 1.0);
     _deviation += (raw - _deviation) * ease;
   }
 
@@ -787,7 +788,8 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
                   child: IgnorePointer(
                     child: Transform(
                       alignment: Alignment.center,
-                      transform: Matrix4.identity()..scaleByDouble(sx, sy, 1.0, 1.0),
+                      transform: Matrix4.identity()
+                        ..scaleByDouble(sx, sy, 1.0, 1.0),
                       child: Container(
                         // 两包都带这个 key（test/glass_segmented_tab_test.dart 靠它找滑块）
                         key: const ValueKey('glass_tab_thumb'),
@@ -796,13 +798,13 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
                           color: wallpaperMode ? null : widget.thumbColor,
                           gradient: wallpaperMode
                               ? LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  widget.thumbColor,
-                                  widget.thumbColor.withValues(alpha: 0.35),
-                                ],
-                              )
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    widget.thumbColor,
+                                    widget.thumbColor.withValues(alpha: 0.35),
+                                  ],
+                                )
                               : null,
                           borderRadius: BorderRadius.circular(17.5),
                           border: widget.thumbBorder,
@@ -836,12 +838,11 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
                 Row(
                   children: List.generate(count, (i) {
                     final double distance = (frac - i).abs().clamp(0.0, 1.0);
-                    final Color textColor =
-                        Color.lerp(
-                          widget.activeColor,
-                          widget.inactiveColor,
-                          distance,
-                        )!;
+                    final Color textColor = Color.lerp(
+                      widget.activeColor,
+                      widget.inactiveColor,
+                      distance,
+                    )!;
                     return Expanded(
                       child: Center(
                         child: Text(
@@ -892,15 +893,7 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
                 height: 43,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  boxShadow: widget.isCyber
-                      ? null
-                      : const [
-                          BoxShadow(
-                            color: AppleColors.cardShadow,
-                            blurRadius: 12,
-                            offset: Offset(0, 4),
-                          ),
-                        ],
+                  boxShadow: context.themeColors.segmentThumbShadow(),
                 ),
                 child: capsule,
               );
@@ -966,7 +959,6 @@ class GlassSegmentedTabDelegate extends SliverPersistentHeaderDelegate {
         tabController != oldDelegate.tabController ||
         editMode != oldDelegate.editMode ||
         // travelListenable 实例变化时重建：仅主题包（主题版写法）；壁纸版不比较
-        (!wallpaperMode &&
-            travelListenable != oldDelegate.travelListenable);
+        (!wallpaperMode && travelListenable != oldDelegate.travelListenable);
   }
 }

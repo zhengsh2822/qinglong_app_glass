@@ -50,15 +50,12 @@ class _ChatEntry {
     fromUser: json['fromUser'] == true,
     text: json['text']?.toString() ?? '',
     isError: json['isError'] == true,
-    candidates:
-        (json['candidates'] is List)
-            ? (json['candidates'] as List)
-                .whereType<Map>()
-                .map(
-                  (e) => AgentCandidate.fromJson(Map<String, dynamic>.from(e)),
-                )
-                .toList()
-            : const <AgentCandidate>[],
+    candidates: (json['candidates'] is List)
+        ? (json['candidates'] as List)
+              .whereType<Map>()
+              .map((e) => AgentCandidate.fromJson(Map<String, dynamic>.from(e)))
+              .toList()
+        : const <AgentCandidate>[],
   );
 }
 
@@ -225,7 +222,10 @@ class _AgentPageState extends ConsumerState<AgentPage>
       _takeover = false;
       _takeCtrl.stop();
       _collapseSpringUsed = false;
-    } else if (!rising && _takeover && bottom <= 0.5 && !_takeCtrl.isAnimating) {
+    } else if (!rising &&
+        _takeover &&
+        bottom <= 0.5 &&
+        !_takeCtrl.isAnimating) {
       // 键盘已收干净：释放接管态（弹簧已落底，位置不变）
       _takeover = false;
     } else if (!rising &&
@@ -441,9 +441,8 @@ class _AgentPageState extends ConsumerState<AgentPage>
 
   Future<void> _detectCapabilities(AgentBackend backend, int index) async {
     if (backend is! BuiltinAgentBackend) return;
-    final supported = await AgentCapabilityService.detectDashboard(
-      index,
-    ).timeout(const Duration(seconds: 4), onTimeout: () => true);
+    final supported = await AgentCapabilityService.detectDashboard(index)
+        .timeout(const Duration(seconds: 4), onTimeout: () => true);
     if (!mounted || _backend != backend) return;
     backend.updateDisabledTools(
       supported ? <String>{} : AgentCapabilityService.dashboardTools,
@@ -645,8 +644,9 @@ class _AgentPageState extends ConsumerState<AgentPage>
       _entries.add(
         _ChatEntry(
           fromUser: false,
-          text:
-              event.text.isEmpty ? (approved ? '已提交执行。' : '已取消。') : event.text,
+          text: event.text.isEmpty
+              ? (approved ? '已提交执行。' : '已取消。')
+              : event.text,
           isError: event.type == AgentEventType.error,
         ),
       );
@@ -721,62 +721,56 @@ class _AgentPageState extends ConsumerState<AgentPage>
                     Positioned.fill(
                       child: Padding(
                         padding: EdgeInsets.only(bottom: listPadding),
-                        child:
-                            _entries.isEmpty
-                                ? (_restoring
-                                    // 恢复中：留白而非空态，避免「空态闪一下」
-                                    ? const SizedBox.shrink()
-                                    : _buildEmpty(
-                                      titleColor,
-                                      descColor,
-                                      accent,
-                                    ))
-                                : Builder(
-                                  builder: (context) {
-                                    // 内存中只有一段窗口，直接整段渲染即可
-                                    final int visible = _entries.length;
-                                    final int extra = _busy ? 1 : 0;
-                                    return ListView.builder(
-                                      controller: _scroll,
-                                      // 反向列表：index 0 就是底部最新一条，
-                                      // 首帧 offset 0 = 天然停在最新记录，
-                                      // 无需「渲染后滚到底」的动画。
-                                      reverse: true,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 12,
-                                      ),
-                                      itemCount: visible + extra,
-                                      itemBuilder: (context, index) {
-                                        // 忙碌指示器固定在底部（最新一侧）
-                                        if (extra == 1 && index == 0) {
-                                          return Padding(
-                                            padding: const EdgeInsets.all(14),
-                                            child: Center(
-                                              child: SizedBox(
-                                                width: 20,
-                                                height: 20,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      color: accent,
-                                                    ),
+                        child: _entries.isEmpty
+                            ? (_restoring
+                                  // 恢复中：留白而非空态，避免「空态闪一下」
+                                  ? const SizedBox.shrink()
+                                  : _buildEmpty(titleColor, descColor, accent))
+                            : Builder(
+                                builder: (context) {
+                                  // 内存中只有一段窗口，直接整段渲染即可
+                                  final int visible = _entries.length;
+                                  final int extra = _busy ? 1 : 0;
+                                  return ListView.builder(
+                                    controller: _scroll,
+                                    // 反向列表：index 0 就是底部最新一条，
+                                    // 首帧 offset 0 = 天然停在最新记录，
+                                    // 无需「渲染后滚到底」的动画。
+                                    reverse: true,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 12,
+                                    ),
+                                    itemCount: visible + extra,
+                                    itemBuilder: (context, index) {
+                                      // 忙碌指示器固定在底部（最新一侧）
+                                      if (extra == 1 && index == 0) {
+                                        return Padding(
+                                          padding: const EdgeInsets.all(14),
+                                          child: Center(
+                                            child: SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: accent,
                                               ),
                                             ),
-                                          );
-                                        }
-                                        final int i = index - extra;
-                                        // _entries 为时间正序：反向列表下从末尾往前取
-                                        return _buildEntry(
-                                          _entries[_entries.length - 1 - i],
-                                          titleColor,
-                                          descColor,
-                                          accent,
+                                          ),
                                         );
-                                      },
-                                    );
-                                  },
-                                ),
+                                      }
+                                      final int i = index - extra;
+                                      // _entries 为时间正序：反向列表下从末尾往前取
+                                      return _buildEntry(
+                                        _entries[_entries.length - 1 - i],
+                                        titleColor,
+                                        descColor,
+                                        accent,
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
                       ),
                     ),
                     // 悬浮输入框：Positioned 定位在键盘上沿 / 安全区+2
@@ -856,12 +850,11 @@ class _AgentPageState extends ConsumerState<AgentPage>
         continue;
       }
       if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
-        final cells =
-            trimmed
-                .split('|')
-                .map((e) => e.trim())
-                .where((e) => e.isNotEmpty)
-                .toList();
+        final cells = trimmed
+            .split('|')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
         if (cells.isNotEmpty) {
           lines.add('· ${cells.join(' · ')}');
           continue;
@@ -880,12 +873,11 @@ class _AgentPageState extends ConsumerState<AgentPage>
   ) {
     final align = entry.fromUser ? Alignment.centerRight : Alignment.centerLeft;
     // 壁纸版对话气泡保持半透明（透过壁纸），只有执行确认弹窗需要纯色底
-    final background =
-        entry.isError
-            ? AppColors.danger.withValues(alpha: 0.12)
-            : entry.fromUser
-            ? accent.withValues(alpha: 0.18)
-            : descColor.withValues(alpha: 0.10);
+    final background = entry.isError
+        ? AppColors.danger.withValues(alpha: 0.12)
+        : entry.fromUser
+        ? accent.withValues(alpha: 0.18)
+        : descColor.withValues(alpha: 0.10);
     final foreground = entry.isError ? AppColors.danger : titleColor;
 
     return Align(
@@ -945,9 +937,7 @@ class _AgentPageState extends ConsumerState<AgentPage>
     final action = _pendingAction!;
     // 纯色确认卡片：壁纸版页面背景透明，用卡片实色作底再叠主题色，
     // 避免和对话内容/壁纸叠色透底
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
-    final Color solidCard =
-        isCyber ? CyberColors.cardBg : AppleColors.bgSecondary;
+    final Color solidCard = ref.watch(themeProvider).themeColor.cardBg();
     // 宽度和对话气泡保持一致（屏宽 82%）并左对齐，不再比消息卡片更宽
     return Align(
       alignment: Alignment.centerLeft,
@@ -1007,10 +997,9 @@ class _AgentPageState extends ConsumerState<AgentPage>
     // 输入框再叠一层 BackdropFilter 属于重复模糊、还多一次离屏渲染；这里按
     // 用户要求只铺半透明底色 + 描边，零模糊开销，背后文字被压暗到不可辨认。
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color panelColor =
-        isDark
-            ? Colors.black.withValues(alpha: 0.72)
-            : Colors.white.withValues(alpha: 0.78);
+    final Color panelColor = isDark
+        ? Colors.black.withValues(alpha: 0.72)
+        : Colors.white.withValues(alpha: 0.78);
     final BorderRadius radius = BorderRadius.circular(24);
     return Container(
       decoration: ShapeDecoration(
@@ -1035,48 +1024,48 @@ class _AgentPageState extends ConsumerState<AgentPage>
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Row(
-          children: <Widget>[
-            Expanded(
-              child: TextField(
-                contextMenuBuilder: copyableEditableTextMenu,
-                controller: _input,
-                minLines: 1,
-                maxLines: 4,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _send(),
-                // 点击输入框立即关闭浮动提示，避免遮挡
-                onTap: () => AgentToast.hide(),
-                style: TextStyle(color: titleColor, fontSize: 14),
-                decoration: InputDecoration(
-                  hintText: '说点什么，如：今天运行哪些任务？',
-                  // 提示文案最多 1 行（默认跟随 maxLines:4，长文案会把输入框
-                  // 撑高并压住会话卡片）；超出用省略号，输入框高度恒定
-                  hintMaxLines: 1,
-                  hintStyle: TextStyle(fontSize: 13, color: descColor),
-                  filled: false,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  disabledBorder: InputBorder.none,
-                  errorBorder: InputBorder.none,
-                  focusedErrorBorder: InputBorder.none,
+        children: <Widget>[
+          Expanded(
+            child: TextField(
+              contextMenuBuilder: copyableEditableTextMenu,
+              controller: _input,
+              minLines: 1,
+              maxLines: 4,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _send(),
+              // 点击输入框立即关闭浮动提示，避免遮挡
+              onTap: () => AgentToast.hide(),
+              style: TextStyle(color: titleColor, fontSize: 14),
+              decoration: InputDecoration(
+                hintText: '说点什么，如：今天运行哪些任务？',
+                // 提示文案最多 1 行（默认跟随 maxLines:4，长文案会把输入框
+                // 撑高并压住会话卡片）；超出用省略号，输入框高度恒定
+                hintMaxLines: 1,
+                hintStyle: TextStyle(fontSize: 13, color: descColor),
+                filled: false,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
                 ),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
               ),
             ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              style: IconButton.styleFrom(backgroundColor: accent),
-              onPressed: _busy ? null : _send,
-              icon: const Icon(Icons.send_rounded),
-              tooltip: '发送',
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+          IconButton.filled(
+            style: IconButton.styleFrom(backgroundColor: accent),
+            onPressed: _busy ? null : _send,
+            icon: const Icon(Icons.send_rounded),
+            tooltip: '发送',
+          ),
+        ],
+      ),
     );
   }
 }

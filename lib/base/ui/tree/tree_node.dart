@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
-import '../../app_colors.dart';
 import '../../theme.dart';
 import '../../ui/cyber/cyber_slide_action.dart';
 import 'tree_view.dart';
@@ -35,8 +34,11 @@ class TreeNode extends ConsumerStatefulWidget {
   ConsumerState<TreeNode> createState() => _TreeNodeState();
 }
 
-class _TreeNodeState extends ConsumerState<TreeNode> with SingleTickerProviderStateMixin {
-  static final Animatable<double> _easeInTween = CurveTween(curve: Curves.easeIn);
+class _TreeNodeState extends ConsumerState<TreeNode>
+    with SingleTickerProviderStateMixin {
+  static final Animatable<double> _easeInTween = CurveTween(
+    curve: Curves.easeIn,
+  );
 
   late AnimationController _controller;
   late Animation<double> _heightFactor;
@@ -45,7 +47,10 @@ class _TreeNodeState extends ConsumerState<TreeNode> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(duration: Duration(milliseconds: 200), vsync: this);
+    _controller = AnimationController(
+      duration: Duration(milliseconds: 200),
+      vsync: this,
+    );
     _heightFactor = _controller.drive(_easeInTween);
     _isExpanded = widget.node.expanded;
     if (_isExpanded) _controller.value = 1.0;
@@ -98,12 +103,16 @@ class _TreeNodeState extends ConsumerState<TreeNode> with SingleTickerProviderSt
         });
       }
     });
-    if (treeView!.onExpansionChanged != null) treeView.onExpansionChanged!(widget.node.key, _isExpanded);
+    if (treeView!.onExpansionChanged != null) {
+      treeView.onExpansionChanged!(widget.node.key, _isExpanded);
+    }
   }
 
   void _handleDeleteSelf() {
     TreeView? treeView = TreeView.of(context);
-    if (treeView!.onDeleteSelfClick != null) treeView.onDeleteSelfClick!(widget.node);
+    if (treeView!.onDeleteSelfClick != null) {
+      treeView.onDeleteSelfClick!(widget.node);
+    }
   }
 
   void _handleTap() {
@@ -143,15 +152,21 @@ class _TreeNodeState extends ConsumerState<TreeNode> with SingleTickerProviderSt
     TreeView? treeView = TreeView.of(context);
     assert(treeView != null, 'TreeView must exist in context');
     TreeViewTheme theme = treeView!.theme;
-    bool isSelected = treeView.controller.selectedKey != null && treeView.controller.selectedKey == widget.node.key;
+    bool isSelected =
+        treeView.controller.selectedKey != null &&
+        treeView.controller.selectedKey == widget.node.key;
     return Container(
       alignment: Alignment.center,
       width: theme.iconTheme.size! + theme.iconPadding,
       child: widget.node.isParent
           ? Icon(
-              widget.node.expanded ? CupertinoIcons.folder_badge_minus : CupertinoIcons.folder_badge_plus,
+              widget.node.expanded
+                  ? CupertinoIcons.folder_badge_minus
+                  : CupertinoIcons.folder_badge_plus,
               size: theme.iconTheme.size,
-              color: isSelected ? ref.watch(themeProvider).primaryColor : ref.watch(themeProvider).themeColor.titleColor(),
+              color: isSelected
+                  ? ref.watch(themeProvider).primaryColor
+                  : ref.watch(themeProvider).themeColor.titleColor(),
             )
           : const SizedBox.shrink(),
     );
@@ -174,9 +189,7 @@ class _TreeNodeState extends ConsumerState<TreeNode> with SingleTickerProviderSt
           icon,
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 5,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 5),
               child: Text(
                 widget.node.title,
                 style: widget.node.isParent
@@ -200,10 +213,14 @@ class _TreeNodeState extends ConsumerState<TreeNode> with SingleTickerProviderSt
     TreeView? treeView = TreeView.of(context);
     assert(treeView != null, 'TreeView must exist in context');
     TreeViewTheme theme = treeView!.theme;
-    bool isSelected = treeView.controller.selectedKey != null && treeView.controller.selectedKey == widget.node.key;
+    bool isSelected =
+        treeView.controller.selectedKey != null &&
+        treeView.controller.selectedKey == widget.node.key;
     bool canSelectParent = treeView.allowParentSelect;
     final arrowContainer = _buildNodeExpander();
-    final labelContainer = treeView.nodeBuilder != null ? treeView.nodeBuilder!(context, widget.node) : _buildNodeLabel();
+    final labelContainer = treeView.nodeBuilder != null
+        ? treeView.nodeBuilder!(context, widget.node)
+        : _buildNodeLabel();
     Widget tappable = treeView.onNodeDoubleTap != null
         ? GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -248,20 +265,8 @@ class _TreeNodeState extends ConsumerState<TreeNode> with SingleTickerProviderSt
         mainAxisAlignment: MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: theme.expanderTheme.position == ExpanderPosition.end
-            ? <Widget>[
-                Expanded(
-                  child: tappable,
-                ),
-                arrowContainer,
-              ]
-            : <Widget>[
-                const SizedBox(
-                  width: 10,
-                ),
-                Expanded(
-                  child: tappable,
-                ),
-              ],
+            ? <Widget>[Expanded(child: tappable), arrowContainer]
+            : <Widget>[const SizedBox(width: 10), Expanded(child: tappable)],
       ),
     );
   }
@@ -271,7 +276,8 @@ class _TreeNodeState extends ConsumerState<TreeNode> with SingleTickerProviderSt
     TreeView? treeView = TreeView.of(context);
     assert(treeView != null, 'TreeView must exist in context');
     final bool isCyber = ref.read(themeProvider).usesCyberPalette;
-    final bool closed = (!_isExpanded || !widget.node.expanded) && _controller.isDismissed;
+    final bool closed =
+        (!_isExpanded || !widget.node.expanded) && _controller.isDismissed;
     final nodeWidget = _buildNodeWidget();
 
     Widget buildSlidable({required Widget child}) {
@@ -284,7 +290,7 @@ class _TreeNodeState extends ConsumerState<TreeNode> with SingleTickerProviderSt
           children: [
             AppSlideButton(
               context: context,
-              color: isCyber ? CyberColors.neonRed : const Color(0xffEA4D3E),
+              color: ref.watch(themeProvider).themeColor.dangerColor(),
               icon: CupertinoIcons.delete,
               label: '删除',
               cyberMode: isCyber,
@@ -323,12 +329,17 @@ class _TreeNodeState extends ConsumerState<TreeNode> with SingleTickerProviderSt
             child: closed
                 ? null
                 : Container(
-                    margin: EdgeInsets.only(left: treeView!.theme.horizontalSpacing ?? treeView.theme.iconTheme.size!),
+                    margin: EdgeInsets.only(
+                      left:
+                          treeView!.theme.horizontalSpacing ??
+                          treeView.theme.iconTheme.size!,
+                    ),
                     child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: widget.node.children.map((ScriptData node) {
-                          return TreeNode(node: node);
-                        }).toList()),
+                      mainAxisSize: MainAxisSize.min,
+                      children: widget.node.children.map((ScriptData node) {
+                        return TreeNode(node: node);
+                      }).toList(),
+                    ),
                   ),
           )
         : buildSlidable(child: nodeWidget);
@@ -350,7 +361,8 @@ class _TreeNodeExpander extends StatefulWidget {
   _TreeNodeExpanderState createState() => _TreeNodeExpanderState();
 }
 
-class _TreeNodeExpanderState extends State<_TreeNodeExpander> with SingleTickerProviderStateMixin {
+class _TreeNodeExpanderState extends State<_TreeNodeExpander>
+    with SingleTickerProviderStateMixin {
   late Animation<double> animation;
   late AnimationController controller;
 
@@ -361,8 +373,8 @@ class _TreeNodeExpanderState extends State<_TreeNodeExpander> with SingleTickerP
       controller = AnimationController(
         duration: widget.themeData.animated
             ? isEnd
-                ? widget._expandSpeed * 0.625
-                : widget._expandSpeed
+                  ? widget._expandSpeed * 0.625
+                  : widget._expandSpeed
             : Duration(milliseconds: 0),
         vsync: this,
       );
@@ -371,7 +383,10 @@ class _TreeNodeExpanderState extends State<_TreeNodeExpander> with SingleTickerP
         end: isEnd ? 180 : 90,
       ).animate(controller);
     } else {
-      controller = AnimationController(duration: Duration(milliseconds: 0), vsync: this);
+      controller = AnimationController(
+        duration: Duration(milliseconds: 0),
+        vsync: this,
+      );
       animation = Tween<double>(begin: 0, end: 0).animate(controller);
     }
     super.initState();
@@ -385,14 +400,15 @@ class _TreeNodeExpanderState extends State<_TreeNodeExpander> with SingleTickerP
 
   @override
   void didUpdateWidget(_TreeNodeExpander oldWidget) {
-    if (widget.themeData != oldWidget.themeData || widget.expanded != oldWidget.expanded) {
+    if (widget.themeData != oldWidget.themeData ||
+        widget.expanded != oldWidget.expanded) {
       bool isEnd = widget.themeData.position == ExpanderPosition.end;
       setState(() {
         if (widget.themeData.type != ExpanderType.plusMinus) {
           controller.duration = widget.themeData.animated
               ? isEnd
-                  ? widget._expandSpeed * 0.625
-                  : widget._expandSpeed
+                    ? widget._expandSpeed * 0.625
+                    : widget._expandSpeed
               : Duration(milliseconds: 0);
           animation = Tween<double>(
             begin: 0,
@@ -425,7 +441,8 @@ class _TreeNodeExpanderState extends State<_TreeNodeExpander> with SingleTickerP
     double borderWidth = 0;
     BoxShape shapeBorder = BoxShape.rectangle;
     Color backColor = Colors.transparent;
-    Color? iconColor = widget.themeData.color ?? Theme.of(context).iconTheme.color;
+    Color? iconColor =
+        widget.themeData.color ?? Theme.of(context).iconTheme.color;
     switch (widget.themeData.modifier) {
       case ExpanderModifier.none:
         break;
@@ -462,11 +479,7 @@ class _TreeNodeExpanderState extends State<_TreeNodeExpander> with SingleTickerP
     //   break;
     // }
 
-    Icon icon = Icon(
-      arrow,
-      size: iconSize,
-      color: iconColor,
-    );
+    Icon icon = Icon(arrow, size: iconSize, color: iconColor);
 
     if (widget.expanded) {
       controller.reverse();

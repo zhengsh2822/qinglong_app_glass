@@ -123,12 +123,11 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
 
   Future<void> _savePolicy() async {
     EasyLoading.show(status: "保存中");
-    final res = await SingleAccountPageState.ofApi(
-      context,
-    ).updateRetentionConfig(
-      _days(_runDaysController),
-      _days(_statDaysController),
-    );
+    final res = await SingleAccountPageState.ofApi(context)
+        .updateRetentionConfig(
+          _days(_runDaysController),
+          _days(_statDaysController),
+        );
     await EasyLoading.dismiss();
     if (res.success) {
       "策略已保存".toast();
@@ -140,9 +139,8 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
 
   Future<void> _doPreview() async {
     setState(() => _previewing = true);
-    final res = await SingleAccountPageState.ofApi(
-      context,
-    ).previewRetention(_buildBody());
+    final res = await SingleAccountPageState.ofApi(context)
+        .previewRetention(_buildBody());
     if (!mounted) return;
     setState(() {
       _previewing = false;
@@ -169,9 +167,8 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
     if (!mounted) return;
 
     EasyLoading.show(status: "清理中");
-    final res = await SingleAccountPageState.ofApi(
-      context,
-    ).cleanupRetention(_buildBody());
+    final res = await SingleAccountPageState.ofApi(context)
+        .cleanupRetention(_buildBody());
     await EasyLoading.dismiss();
     if (res.success) {
       final Map<String, dynamic>? data = _parseObject(res.bean);
@@ -229,16 +226,11 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
 
     return Scaffold(
       // 壁纸包的页面底色由主题层统一给成透明；主题包保持主题版原来的实色背景
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : (isCyber
-                  ? CyberColors.bg
-                  : ref.watch(themeProvider).themeColor.bg2Color()),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : (ref.watch(themeProvider).themeColor.pageBg()),
       appBar: QlAppBar(title: '存储清理', canBack: true),
-      body: KeyboardAvoidingView(
-        child: _pageBackground(child: body),
-      ),
+      body: KeyboardAvoidingView(child: _pageBackground(child: body)),
     );
   }
 
@@ -261,7 +253,7 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
     return Text(
       title,
       style: TextStyle(
-        fontSize: isCyber ? 15 : 16,
+        fontSize: ref.watch(themeProvider).themeColor.fontSizePageTitle(),
         fontWeight: _globalFw,
         color: ref.watch(themeProvider).themeColor.titleColor(),
       ),

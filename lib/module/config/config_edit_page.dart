@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/utils/webdav_backup_utils.dart';
@@ -97,13 +96,11 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : ref.watch(themeProvider).themeColor.codeBgColor(),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : ref.watch(themeProvider).themeColor.codeBgColor(),
       appBar: QlAppBar(
         canBack: true,
         backCall: () {
@@ -142,10 +139,7 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
               child: Center(
                 child: Icon(
                   _isSelectionMode ? Icons.edit : Icons.text_fields,
-                  color:
-                      isCyber
-                          ? CyberColors.cyan
-                          : Theme.of(context).appBarTheme.iconTheme?.color,
+                  color: Theme.of(context).appBarTheme.iconTheme?.color,
                   size: 22,
                 ),
               ),
@@ -176,12 +170,11 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
                 onSelected: (String result) {
                   updateValueBykey(result);
                 },
-                itemBuilder:
-                    (BuildContext context) => <PopupMenuEntry<String>>[
-                      ...operateList.map(
-                        (e) => PopupMenuItem<String>(value: e, child: Text(e)),
-                      ),
-                    ],
+                itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                  ...operateList.map(
+                    (e) => PopupMenuItem<String>(value: e, child: Text(e)),
+                  ),
+                ],
                 child: const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 15),
                   child: Center(
@@ -204,9 +197,8 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
                 if (!context.mounted) return;
                 final String submitted = result;
                 HttpResponse<NullResponse> response =
-                    await SingleAccountPageState.ofApi(
-                      context,
-                    ).saveFile(widget.title, submitted);
+                    await SingleAccountPageState.ofApi(context)
+                        .saveFile(widget.title, submitted);
                 if (!context.mounted) return;
                 if (Platform.isIOS) {
                   await notifyICloud(context, widget.title, submitted);
@@ -249,24 +241,23 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
       body: SafeArea(
         top: false,
         bottom: false,
-        child:
-            _isSelectionMode
-                ? SelectableCodeView(
-                  source: result,
-                  language: LanguageUtils.fromFileName(widget.title),
-                )
-                : Editor(
-                  codeMirrorKey: codeKey,
-                  options: options,
-                  onCreate: (val) {
-                    controller = val;
-                    controller?.setOptions(options);
-                    controller?.setValue(result);
-                  },
-                  onValue: (val) {
-                    result = val;
-                  },
-                ),
+        child: _isSelectionMode
+            ? SelectableCodeView(
+                source: result,
+                language: LanguageUtils.fromFileName(widget.title),
+              )
+            : Editor(
+                codeMirrorKey: codeKey,
+                options: options,
+                onCreate: (val) {
+                  controller = val;
+                  controller?.setOptions(options);
+                  controller?.setValue(result);
+                },
+                onValue: (val) {
+                  result = val;
+                },
+              ),
       ),
     );
   }

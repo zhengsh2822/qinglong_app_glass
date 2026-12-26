@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/cupertino_sheet.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
@@ -31,6 +30,7 @@ import '../../config/config_detail_page.dart';
 import '../../home/system_bean.dart';
 import 'script_upload_page.dart';
 import 'script_history_page.dart';
+
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 
@@ -74,15 +74,14 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
 
           Navigator.of(context).push(
             appPageRoute(
-              builder:
-                  (context) => AddTaskPage(
-                    taskBean: TaskBean(
-                      name: widget.title,
-                      command: command,
-                      schedule: cron,
-                    ),
-                    hideUploadFile: true,
-                  ),
+              builder: (context) => AddTaskPage(
+                taskBean: TaskBean(
+                  name: widget.title,
+                  command: command,
+                  schedule: cron,
+                ),
+                hideUploadFile: true,
+              ),
             ),
           );
         },
@@ -137,9 +136,8 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
         onTap: () async {
           try {
             var name = "${Random().nextInt(40000)}_${widget.title}";
-            await FileUtil(
-              SingleAccountPageState.ofIndex(context),
-            ).writeDownloadFile(name, content ?? "");
+            await FileUtil(SingleAccountPageState.ofIndex(context))
+                .writeDownloadFile(name, content ?? "");
             "已写入Download/qinglong文件夹下,文件名$name".toast2();
           } catch (e) {
             e.toString().toast();
@@ -173,8 +171,8 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
         return false;
       }
       return getIt<SystemBean>(
-        instanceName:
-            (SingleAccountPageState.of(context)?.index ?? 0).toString(),
+        instanceName: (SingleAccountPageState.of(context)?.index ?? 0)
+            .toString(),
       ).isUpperVersion2_23_0();
     } catch (_) {
       return false;
@@ -185,9 +183,8 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
   Future<void> _openHistory() async {
     final dynamic value = await Navigator.of(context).push(
       appPageRoute(
-        builder:
-            (context) =>
-                ScriptHistoryPage(title: widget.title, path: widget.path),
+        builder: (context) =>
+            ScriptHistoryPage(title: widget.title, path: widget.path),
         // 壁纸包：二级页背景模糊加深（壁纸版写法 blurSigma: 6）；主题包不生效
         blurred: true,
       ),
@@ -204,21 +201,19 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
     SystemBean? systemBean;
     try {
       systemBean = getIt<SystemBean>(
-        instanceName:
-            (SingleAccountPageState.of(context)?.index ?? 0).toString(),
+        instanceName: (SingleAccountPageState.of(context)?.index ?? 0)
+            .toString(),
       );
     } catch (e) {
       systemBean = SystemBean(version: "2.10.13", fromAutoGet: false);
     }
     HttpResponse<NullResponse> result;
     if (systemBean.isUpperVersion2_14_5()) {
-      result = await SingleAccountPageState.ofApi(
-        context,
-      ).delScriptNewVersion(widget.title, widget.path ?? "");
+      result = await SingleAccountPageState.ofApi(context)
+          .delScriptNewVersion(widget.title, widget.path ?? "");
     } else {
-      result = await SingleAccountPageState.ofApi(
-        context,
-      ).delScript(widget.title, widget.path ?? "");
+      result = await SingleAccountPageState.ofApi(context)
+          .delScript(widget.title, widget.path ?? "");
     }
     if (!mounted) return;
     if (result.success) {
@@ -244,10 +239,7 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
     // Scaffold的backgroundColor设为Colors.transparent，让底层光影渐变透出来
     final Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor:
-          isCyber
-              ? Colors.transparent
-              : ref.watch(themeProvider).themeColor.codeBgColor(),
+      backgroundColor: ref.watch(themeProvider).themeColor.codePageBg(),
       appBar: QlAppBar(
         canBack: true,
         backCall: () {
@@ -255,66 +247,53 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
         },
         title: widget.title,
         // 图片预览时隐藏文本类操作（编辑/添加任务均基于文本内容，对图片无意义）
-        actions:
-            _isImageFile
-                ? []
-                : [
-                  CupertinoButton(
-                    color: Colors.transparent,
-                    padding: EdgeInsets.zero,
-                    onPressed: () async {
-                      await hideKeyboardFocus();
-                      if (!context.mounted) return;
-                      showMoreOperate(context, actions);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 15),
-                      child: Center(
-                        child: Icon(
-                          Icons.more_horiz,
-                          size: 26,
-                          color:
-                              isCyber
-                                  ? CyberColors.cyan
-                                  : Theme.of(
-                                    context,
-                                  ).appBarTheme.iconTheme?.color,
-                        ),
+        actions: _isImageFile
+            ? []
+            : [
+                CupertinoButton(
+                  color: Colors.transparent,
+                  padding: EdgeInsets.zero,
+                  onPressed: () async {
+                    await hideKeyboardFocus();
+                    if (!context.mounted) return;
+                    showMoreOperate(context, actions);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    child: Center(
+                      child: Icon(
+                        Icons.more_horiz,
+                        size: 26,
+                        color: Theme.of(context).appBarTheme.iconTheme?.color,
                       ),
                     ),
                   ),
-                ],
-      ),
-      body:
-          _isImageFile
-              ? ScriptImagePreviewBody(
-                accountIndex: SingleAccountPageState.of(context)?.index ?? 0,
-                fileName: widget.title,
-                dirPath: widget.path,
-              )
-              : content == null
-              ? Center(
-                child: LoadingWidget(
-                  color:
-                      isCyber
-                          ? CyberColors.cyan
-                          : ref.watch(themeProvider).primaryColor,
                 ),
-              )
-              : Container(
-                color:
-                    isCyber
-                        ? Colors.transparent
-                        : ref.watch(themeProvider).themeColor.codeBgColor(),
-                child: SafeArea(
-                  top: false,
-                  bottom: false,
-                  child: SelectableCodeView(
-                    source: content ?? "",
-                    language: LanguageUtils.fromFileName(widget.title),
-                  ),
+              ],
+      ),
+      body: _isImageFile
+          ? ScriptImagePreviewBody(
+              accountIndex: SingleAccountPageState.of(context)?.index ?? 0,
+              fileName: widget.title,
+              dirPath: widget.path,
+            )
+          : content == null
+          ? Center(
+              child: LoadingWidget(
+                color: ref.watch(themeProvider).primaryColor,
+              ),
+            )
+          : Container(
+              color: ref.watch(themeProvider).themeColor.codePageBg(),
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                child: SelectableCodeView(
+                  source: content ?? "",
+                  language: LanguageUtils.fromFileName(widget.title),
                 ),
               ),
+            ),
     );
 
     // 赛博模式：CyberBackground包裹透明Scaffold，光影渐变穿透整个页面
@@ -324,9 +303,8 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
   }
 
   Future<void> loadData() async {
-    HttpResponse<String> response = await SingleAccountPageState.ofApi(
-      context,
-    ).scriptDetail(widget.title, widget.path);
+    HttpResponse<String> response = await SingleAccountPageState.ofApi(context)
+        .scriptDetail(widget.title, widget.path);
 
     if (response.success) {
       content = response.bean;

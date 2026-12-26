@@ -55,10 +55,13 @@ class _SettingPageState extends ConsumerState<SettingPage>
   Offset? _lastPressPosition;
   bool _revealPreparing = false;
   bool _revealCompleting = false;
+
   /// 本次扩散开始前的「跟随系统」开关值（取消时回滚）
   bool _revealFollowSystemBefore = false;
+
   /// 快照捕获期间收到的第二次点击（快速双点打断）
   bool _pendingInterrupt = false;
+
   /// 遮罩收尾帧期间收到的切换目标（避免快速点击丢动画）
   int? _pendingTarget;
   bool _pendingDisableFollowSystem = true;
@@ -84,7 +87,8 @@ class _SettingPageState extends ConsumerState<SettingPage>
   }
 
   /// 是否「深色那一侧」的外观：赛博或壁纸模式（壁纸模式恒为深色，ADR-0002 / 0008）
-  static bool _isDarkSide(int mode) => mode == modeCyber || mode == modeWallpaper;
+  static bool _isDarkSide(int mode) =>
+      mode == modeCyber || mode == modeWallpaper;
 
   /// 切换主题并播放羽化圆形扩散
   ///
@@ -104,7 +108,9 @@ class _SettingPageState extends ConsumerState<SettingPage>
     );
     // 扩散进行中 → 翻转分段目标（打断），不换圆心、不换快照
     if (_revealController != null) {
-      debugPrint('[REVEAL] branch=interrupt -> segment ${_revealSegmentTarget >= 1 ? 0 : 1}');
+      debugPrint(
+        '[REVEAL] branch=interrupt -> segment ${_revealSegmentTarget >= 1 ? 0 : 1}',
+      );
       if (disableFollowSystem) SpUtil.putBool(spThemeFollowSystem, false);
       _runRevealSegment(_revealSegmentTarget >= 1 ? 0 : 1);
       return;
@@ -238,9 +244,10 @@ class _SettingPageState extends ConsumerState<SettingPage>
       return;
     }
     // 恒定速度：按剩余行程比例缩短时长（与 demo 一致，下限 120ms）
-    final int ms = (_revealDuration.inMilliseconds * travel)
-        .round()
-        .clamp(120, _revealDuration.inMilliseconds);
+    final int ms = (_revealDuration.inMilliseconds * travel).round().clamp(
+      120,
+      _revealDuration.inMilliseconds,
+    );
     debugPrint(
       '[REVEAL] segment target=$target value=${controller.value} travel=$travel ms=$ms',
     );
@@ -319,8 +326,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
       builder: (BuildContext context, Widget? child) {
         final double p = controller.value.clamp(0.0, 1.0);
         final double radius =
-            (_revealMaxR + _revealFeather) *
-            Curves.easeInOutCubic.transform(p);
+            (_revealMaxR + _revealFeather) * Curves.easeInOutCubic.transform(p);
         // 半径 0：整页仍由旧主题快照覆盖
         if (radius <= 0.5) return child!;
         final double core = math.max(0.0, radius - _revealFeather);
@@ -356,9 +362,8 @@ class _SettingPageState extends ConsumerState<SettingPage>
         }
         return ShaderMask(
           blendMode: BlendMode.dstIn,
-          shaderCallback:
-              (Rect bounds) =>
-                  ui.Gradient.radial(_revealOrigin, radius, colors, stops),
+          shaderCallback: (Rect bounds) =>
+              ui.Gradient.radial(_revealOrigin, radius, colors, stops),
           child: child,
         );
       },
@@ -381,6 +386,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
     }
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
@@ -389,8 +395,8 @@ class _SettingPageState extends ConsumerState<SettingPage>
 
     try {
       systemBean = getIt<SystemBean>(
-        instanceName:
-            (SingleAccountPageState.of(context)?.index ?? 0).toString(),
+        instanceName: (SingleAccountPageState.of(context)?.index ?? 0)
+            .toString(),
       );
     } catch (e) {
       systemBean = SystemBean(version: "2.10.13", fromAutoGet: false);
@@ -413,12 +419,9 @@ class _SettingPageState extends ConsumerState<SettingPage>
     // 壁纸包：恒透明，让全局壁纸层透过（壁纸版写法）
     final scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : isCyber
-              ? Colors.transparent
-              : ref.watch(themeProvider).themeColor.bg2Color(),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : ref.watch(themeProvider).themeColor.pageBgClear(),
       appBar: QlAppBar(title: "系统设置"),
       body: SpringScrollView(
         child: Column(
@@ -465,8 +468,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
                               showConfirmDialog(
                                 context,
                                 title: '温馨提示',
-                                content:
-                                    '开启后可关闭多容器同时在线功能，减少APP对系统内存的消耗，通过长按首页 我的 切换账号',
+                                content: '开启后可关闭多容器同时在线功能，减少APP对系统内存的消耗，通过长按首页 我的 切换账号',
                                 cancelLabel: '知道了',
                                 confirmLabel: '确定',
                                 danger: false,
@@ -603,7 +605,9 @@ class _SettingPageState extends ConsumerState<SettingPage>
                             if (!mounted) return;
                           }
                           _switchThemeWithReveal(
-                            current == modeWallpaper ? modeCyber : modeWallpaper,
+                            current == modeWallpaper
+                                ? modeCyber
+                                : modeWallpaper,
                           );
                           setState(() {});
                         },
@@ -630,9 +634,9 @@ class _SettingPageState extends ConsumerState<SettingPage>
                                     .instance
                                     .platformDispatcher
                                     .platformBrightness ==
-                                    Brightness.dark
-                                ? CupertinoIcons.moon_circle
-                                : CupertinoIcons.sun_max,
+                                Brightness.dark
+                            ? CupertinoIcons.moon_circle
+                            : CupertinoIcons.sun_max,
                         title: "跟随系统",
                         value: SpUtil.getBool(
                           spThemeFollowSystem,
@@ -686,11 +690,10 @@ class _SettingPageState extends ConsumerState<SettingPage>
                           Text(
                             "(${systemBean.version})",
                             style: TextStyle(
-                              color:
-                                  ref
-                                      .watch(themeProvider)
-                                      .themeColor
-                                      .descColor(),
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .descColor(),
                               fontSize: 12,
                             ),
                           ),
@@ -725,12 +728,10 @@ class _SettingPageState extends ConsumerState<SettingPage>
                           // 使用 rawAlias 避免退出登录时把 host 当作 alias 保存（壁纸版修复，两个包都要）
                           SingleAccountPageState.ofUserInfo(context).rawAlias,
                         );
-                        Navigator.of(context).pushNamedAndRemoveUntil(
-                          Routes.routeLogin,
-                          (p) {
-                            return false;
-                          },
-                        );
+                        Navigator.of(context)
+                            .pushNamedAndRemoveUntil(Routes.routeLogin, (p) {
+                              return false;
+                            });
                       }
                     });
                   },
@@ -754,12 +755,10 @@ class _SettingPageState extends ConsumerState<SettingPage>
                       if (!context.mounted) return;
                       if (confirmed == true) {
                         clearData(context);
-                        Navigator.of(context).pushNamedAndRemoveUntil(
-                          Routes.routeLogin,
-                          (p) {
-                            return false;
-                          },
-                        );
+                        Navigator.of(context)
+                            .pushNamedAndRemoveUntil(Routes.routeLogin, (p) {
+                              return false;
+                            });
                       }
                     });
                   },
@@ -777,9 +776,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
       children: [
         RepaintBoundary(key: _captureKey, child: page),
         if (_revealImage != null && _revealController != null)
-          Positioned.fill(
-            child: IgnorePointer(child: _buildRevealMask()),
-          ),
+          Positioned.fill(child: IgnorePointer(child: _buildRevealMask())),
       ],
     );
   }
@@ -798,9 +795,8 @@ class _SettingPageState extends ConsumerState<SettingPage>
     getIt<MultiAccountUserInfoViewModel>().removeHistoryAccount(
       SingleAccountPageState.ofUserInfo(context).host,
     );
-    SingleAccountPageState.ofUserInfo(
-      context,
-    ).clearCurrentInfo(SingleAccountPageState.of(context)?.index ?? 0);
+    SingleAccountPageState.ofUserInfo(context)
+        .clearCurrentInfo(SingleAccountPageState.of(context)?.index ?? 0);
   }
 
   void _updateVersion(BuildContext context) async {
@@ -808,8 +804,8 @@ class _SettingPageState extends ConsumerState<SettingPage>
 
     String currentVersion =
         getIt<SystemBean>(
-          instanceName:
-              (SingleAccountPageState.of(context)?.index ?? 0).toString(),
+          instanceName: (SingleAccountPageState.of(context)?.index ?? 0)
+              .toString(),
         ).version ??
         '';
 

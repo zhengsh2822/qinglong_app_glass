@@ -155,10 +155,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                 visible: Platform.isAndroid,
                 child: const SectionHeader(
                   title: "Android用户为了数据安全,备份文件保存在/data/user/0/work.master.qinglongapp/files/文件夹下,非root用户无法通过文件浏览器查看,只可以点击页面顶部的查看文件按钮查看",
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 15,
-                    vertical: 5,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 15, vertical: 5),
                 ),
               ),
               const SizedBox(height: 15),
@@ -174,10 +171,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
-                      color: ref
-                          .watch(themeProvider)
-                          .themeColor
-                          .descColor(),
+                      color: ref.watch(themeProvider).themeColor.descColor(),
                     ),
                   ),
                 ),
@@ -433,9 +427,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
   void lookUpFiles() async {
     String path = await FileUtil(_index).sourcePath;
     if (!mounted) return;
-    Navigator.of(context).push(
-      appPageRoute(builder: (context) => FileDirectoryPage(path: path)),
-    );
+    Navigator.of(
+      context,
+    ).push(appPageRoute(builder: (context) => FileDirectoryPage(path: path)));
   }
 
   // ==================== 面板 .tgz 全量包（原「备份恢复」页内容） ====================
@@ -814,9 +808,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: _globalFw,
-                            color: isCyber
-                                ? CyberColors.titleWhite
-                                : AppleColors.textPrimary,
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .titleText(),
                           ),
                         ),
                       ),
@@ -824,23 +819,25 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                     ListTile(
                       leading: Icon(
                         CupertinoIcons.clock,
-                        color: isCyber ? CyberColors.cyan : AppleColors.accent,
+                        color: ref.watch(themeProvider).primaryColor,
                       ),
                       title: Text(
                         '从最近备份选择',
                         style: TextStyle(
-                          color: isCyber
-                              ? CyberColors.titleWhite
-                              : AppleColors.textPrimary,
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .titleText(),
                         ),
                       ),
                       subtitle: Text(
                         '扫描应用备份目录的 .tgz 文件',
                         style: TextStyle(
                           fontSize: 12,
-                          color: isCyber
-                              ? CyberColors.descColor
-                              : AppleColors.textSecondary,
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .searchDescText(),
                         ),
                       ),
                       onTap: () => Navigator.pop(context, 'recent'),
@@ -848,23 +845,25 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                     ListTile(
                       leading: Icon(
                         CupertinoIcons.folder,
-                        color: isCyber ? CyberColors.cyan : AppleColors.accent,
+                        color: ref.watch(themeProvider).primaryColor,
                       ),
                       title: Text(
                         '从文件管理器选择',
                         style: TextStyle(
-                          color: isCyber
-                              ? CyberColors.titleWhite
-                              : AppleColors.textPrimary,
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .titleText(),
                         ),
                       ),
                       subtitle: Text(
                         '调用系统文件管理器选任意 .tgz 文件',
                         style: TextStyle(
                           fontSize: 12,
-                          color: isCyber
-                              ? CyberColors.descColor
-                              : AppleColors.textSecondary,
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .searchDescText(),
                         ),
                       ),
                       onTap: () => Navigator.pop(context, 'manager'),
@@ -938,9 +937,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: _globalFw,
-                            color: isCyber
-                                ? CyberColors.titleWhite
-                                : AppleColors.textPrimary,
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .titleText(),
                           ),
                         ),
                       ],
@@ -950,7 +950,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: (isCyber ? CyberColors.cyan : AppleColors.accent)
+                        color: (ref.watch(themeProvider).primaryColor)
                             .withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -958,9 +958,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                         savePath,
                         style: TextStyle(
                           fontSize: 12,
-                          color: isCyber
-                              ? CyberColors.descColor
-                              : AppleColors.textSecondary,
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .searchDescText(),
                           height: 1.4,
                         ),
                       ),
@@ -1021,9 +1022,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                           '完成',
                           style: TextStyle(
                             fontSize: 15,
-                            color: isCyber
-                                ? CyberColors.descColor
-                                : AppleColors.textSecondary,
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .searchDescText(),
                           ),
                         ),
                       ),
@@ -1078,9 +1080,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: _globalFw,
-                          color: isCyber
-                              ? CyberColors.titleWhite
-                              : AppleColors.textPrimary,
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .titleText(),
                         ),
                       ),
                       const Spacer(),
@@ -1089,9 +1092,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                         child: Icon(
                           CupertinoIcons.xmark,
                           size: 22,
-                          color: isCyber
-                              ? CyberColors.descColor
-                              : AppleColors.textSecondary,
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .searchDescText(),
                         ),
                       ),
                     ],
@@ -1130,9 +1134,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                               Icon(
                                 CupertinoIcons.doc,
                                 size: 28,
-                                color: isCyber
-                                    ? CyberColors.cyan
-                                    : AppleColors.accent,
+                                color: ref.watch(themeProvider).primaryColor,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -1146,9 +1148,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                                       style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: _globalFw,
-                                        color: isCyber
-                                            ? CyberColors.titleWhite
-                                            : AppleColors.textPrimary,
+                                        color: ref
+                                            .watch(themeProvider)
+                                            .themeColor
+                                            .titleText(),
                                       ),
                                     ),
                                     const SizedBox(height: 4),
@@ -1156,9 +1159,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                                       '$sizeStr · $time',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: isCyber
-                                            ? CyberColors.descColor
-                                            : AppleColors.textSecondary,
+                                        color: ref
+                                            .watch(themeProvider)
+                                            .themeColor
+                                            .searchDescText(),
                                       ),
                                     ),
                                   ],
@@ -1167,9 +1171,10 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
                               Icon(
                                 CupertinoIcons.right_chevron,
                                 size: 16,
-                                color: isCyber
-                                    ? CyberColors.descColor
-                                    : AppleColors.textSecondary,
+                                color: ref
+                                    .watch(themeProvider)
+                                    .themeColor
+                                    .searchDescText(),
                               ),
                             ],
                           ),

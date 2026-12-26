@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +17,7 @@ import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/theme_scope.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/container_page_route.dart';
 import 'package:qinglong_app/base/ui/page_tap_origin.dart';
@@ -285,6 +287,9 @@ class QlAppState extends ConsumerState<QlApp> with WidgetsBindingObserver {
     final bool isWallpaper = ref.watch(
       themeProvider.select((ThemeViewModel t) => t.isWallpaper),
     );
+    // 外观令牌作用域：没有 ref 的组件（无状态组件、静态弹层函数）用 context.themeColors 取值。
+    // 在这里 watch（builder 闭包里不能 watch），过渡动画期间随 themeProvider 逐帧更新
+    final ThemeColors themeColors = ref.watch(themeProvider).themeColor;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: "青龙客户端",
@@ -320,32 +325,35 @@ class QlAppState extends ConsumerState<QlApp> with WidgetsBindingObserver {
                 child: MediaQuery(
                   data: mediaQuery.copyWith(
                     textScaler: TextScaler.linear(textScaleFactor),
-                    viewInsets:
-                        mediaQuery.viewInsets == EdgeInsets.zero
-                            ? mediaQuery.viewInsets
-                            : EdgeInsets.zero,
+                    viewInsets: mediaQuery.viewInsets == EdgeInsets.zero
+                        ? mediaQuery.viewInsets
+                        : EdgeInsets.zero,
                   ),
                   child: ScrollConfiguration(
                     behavior: const ScrollPhysicsConfig(),
                     child: AnimatedTheme(
                       data: theme,
-                      duration:
-                          themeRevealActive
-                              ? Duration.zero
-                              : const Duration(milliseconds: 600),
+                      duration: themeRevealActive
+                          ? Duration.zero
+                          : const Duration(milliseconds: 600),
                       curve: Curves.easeInOutCubic,
                       // 根部壁纸层：只在壁纸模式下垫在导航器下面（壁纸模式下各页面底色透明，透出它）；
                       // 其它外观不垫，各页面自带底色。导航器带 key，壁纸层增减时导航器元素不重建
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (isWallpaper)
-                            const Positioned.fill(child: WallpaperBackground()),
-                          if (child != null)
-                            KeyedSubtree(key: _rootNavigatorKey, child: child)
-                          else
-                            const SizedBox.shrink(),
-                        ],
+                      child: ThemeColorsScope(
+                        colors: themeColors,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (isWallpaper)
+                              const Positioned.fill(
+                                child: WallpaperBackground(),
+                              ),
+                            if (child != null)
+                              KeyedSubtree(key: _rootNavigatorKey, child: child)
+                            else
+                              const SizedBox.shrink(),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -441,7 +449,6 @@ class MultiAccountPageState extends ConsumerState<MultiAccountPage>
     _action = "";
   }
 
-
   @override
   void initState() {
     currentAccountIndex = 0;
@@ -509,12 +516,11 @@ class MultiAccountPageState extends ConsumerState<MultiAccountPage>
           SystemNavigator.pop();
         }
       },
-      child:
-          !authenticated
-              ? authWidget()
-              : (list.length == 1
-                  ? list.first
-                  : IndexedStack(index: _index, children: list)),
+      child: !authenticated
+          ? authWidget()
+          : (list.length == 1
+                ? list.first
+                : IndexedStack(index: _index, children: list)),
     );
   }
 
@@ -546,8 +552,8 @@ class MultiAccountPageState extends ConsumerState<MultiAccountPage>
     final isAvailable = await auth.canCheckBiometrics;
     final isDeviceSupported = await auth.isDeviceSupported();
     if (isAvailable && isDeviceSupported) {
-      final List<BiometricType> availableBiometrics =
-          await auth.getAvailableBiometrics();
+      final List<BiometricType> availableBiometrics = await auth
+          .getAvailableBiometrics();
       if (availableBiometrics.contains(BiometricType.face)) {
         faceID = true;
       } else {

@@ -100,7 +100,7 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
       // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
       backgroundColor: wallpaperMode
           ? Colors.transparent
-          : (isCyber ? Colors.transparent : null),
+          : (ref.watch(themeProvider).themeColor.scaffoldBg()),
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
         canBack: true,
@@ -125,7 +125,10 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
           children: [
             if (wallpaperMode)
               GlassCard(
-                margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+                margin: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 15,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 15),
                   child: formColumn,
@@ -133,7 +136,10 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
               )
             else
               OtherPageCard.continuous(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 child: formColumn,
               ),
             if (!wallpaperMode) const SizedBox(height: AppleColors.spaceMd),
@@ -141,7 +147,6 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
           ],
         ),
       ),
-
     );
     return isCyber ? CyberBackground(child: scaffold) : scaffold;
   }
@@ -306,10 +311,9 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         SizedBox(
           width: wallpaperMode ? double.infinity : null,
           child: ButtonWidget(
-            title:
-                _loadingTwoFactor
-                    ? "读取中…"
-                    : (activated == true ? "关闭两步验证" : "启用两步验证"),
+            title: _loadingTwoFactor
+                ? "读取中…"
+                : (activated == true ? "关闭两步验证" : "启用两步验证"),
             isDestructive: activated == true,
             enabled: !_loadingTwoFactor && activated != null,
             onTap: activated == true ? _disableTwoFactor : _enableTwoFactor,

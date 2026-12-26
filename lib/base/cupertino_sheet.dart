@@ -4,6 +4,7 @@ import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/glow_sheet.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
+import 'package:qinglong_app/base/theme_scope.dart';
 
 /// 底部操作弹层操作项
 ///
@@ -29,17 +30,19 @@ class CupertinoSheer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, ref) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // 提示色统一走 primaryColor（赛博模式下返回 cyan），参与主题切换颜色过渡
     final Color accent = ref.watch(themeProvider).primaryColor;
-    final Color textColor =
-        isCyber ? CyberColors.titleWhite : const Color(0xFF1A1A1A);
-    final Color dividerColor =
-        isCyber ? const Color(0x22FFFFFF) : const Color(0xFFE5E5EA);
-    final Color actionColor =
-        danger
-            ? (isCyber ? CyberColors.neonRed : const Color(0xFFFF3B30))
-            : accent;
+    final Color textColor = ref
+        .watch(themeProvider)
+        .themeColor
+        .sheetTitleText();
+    final Color dividerColor = ref
+        .watch(themeProvider)
+        .themeColor
+        .dividerColor();
+    final Color actionColor = danger
+        ? (ref.watch(themeProvider).themeColor.destructiveColor())
+        : accent;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -97,8 +100,9 @@ Widget addDivider() {
 }
 
 void showMoreOperate(BuildContext context, List<Widget> list) {
-  final bool isCyber =
-      ProviderScope.containerOf(context).read(themeProvider).usesCyberPalette;
+  final bool isCyber = ProviderScope.containerOf(context)
+      .read(themeProvider)
+      .usesCyberPalette;
 
   // 统一走弹簧弹层：弹出 / 关闭 / 拖拽松手 / 中途打断
   // 与其它底部弹层共用同一组数值（见 SpringSheetSpec），不再各页各写
@@ -116,10 +120,8 @@ Widget _buildSheet(
 }) {
   // 过滤出操作项（兼容旧 addDivider() 调用，弹层自动在项之间加对称分隔线）
   final List<CupertinoSheer> items = list.whereType<CupertinoSheer>().toList();
-  final Color textColor =
-      isCyber ? CyberColors.titleWhite : const Color(0xFF1A1A1A);
-  final Color dividerColor =
-      isCyber ? const Color(0x22FFFFFF) : const Color(0xFFE5E5EA);
+  final Color textColor = context.themeColors.sheetTitleText();
+  final Color dividerColor = context.themeColors.dividerColor();
   // 弹层内所有文案跟随全局字体粗细（与 CupertinoSheer 操作项一致）
   final FontWeight globalFw = FontWeight(
     ProviderScope.containerOf(context).read(textWeightProvider),

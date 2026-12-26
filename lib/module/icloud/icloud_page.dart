@@ -25,6 +25,7 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/utils/utils.dart';
 
 import '../../base/theme.dart';
+
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 
 class IcloudPage extends ConsumerStatefulWidget {
@@ -42,12 +43,9 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
   Widget build(BuildContext context) {
     final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : isCyber
-              ? Colors.transparent
-              : ref.watch(themeProvider).themeColor.bg2Color(),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : ref.watch(themeProvider).themeColor.pageBgClear(),
       appBar: QlAppBar(title: "文件备份"),
       body: SingleChildScrollView(
         primary: true,
@@ -114,10 +112,9 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                           ).envs("");
                           if (!context.mounted) return;
                           await getIt<ICloudUtils>(
-                            instanceName:
-                                SingleAccountPageState.of(
-                                  context,
-                                )!.index.toString(),
+                            instanceName: SingleAccountPageState.of(context)!
+                                .index
+                                .toString(),
                           ).asyncEnv(result.bean ?? [], focusUpdate: true);
                           SpUtil.putString(
                             Utils.accountSpKey(spEnvBackTime, _index),
@@ -133,21 +130,19 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                             Utils.accountSpString(spEnvBackTime, _index),
                             style: TextStyle(
                               fontSize: 16,
-                              color:
-                                  ref
-                                      .watch(themeProvider)
-                                      .themeColor
-                                      .descColor(),
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .descColor(),
                             ),
                           ),
                           Icon(
                             CupertinoIcons.right_chevron,
                             size: 16,
-                            color:
-                                ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .descColor(),
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .descColor(),
                           ),
                         ],
                       ),
@@ -175,10 +170,9 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
               ),
               const SizedBox(height: 15),
               SectionHeader(
-                title:
-                    SpUtil.getInt(spVIP, defValue: typeNormal) == typeVIP
-                        ? "config.sh文件"
-                        : "配置文件",
+                title: SpUtil.getInt(spVIP, defValue: typeNormal) == typeVIP
+                    ? "config.sh文件"
+                    : "配置文件",
                 padding: const EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
@@ -192,9 +186,8 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                       onTap: () async {
                         String content;
                         HttpResponse<String> result =
-                            await SingleAccountPageState.ofApi(
-                              context,
-                            ).content("config.sh");
+                            await SingleAccountPageState.ofApi(context)
+                                .content("config.sh");
                         if (!context.mounted) return;
                         if (result.success && result.bean != null) {
                           content = result.bean ?? "";
@@ -221,21 +214,19 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                             Utils.accountSpString(spConfigBackTime, _index),
                             style: TextStyle(
                               fontSize: 16,
-                              color:
-                                  ref
-                                      .watch(themeProvider)
-                                      .themeColor
-                                      .descColor(),
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .descColor(),
                             ),
                           ),
                           Icon(
                             CupertinoIcons.right_chevron,
                             size: 16,
-                            color:
-                                ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .descColor(),
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .descColor(),
                           ),
                         ],
                       ),
@@ -281,16 +272,14 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                       title: "同步订阅管理",
                       onTap: () async {
                         try {
-                          var result =
-                              await Api(
-                                SingleAccountPageState.of(context)!.index,
-                              ).subscribes();
+                          var result = await Api(
+                            SingleAccountPageState.of(context)!.index,
+                          ).subscribes();
                           if (!context.mounted) return;
                           await getIt<ICloudUtils>(
-                            instanceName:
-                                SingleAccountPageState.of(
-                                  context,
-                                )!.index.toString(),
+                            instanceName: SingleAccountPageState.of(context)!
+                                .index
+                                .toString(),
                           ).asyncSubscribe(
                             result.bean ?? "",
                             focusUpdate: true,
@@ -309,21 +298,19 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
                             Utils.accountSpString(spSubscribeBackTime, _index),
                             style: TextStyle(
                               fontSize: 16,
-                              color:
-                                  ref
-                                      .watch(themeProvider)
-                                      .themeColor
-                                      .descColor(),
+                              color: ref
+                                  .watch(themeProvider)
+                                  .themeColor
+                                  .descColor(),
                             ),
                           ),
                           Icon(
                             CupertinoIcons.right_chevron,
                             size: 16,
-                            color:
-                                ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .descColor(),
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .descColor(),
                           ),
                         ],
                       ),
@@ -371,8 +358,7 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
               Visibility(
                 visible: Platform.isAndroid,
                 child: const SectionHeader(
-                  title:
-                      "Android用户为了数据安全,备份文件保存在/data/user/0/work.master.qinglongapp/files/文件夹下,非root用户无法通过文件浏览器查看,只可以点击页面顶部的查看文件按钮查看",
+                  title: "Android用户为了数据安全,备份文件保存在/data/user/0/work.master.qinglongapp/files/文件夹下,非root用户无法通过文件浏览器查看,只可以点击页面顶部的查看文件按钮查看",
                   padding: EdgeInsets.symmetric(horizontal: 15, vertical: 5),
                 ),
               ),
@@ -415,9 +401,8 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
     try {
       Map<String, int> result = await compute(
         dirStatSync,
-        await FileUtil(
-          SingleAccountPageState.of(context)?.index ?? 0,
-        ).sourcePath,
+        await FileUtil(SingleAccountPageState.of(context)?.index ?? 0)
+            .sourcePath,
       );
       fileNum = result["fileNum"].toString();
       fileSizes = getFileSizeString(result["size"] ?? 0, 2);
@@ -436,10 +421,8 @@ class _IcloudPageState extends ConsumerState<IcloudPage>
   }
 
   void lookUpFiles() async {
-    String path =
-        await FileUtil(
-          SingleAccountPageState.of(context)?.index ?? 0,
-        ).sourcePath;
+    String path = await FileUtil(SingleAccountPageState.of(context)?.index ?? 0)
+        .sourcePath;
     if (!mounted) return;
     Navigator.of(context).push(
       appPageRoute(

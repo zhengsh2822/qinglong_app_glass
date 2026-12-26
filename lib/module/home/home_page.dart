@@ -33,6 +33,7 @@ import 'package:qinglong_app/utils/utils.dart';
 
 import '../../base/multi_account_userinfo_viewmodel.dart';
 import '../../base/userinfo_viewmodel.dart';
+
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
 class HomePage extends ConsumerStatefulWidget {
@@ -57,9 +58,8 @@ class HomePageState extends ConsumerState<HomePage> {
     _slot = SingleAccountPageState.of(context)?.index ?? 0;
     _slots[_slot] = this;
     SingleAccountPageState.of(context)?.registerICloud();
-    SingleAccountPageState.of(
-      context,
-    )?.registerHttp(SingleAccountPageState.ofUserInfo(context).host!);
+    SingleAccountPageState.of(context)
+        ?.registerHttp(SingleAccountPageState.ofUserInfo(context).host!);
     _http = SingleAccountPageState.ofHttp(context);
     _http?.onSelfSignedTrustGranted = _onSelfSignedTrustGranted;
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
@@ -129,9 +129,8 @@ class HomePageState extends ConsumerState<HomePage> {
   Future<void>? _systemBeanRequest;
 
   Future<void> _ensureSystemBean({required bool notify}) {
-    return _systemBeanRequest ??= _getSystemBean(
-      notify: notify,
-    ).whenComplete(() => _systemBeanRequest = null);
+    return _systemBeanRequest ??= _getSystemBean(notify: notify)
+        .whenComplete(() => _systemBeanRequest = null);
   }
 
   bool getSystemBeanSuccess = false;
@@ -206,7 +205,9 @@ class HomePageState extends ConsumerState<HomePage> {
     if (!mounted) return;
 
     final String? host = SingleAccountPageState.ofUserInfo(context).host;
-    final String fetched = bean.success ? (bean.bean?.version ?? "").trim() : "";
+    final String fetched = bean.success
+        ? (bean.bean?.version ?? "").trim()
+        : "";
     final bool certRejected = bean.code == Http.codeCertificateRejected;
     final bool canNotify = notify && !certRejected && _isCurrentAccount;
 
@@ -250,10 +251,7 @@ class HomePageState extends ConsumerState<HomePage> {
       "已默认为2.10.13版本".toast();
       // 用户明确选了默认版本：记下来，下次启动不再询问
       PanelVersionHistory.record(host, PanelVersionHistory.fallbackVersion);
-      _registerSystemBean(
-        PanelVersionHistory.fallbackVersion,
-        autoGet: false,
-      );
+      _registerSystemBean(PanelVersionHistory.fallbackVersion, autoGet: false);
       return;
     }
     PanelVersionHistory.record(host, version);
@@ -261,7 +259,8 @@ class HomePageState extends ConsumerState<HomePage> {
   }
 
   /// 本账号是否就是用户正在看的那个（IndexedStack 里其余账号在后台）。
-  bool get _isCurrentAccount => MultiAccountPageState.currentAccountIndex == _slot;
+  bool get _isCurrentAccount =>
+      MultiAccountPageState.currentAccountIndex == _slot;
 
   void _registerSystemBean(String version, {required bool autoGet}) {
     SingleAccountPageState.of(context)?.registerSystemBean(version, autoGet);
@@ -301,12 +300,11 @@ class HomePageState extends ConsumerState<HomePage> {
 
     if (SpUtil.getBool(spSingleInstance, defValue: false)) {
       // 单账号模式：历史账号重登 + 登录新账号
-      final int count =
-          SpUtil.getInt(spVIP, defValue: typeNormal) == typeVIP
-              ? (viewModel.historyAccounts.length > 3
-                  ? 3
-                  : viewModel.historyAccounts.length)
-              : viewModel.historyAccounts.length;
+      final int count = SpUtil.getInt(spVIP, defValue: typeNormal) == typeVIP
+          ? (viewModel.historyAccounts.length > 3
+                ? 3
+                : viewModel.historyAccounts.length)
+          : viewModel.historyAccounts.length;
       for (int index = 0; index < count; index++) {
         final userInfo = viewModel.historyAccounts[index];
         rows.add(
@@ -400,30 +398,27 @@ class HomePageState extends ConsumerState<HomePage> {
     // 单卡结构：取消行并入主卡（不用 showMoreOperate 的"主卡+取消胶囊"两层式）
     showSpringSheet<void>(
       context: context,
-      builder:
-          (ctx) => SpringSheetBody(
-            child: GlowSheetContainer(
-              isCyber: ref.read(themeProvider).usesCyberPalette,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DragHandle(
-                    isCyber: ref.read(themeProvider).usesCyberPalette,
-                  ),
-                  ...rows.asMap().entries.map((entry) {
-                    final int index = entry.key;
-                    final CupertinoSheer item = entry.value as CupertinoSheer;
-                    return CupertinoSheer(
-                      title: item.title,
-                      onTap: item.onTap,
-                      danger: item.danger,
-                      showDivider: index != rows.length - 1,
-                    );
-                  }),
-                ],
-              ),
-            ),
+      builder: (ctx) => SpringSheetBody(
+        child: GlowSheetContainer(
+          isCyber: ref.read(themeProvider).usesCyberPalette,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DragHandle(isCyber: ref.read(themeProvider).usesCyberPalette),
+              ...rows.asMap().entries.map((entry) {
+                final int index = entry.key;
+                final CupertinoSheer item = entry.value as CupertinoSheer;
+                return CupertinoSheer(
+                  title: item.title,
+                  onTap: item.onTap,
+                  danger: item.danger,
+                  showDivider: index != rows.length - 1,
+                );
+              }),
+            ],
           ),
+        ),
+      ),
     );
   }
 
@@ -508,7 +503,7 @@ class HomePageState extends ConsumerState<HomePage> {
     final activeColor = theme.primaryColor;
     // 导航未选中色改为主题独立常量（2026-11-23，用户要求不再跟随字体/主题
     // 色调节）：赛博=纯白、浅色=纯黑；选中态两主题统一主色（青）
-    final inactiveColor = isCyber ? Colors.white : Colors.black;
+    final inactiveColor = ref.watch(themeProvider).themeColor.plainText();
 
     // 胶囊底边距：withImpeller 内部把 MediaQuery.padding.bottom 全额加到
     // bottomMargin 上，这里用封顶后的 inset 包一层 MediaQuery，让悬浮胶囊
@@ -537,12 +532,13 @@ class HomePageState extends ConsumerState<HomePage> {
           // 切换 tab 时关闭所有打开的 Slidable 卡片
           SlidableCloseNotifier.notify();
           ref
-              .read(
-                SingleAccountPageState.ofHomeIndexProvider(context)(
-                  getProviderName(context),
-                ).notifier,
-              )
-              .state = index;
+                  .read(
+                    SingleAccountPageState.ofHomeIndexProvider(context)(
+                      getProviderName(context),
+                    ).notifier,
+                  )
+                  .state =
+              index;
         }
       },
       width: barWidth,
@@ -559,9 +555,9 @@ class HomePageState extends ConsumerState<HomePage> {
         // 赛博：半透明深色 60%（调参 2026-11-23：40% 太透看不清文案，70%→60%）
         // 色值 = CyberColors.cardBg 的 60%
         // 苹果：浅色背景 60%（调参 2026-11-23：40% 太透，70%→60%）
-        color: isCyber ? const Color(0x99121212) : const Color(0x99FFFFFF),
+        color: ref.watch(themeProvider).themeColor.navGlassColor(),
         // 旧 OpticalBorder.borderSaturation：苹果 1.4 / 赛博 1.2
-        saturation: isCyber ? 1.2 : 1.4,
+        saturation: ref.watch(themeProvider).themeColor.navGlassSaturation(),
         blur: 1, // 旧 LiquidGlassBlur(sigmaX: 1, sigmaY: 1)
         // 苹果浅色背景：阴影加深，避免大胶囊与背景融为一体；赛博略浅
         shadow: isCyber
@@ -640,21 +636,14 @@ class HomePageState extends ConsumerState<HomePage> {
             style: label.textStyle.copyWith(color: label.color, fontWeight: fw),
           );
         },
-        iconBuilder:
-            (context, g) => Icon(
-              g.selected ? filled : outlined,
-              size: g.underGlass == true ? 24 : 24,
-              color: g.color,
-              shadows:
-                  g.selected
-                      ? [
-                        Shadow(
-                          color: g.color.withValues(alpha: 0.85),
-                          blurRadius: 14,
-                        ),
-                      ]
-                      : null,
-            ),
+        iconBuilder: (context, g) => Icon(
+          g.selected ? filled : outlined,
+          size: g.underGlass == true ? 24 : 24,
+          color: g.color,
+          shadows: g.selected
+              ? [Shadow(color: g.color.withValues(alpha: 0.85), blurRadius: 14)]
+              : null,
+        ),
       );
     });
   }
@@ -685,57 +674,51 @@ class HomePageState extends ConsumerState<HomePage> {
     showCupertinoDialog(
       useRootNavigator: false,
       context: context,
-      builder:
-          (_) => CupertinoAlertDialog(
-            title: const Text("两步验证"),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Material(
-                  color: Colors.transparent,
-                  child: TextField(
-                    contextMenuBuilder: copyableEditableTextMenu,
-                    onChanged: (value) {
-                      twoFact = value;
-                    },
-                    maxLines: 1,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      contentPadding: EdgeInsets.fromLTRB(0, 5, 0, 5),
-                      hintText: "请输入code",
-                    ),
-                    autofocus: true,
-                  ),
+      builder: (_) => CupertinoAlertDialog(
+        title: const Text("两步验证"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Material(
+              color: Colors.transparent,
+              child: TextField(
+                contextMenuBuilder: copyableEditableTextMenu,
+                onChanged: (value) {
+                  twoFact = value;
+                },
+                maxLines: 1,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  contentPadding: EdgeInsets.fromLTRB(0, 5, 0, 5),
+                  hintText: "请输入code",
                 ),
-              ],
+                autofocus: true,
+              ),
             ),
-            actions: [
-              CupertinoDialogAction(
-                child: const Text(
-                  "取消",
-                  style: TextStyle(color: Color(0xff999999)),
-                ),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-              ),
-              CupertinoDialogAction(
-                child: Text(
-                  "确定",
-                  style: TextStyle(
-                    color: ref.watch(themeProvider).primaryColor,
-                  ),
-                ),
-                onPressed: () async {
-                  if (!mounted) return;
-                  Navigator.of(context).pop(true);
-                  var response = await helper.loginTwice(context, twoFact);
-                  if (!mounted) return;
-                  dealLoginResponse(helper, response);
-                },
-              ),
-            ],
+          ],
+        ),
+        actions: [
+          CupertinoDialogAction(
+            child: const Text("取消", style: TextStyle(color: Color(0xff999999))),
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
           ),
+          CupertinoDialogAction(
+            child: Text(
+              "确定",
+              style: TextStyle(color: ref.watch(themeProvider).primaryColor),
+            ),
+            onPressed: () async {
+              if (!mounted) return;
+              Navigator.of(context).pop(true);
+              var response = await helper.loginTwice(context, twoFact);
+              if (!mounted) return;
+              dealLoginResponse(helper, response);
+            },
+          ),
+        ],
+      ),
     ).then((value) {});
   }
 

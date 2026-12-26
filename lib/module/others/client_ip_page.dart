@@ -83,10 +83,9 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
       }
       _blacklist = _parseStringList(blacklistRes.bean);
       if (config == null && !blacklistRes.success) {
-        _errorMsg =
-            (configRes.message ?? '').isNotEmpty
-                ? configRes.message
-                : '当前版本不支持该功能，请将青龙更新到 2.22 及以上';
+        _errorMsg = (configRes.message ?? '').isNotEmpty
+            ? configRes.message
+            : '当前版本不支持该功能，请将青龙更新到 2.22 及以上';
       }
     });
   }
@@ -131,9 +130,8 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
       return;
     }
     EasyLoading.show(status: "保存中");
-    final res = await SingleAccountPageState.ofApi(
-      context,
-    ).updateClientIpConfig(value);
+    final res = await SingleAccountPageState.ofApi(context)
+        .updateClientIpConfig(value);
     await EasyLoading.dismiss();
     if (res.success) {
       "保存成功".toast();
@@ -178,9 +176,8 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
 
   Future<void> _removeIp(String ip) async {
     EasyLoading.show(status: "提交中");
-    final res = await SingleAccountPageState.ofApi(
-      context,
-    ).removeIpBlacklist(ip);
+    final res = await SingleAccountPageState.ofApi(context)
+        .removeIpBlacklist(ip);
     await EasyLoading.dismiss();
     if (res.success) {
       "已移出 IP 黑名单".toast();
@@ -234,12 +231,9 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
 
     return Scaffold(
       // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : isCyber
-              ? CyberColors.bg
-              : ref.watch(themeProvider).themeColor.bg2Color(),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : ref.watch(themeProvider).themeColor.pageBg(),
       // 标题用「IP 与代理」（主题版写法，已拍板两包统一）
       appBar: QlAppBar(title: 'IP 与代理', canBack: true),
       body: KeyboardAvoidingView(
@@ -269,7 +263,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
     return Text(
       title,
       style: TextStyle(
-        fontSize: isCyber ? 15 : 16,
+        fontSize: ref.watch(themeProvider).themeColor.fontSizePageTitle(),
         fontWeight: _globalFw,
         color: ref.watch(themeProvider).themeColor.titleColor(),
       ),
@@ -279,10 +273,9 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
   // 可信代理解析配置
   Widget _buildProxyCard(bool isCyber) {
     final Color desc = ref.watch(themeProvider).themeColor.descColor();
-    final String sourceText =
-        _source == 'environment'
-            ? '环境变量 QL_TRUST_PROXY'
-            : (_source == 'system' ? '系统设置' : '默认值 loopback');
+    final String sourceText = _source == 'environment'
+        ? '环境变量 QL_TRUST_PROXY'
+        : (_source == 'system' ? '系统设置' : '默认值 loopback');
 
     return _shellCard(
       padding: const EdgeInsets.all(16),
@@ -335,21 +328,21 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
             alignment: Alignment.centerRight,
             child: CupertinoButton(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              color:
-                  _editable
-                      ? ref
-                          .watch(themeProvider)
-                          .primaryColor
-                          .withValues(alpha: 0.15)
-                      : desc.withValues(alpha: 0.12),
+              color: _editable
+                  ? ref
+                        .watch(themeProvider)
+                        .primaryColor
+                        .withValues(alpha: 0.15)
+                  : desc.withValues(alpha: 0.12),
               onPressed: _editable ? _saveProxy : null,
               child: Text(
                 '保存',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: _globalFw,
-                  color:
-                      _editable ? ref.watch(themeProvider).primaryColor : desc,
+                  color: _editable
+                      ? ref.watch(themeProvider).primaryColor
+                      : desc,
                 ),
               ),
             ),
@@ -420,12 +413,12 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
               ...hops.map((item) {
                 final m = item as Map<String, dynamic>;
                 final String status = m['status']?.toString() ?? '';
-                final String statusText =
-                    status == 'trusted'
-                        ? '可信代理'
-                        : (status == 'client' ? '判定为客户端' : '未检查');
-                final Color c =
-                    status == 'client' ? CyberColors.neonGreen : desc;
+                final String statusText = status == 'trusted'
+                    ? '可信代理'
+                    : (status == 'client' ? '判定为客户端' : '未检查');
+                final Color c = status == 'client'
+                    ? CyberColors.neonGreen
+                    : desc;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Row(
@@ -444,11 +437,10 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,
-                            color:
-                                ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .titleColor(),
+                            color: ref
+                                .watch(themeProvider)
+                                .themeColor
+                                .titleColor(),
                           ),
                         ),
                       ),
@@ -536,8 +528,10 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 13,
-                          color:
-                              ref.watch(themeProvider).themeColor.titleColor(),
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .titleColor(),
                         ),
                       ),
                     ),
@@ -598,5 +592,5 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
 /// 卡片外壳按包分流：壁纸包用壁纸版的 GlassCard（sigma 10），主题包保持主题版的 OtherPageCard。
 Widget _shellCard({required EdgeInsets padding, required Widget child}) =>
     wallpaperMode
-        ? GlassCard(sigma: 10, padding: padding, child: child)
-        : OtherPageCard.continuous(padding: padding, child: child);
+    ? GlassCard(sigma: 10, padding: padding, child: child)
+    : OtherPageCard.continuous(padding: padding, child: child);

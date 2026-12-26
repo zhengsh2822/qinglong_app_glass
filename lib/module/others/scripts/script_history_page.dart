@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -111,9 +110,8 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
       _loading = true;
       _error = null;
     });
-    final response = await SingleAccountPageState.ofApi(
-      context,
-    ).scriptHistory(widget.title, widget.path);
+    final response = await SingleAccountPageState.ofApi(context)
+        .scriptHistory(widget.title, widget.path);
     if (!mounted) return;
     if (!response.success) {
       setState(() {
@@ -127,10 +125,11 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
           jsonDecode(response.bean ?? '{}') as Map<String, dynamic>;
       final List<dynamic> raw = (data['versions'] as List<dynamic>?) ?? [];
       setState(() {
-        _versions =
-            raw
-                .map((e) => ScriptHistoryVersion.fromJson(e as Map<String, dynamic>))
-                .toList();
+        _versions = raw
+            .map(
+              (e) => ScriptHistoryVersion.fromJson(e as Map<String, dynamic>),
+            )
+            .toList();
         _currentHash = data['currentHash']?.toString();
         _limit = (data['limit'] as num?)?.toInt() ?? 20;
         _loading = false;
@@ -145,9 +144,8 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
 
   Future<void> _preview(ScriptHistoryVersion version) async {
     EasyLoading.show(status: "加载中");
-    final response = await SingleAccountPageState.ofApi(
-      context,
-    ).scriptHistoryDetail(widget.title, widget.path, version.id);
+    final response = await SingleAccountPageState.ofApi(context)
+        .scriptHistoryDetail(widget.title, widget.path, version.id);
     EasyLoading.dismiss();
     if (!mounted) return;
     if (!response.success) {
@@ -162,11 +160,10 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
       final String content = ver?['content']?.toString() ?? '';
       Navigator.of(context).push(
         appPageRoute(
-          builder:
-              (context) => ScriptCodeDetailPage(
-                title: '${widget.title} · 历史版本',
-                content: content,
-              ),
+          builder: (context) => ScriptCodeDetailPage(
+            title: '${widget.title} · 历史版本',
+            content: content,
+          ),
           blurred: true,
         ),
       );
@@ -197,9 +194,8 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
 
     setState(() => _restoring = true);
     EasyLoading.show(status: "恢复中");
-    final response = await SingleAccountPageState.ofApi(
-      context,
-    ).restoreScriptHistory(widget.title, widget.path, version.id, hash);
+    final response = await SingleAccountPageState.ofApi(context)
+        .restoreScriptHistory(widget.title, widget.path, version.id, hash);
     EasyLoading.dismiss();
     if (!mounted) return;
     setState(() => _restoring = false);
@@ -228,8 +224,9 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
     final _ = ref.watch(themeProvider);
     final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Color primaryText = ref.watch(themeProvider).customPrimaryTextColor;
-    final Color secondaryText =
-        ref.watch(themeProvider).customSecondaryTextColor;
+    final Color secondaryText = ref
+        .watch(themeProvider)
+        .customSecondaryTextColor;
     final Color accent = ref.watch(themeProvider).primaryColor;
 
     final Widget body;
@@ -296,10 +293,7 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
                       const SizedBox(height: 4),
                       Text(
                         '${version.sourceLabel} · ${version.sizeLabel}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: secondaryText,
-                        ),
+                        style: TextStyle(fontSize: 12, color: secondaryText),
                       ),
                     ],
                   ),
@@ -307,16 +301,14 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
                 CupertinoButton(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   minimumSize: const Size(0, 32),
-                  onPressed:
-                      version.identical ? null : () => _restore(version),
+                  onPressed: version.identical ? null : () => _restore(version),
                   child: Text(
                     '恢复',
                     style: TextStyle(
                       fontSize: 14,
-                      color:
-                          version.identical
-                              ? secondaryText.withValues(alpha: 0.4)
-                              : accent,
+                      color: version.identical
+                          ? secondaryText.withValues(alpha: 0.4)
+                          : accent,
                     ),
                   ),
                 ),
@@ -333,12 +325,10 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
           }
           return Container(
             decoration: BoxDecoration(
-              color: isCyber ? CyberColors.cardBg : AppleColors.bgPrimary,
+              color: ref.watch(themeProvider).themeColor.historyCardBg(),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: isCyber
-                    ? CyberColors.cyan.withValues(alpha: 0.18)
-                    : Colors.black.withValues(alpha: 0.06),
+                color: ref.watch(themeProvider).themeColor.historyCardShadow(),
                 width: 0.8,
               ),
             ),
@@ -353,7 +343,7 @@ class _ScriptHistoryPageState extends ConsumerState<ScriptHistoryPage> {
     }
 
     final Widget scaffold = Scaffold(
-      backgroundColor: isCyber ? Colors.transparent : null,
+      backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       appBar: QlAppBar(canBack: true, title: '历史版本'),
       body: Column(
         children: [

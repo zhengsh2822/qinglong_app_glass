@@ -5,11 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/appearance.dart';
 
-import '../app_colors.dart';
 import '../sp_const.dart';
 import '../theme.dart';
 import 'optimized_frosted_glass.dart';
 import '../../utils/sp_utils.dart';
+
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
 /// 固定顶部悬浮搜索框
@@ -57,60 +57,59 @@ class _SearchCellState extends ConsumerState<SearchCell> {
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
     final bool isCyber = theme.usesCyberPalette;
-    final Color textColor =
-        isCyber ? CyberColors.titleWhite : AppleColors.textPrimary;
+    final Color textColor = ref.watch(themeProvider).themeColor.titleText();
     // 占位色按包分流：壁纸包读壁纸版自定义次字色（壁纸版写法）；
     // 主题包用常量 hintGray（主题版写法）
     final Color hintColor = wallpaperMode
-        ? (isCyber ? CyberColors.descColor : AppleColors.textHint)
-        : (isCyber ? CyberColors.hintGray : AppleColors.textHint);
-    final Color iconColor = isCyber ? CyberColors.cyan : AppleColors.textHint;
+        ? (ref.watch(themeProvider).themeColor.searchDescText())
+        : (ref.watch(themeProvider).themeColor.hintText());
+    final Color iconColor = ref.watch(themeProvider).themeColor.searchIcon();
 
     // 胶囊内容（两包一致）：图标在左 + 输入框 + 清除按钮
     Widget content() => Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Icon(CupertinoIcons.search, size: 16, color: iconColor),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              contextMenuBuilder: copyableEditableTextMenu,
-              controller: widget.controller,
-              maxLines: 1,
-              textAlign: TextAlign.left,
-              textAlignVertical: TextAlignVertical.center,
-              style: TextStyle(fontSize: 14, color: textColor),
-              cursorColor: iconColor,
-              decoration: InputDecoration(
-                hintText: "搜索",
-                hintStyle: TextStyle(fontSize: 14, color: hintColor),
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Icon(CupertinoIcons.search, size: 16, color: iconColor),
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextField(
+            contextMenuBuilder: copyableEditableTextMenu,
+            controller: widget.controller,
+            maxLines: 1,
+            textAlign: TextAlign.left,
+            textAlignVertical: TextAlignVertical.center,
+            style: TextStyle(fontSize: 14, color: textColor),
+            cursorColor: iconColor,
+            decoration: InputDecoration(
+              hintText: "搜索",
+              hintStyle: TextStyle(fontSize: 14, color: hintColor),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              isDense: true,
+              contentPadding: EdgeInsets.zero,
+            ),
+            onSubmitted: (_) {
+              FocusManager.instance.primaryFocus?.unfocus();
+            },
+          ),
+        ),
+        if (widget.controller.text.isNotEmpty)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              widget.controller.text = "";
+            },
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Icon(
+                CupertinoIcons.clear_circled_solid,
+                size: 16,
+                color: iconColor,
               ),
-              onSubmitted: (_) {
-                FocusManager.instance.primaryFocus?.unfocus();
-              },
             ),
           ),
-          if (widget.controller.text.isNotEmpty)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                widget.controller.text = "";
-              },
-              child: Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: Icon(
-                  CupertinoIcons.clear_circled_solid,
-                  size: 16,
-                  color: iconColor,
-                ),
-              ),
-            ),
-        ],
+      ],
     );
 
     // ===== 壁纸包：渐变毛玻璃，卡片纯色模式时退化为纯色（壁纸版写法） =====
@@ -123,14 +122,16 @@ class _SearchCellState extends ConsumerState<SearchCell> {
       // 颜色仍可自定义（spCardSolidColor，-1 时浅色白/深色黑随壁纸深浅）
       final Color solidBgColor = (() {
         final custom = SpUtil.getInt(spCardSolidColor, defValue: -1);
-        return custom >= 0 ? Color(custom) : (isDark ? Colors.black : Colors.white);
+        return custom >= 0
+            ? Color(custom)
+            : (isDark ? Colors.black : Colors.white);
       })();
-      final Color bgColor =
-          isCyber ? CyberColors.cardBg : AppleColors.bgTertiary;
-      final Color bgEndColor =
-          isCyber ? CyberColors.cardBg : AppleColors.cardBgSolid;
-      final Color borderColor =
-          isCyber ? CyberColors.borderGlow : AppleColors.glassBorder;
+      final Color bgColor = ref.watch(themeProvider).themeColor.searchCellBg();
+      final Color bgEndColor = ref.watch(themeProvider).themeColor.cardBg();
+      final Color borderColor = ref
+          .watch(themeProvider)
+          .themeColor
+          .glowBorder();
 
       final Widget box = Container(
         height: 44,
@@ -143,12 +144,25 @@ class _SearchCellState extends ConsumerState<SearchCell> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    bgColor.withValues(alpha: isCyber ? 0.5 : 0.85),
-                    bgEndColor.withValues(alpha: isCyber ? 0.5 : 0.85),
+                    bgColor.withValues(
+                      alpha: ref
+                          .watch(themeProvider)
+                          .themeColor
+                          .searchCellBgAlpha(),
+                    ),
+                    bgEndColor.withValues(
+                      alpha: ref
+                          .watch(themeProvider)
+                          .themeColor
+                          .searchCellBgAlpha(),
+                    ),
                   ],
                 ),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: borderColor, width: isCyber ? 0.5 : 1),
+          border: Border.all(
+            color: borderColor,
+            width: ref.watch(themeProvider).themeColor.searchCellBorderWidth(),
+          ),
         ),
         child: content(),
       );
@@ -158,87 +172,37 @@ class _SearchCellState extends ConsumerState<SearchCell> {
         child: solidMode
             ? box
             : BackdropFilter(
-                filter:
-                    ImageFilter.blur(sigmaX: effectiveSigma, sigmaY: effectiveSigma),
+                filter: ImageFilter.blur(
+                  sigmaX: effectiveSigma,
+                  sigmaY: effectiveSigma,
+                ),
                 child: box,
               ),
       );
     }
 
     // ===== 主题包：单层不透明胶囊 + 悬浮外投影（主题版写法；不使用 BackdropFilter） =====
-    final Color bgColor = isCyber ? CyberColors.cardBg : Colors.white;
-    final Color borderColor =
-        isCyber
-            ? CyberColors.cyan.withValues(alpha: 0.28)
-            : const Color(0xFFF2F2F4);
+    final Color bgColor = ref.watch(themeProvider).themeColor.cardBg();
+    final Color borderColor = ref
+        .watch(themeProvider)
+        .themeColor
+        .searchCellBorder();
 
     // 单层胶囊的悬浮外投影（按模式）
-    final List<BoxShadow> boxShadows =
-        isCyber
-            ? [
-              // 顶部青色高光（内发光）
-              BoxShadow(
-                color: CyberColors.cyan.withValues(alpha: 0.18),
-                blurRadius: 2,
-                spreadRadius: 0.1,
-                offset: const Offset(0, -1),
-              ),
-              // 底部青色内发光
-              BoxShadow(
-                color: CyberColors.cyan.withValues(alpha: 0.06),
-                blurRadius: 4,
-                spreadRadius: 0.2,
-                offset: const Offset(0, 1),
-              ),
-              // 青色外发光（悬浮）
-              BoxShadow(
-                color: CyberColors.cyan.withValues(alpha: 0.04),
-                blurRadius: 7,
-                spreadRadius: 0.2,
-                offset: const Offset(0, 3),
-              ),
-              // 青色远投影
-              BoxShadow(
-                color: CyberColors.cyan.withValues(alpha: 0.015),
-                blurRadius: 11,
-                spreadRadius: 0.3,
-                offset: const Offset(0, 5),
-              ),
-            ]
-            : [
-              // 顶部浅灰高光（内发光）
-              BoxShadow(
-                color: const Color(0xFFFAFAFA).withValues(alpha: 0.6),
-                blurRadius: 2,
-                spreadRadius: 0.1,
-                offset: const Offset(0, -1),
-              ),
-              // 底部纯白内发光
-              BoxShadow(
-                color: Colors.white.withValues(alpha: 0.5),
-                blurRadius: 3,
-                spreadRadius: 0.2,
-                offset: const Offset(0, 1),
-              ),
-              // 柔和外投影（极弱，几乎不遮下方列表第一项）
-              BoxShadow(
-                color: const Color(0x0A000000),
-                blurRadius: 4,
-                offset: const Offset(0, 1),
-              ),
-              BoxShadow(
-                color: const Color(0x05000000),
-                blurRadius: 2,
-                offset: const Offset(0, 1),
-              ),
-            ];
+    final List<BoxShadow> boxShadows = ref
+        .watch(themeProvider)
+        .themeColor
+        .searchCellShadows();
     return Container(
       height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: borderColor, width: isCyber ? 0.5 : 1),
+        border: Border.all(
+          color: borderColor,
+          width: ref.watch(themeProvider).themeColor.searchCellBorderWidth(),
+        ),
         boxShadow: boxShadows,
       ),
       child: content(),

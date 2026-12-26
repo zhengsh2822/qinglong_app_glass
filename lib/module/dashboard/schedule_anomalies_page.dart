@@ -79,8 +79,7 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load(page: 1));
   }
 
-  String get _sourceName =>
-      widget.source == 'system' ? '系统调度（crond）' : '内置调度';
+  String get _sourceName => widget.source == 'system' ? '系统调度（crond）' : '内置调度';
 
   String get _kindTitle => _kindTitles[widget.kind] ?? widget.kind;
 
@@ -90,16 +89,15 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
       _error = null;
       _status = null;
     });
-    final res = await SingleAccountPageState.ofApi(
-      context,
-    ).dashboardScheduleAnomalies(
-      source: widget.source,
-      kind: widget.kind,
-      at: widget.at,
-      page: page,
-      revision: revision,
-      live: true,
-    );
+    final res = await SingleAccountPageState.ofApi(context)
+        .dashboardScheduleAnomalies(
+          source: widget.source,
+          kind: widget.kind,
+          at: widget.at,
+          page: page,
+          revision: revision,
+          live: true,
+        );
     if (!mounted) return;
     // HTTP 409：revision 已变化，服务端要求重取第一页
     if (!res.success && res.code == 409) {
@@ -138,10 +136,11 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
         });
         return;
       }
-      final List<Map<String, dynamic>> rows = ((data['rows'] as List?) ?? const [])
-          .whereType<Map>()
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList(growable: false);
+      final List<Map<String, dynamic>> rows =
+          ((data['rows'] as List?) ?? const [])
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList(growable: false);
       setState(() {
         _loading = false;
         _rows = rows;
@@ -169,15 +168,13 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
           : '规则已生效，统计时未找到本轮计划的触发记录。';
     }
     final String? raw = row['reason']?.toString();
-    final String? reason =
-        (raw != null && raw.isNotEmpty) ? (_reasons[raw] ?? raw) : null;
+    final String? reason = (raw != null && raw.isNotEmpty)
+        ? (_reasons[raw] ?? raw)
+        : null;
     if (widget.kind == 'skipped') {
       return reason ?? '已记录跳过，未提供具体原因。';
     }
-    return [
-      '已收到触发，缺少可核实命令已启动的记录。',
-      if (reason != null) reason,
-    ].join(' ');
+    return ['已收到触发，缺少可核实命令已启动的记录。', if (reason != null) reason].join(' ');
   }
 
   String _sourceLabel(String source) {
@@ -202,26 +199,14 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
       Navigator.of(context).push(
         appPageRoute(
           blurred: true,
-          builder:
-              (_) => InTimeLogPage(
-                task,
-                false,
-                name,
-                triggerId: trigger,
-              ),
+          builder: (_) => InTimeLogPage(task, false, name, triggerId: trigger),
         ),
       );
       return;
     }
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder:
-            (_) => InTimeLogPage(
-              task,
-              false,
-              name,
-              triggerId: trigger,
-            ),
+        builder: (_) => InTimeLogPage(task, false, name, triggerId: trigger),
       ),
     );
   }
@@ -240,12 +225,9 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
     return Scaffold(
       // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
       // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : isCyber
-              ? CyberColors.bg
-              : ref.watch(themeProvider).themeColor.bg2Color(),
+      backgroundColor: wallpaperMode
+          ? Colors.transparent
+          : ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(
         title: '$_kindTitle · $_sourceName',
         canBack: true,
@@ -280,9 +262,7 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 30),
           child: Text(
-            _status == 'expired'
-                ? '统计已过期，请返回仪表盘刷新后再试'
-                : '当前统计暂不可用，请稍后再试',
+            _status == 'expired' ? '统计已过期，请返回仪表盘刷新后再试' : '当前统计暂不可用，请稍后再试',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: ref.watch(themeProvider).themeColor.descColor(),
@@ -307,7 +287,10 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
             const SizedBox(height: 12),
             CupertinoButton(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              color: ref.watch(themeProvider).primaryColor.withValues(alpha: 0.15),
+              color: ref
+                  .watch(themeProvider)
+                  .primaryColor
+                  .withValues(alpha: 0.15),
               onPressed: () => _load(page: _page, revision: _revision),
               child: Text(
                 '重试',
@@ -367,7 +350,9 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
             ..._rows.asMap().entries.map((entry) {
               final int i = entry.key;
               return Padding(
-                padding: EdgeInsets.only(bottom: i == _rows.length - 1 ? 0 : 12),
+                padding: EdgeInsets.only(
+                  bottom: i == _rows.length - 1 ? 0 : 12,
+                ),
                 child: _buildRowCard(isCyber, entry.value),
               );
             }),
@@ -385,7 +370,9 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
                       .watch(themeProvider)
                       .primaryColor
                       .withValues(alpha: _page > 1 ? 0.15 : 0.05),
-                  onPressed: _page > 1 ? () => _load(page: _page - 1, revision: _revision) : null,
+                  onPressed: _page > 1
+                      ? () => _load(page: _page - 1, revision: _revision)
+                      : null,
                   child: Text(
                     '上一页',
                     style: TextStyle(
@@ -409,10 +396,9 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
                       .watch(themeProvider)
                       .primaryColor
                       .withValues(alpha: _page < totalPages ? 0.15 : 0.05),
-                  onPressed:
-                      _page < totalPages
-                          ? () => _load(page: _page + 1, revision: _revision)
-                          : null,
+                  onPressed: _page < totalPages
+                      ? () => _load(page: _page + 1, revision: _revision)
+                      : null,
                   child: Text(
                     '下一页',
                     style: TextStyle(
@@ -455,7 +441,7 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: isCyber ? 14 : 15,
+                  fontSize: ref.watch(themeProvider).themeColor.fontSizeSm(),
                   fontWeight: _globalFw,
                   color: titleColor,
                 ),
