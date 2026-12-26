@@ -65,8 +65,8 @@ class _ScriptAddPageState extends ConsumerState<ScriptAddPage> {
               // 文案：壁纸包多一个逗号（壁纸版原文）；主题包保持主题版原文
               content:
                   kWallpaperEdition
-                      ? "你新增的内容还没用提交,确定退出吗?"
-                      : '你新增的内容还没用提交确定退出吗?',
+                      ? "你新增的内容还没有提交,确定退出吗?"
+                      : '你新增的内容还没有提交确定退出吗?',
               danger: false,
             ).then((confirmed) {
               if (confirmed != true) return;
