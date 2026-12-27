@@ -1,6 +1,16 @@
 # 13 私有包装函数并入公共组件
 
-Status: open
+Status: done（2026-12-27）
+
+各页私有外壳包装函数并进的公共组件：`AppPage`、`AppCard`（含 `AppCard.listItem`）、`AppSettingsCard`、
+`AppPageBackground`、`SwipeGlassCard`、`OtherPageCard.continuous`、`AppTextField`；
+`GlassListItemCard` 作为 `GlassCard` 的子类去重。
+
+没并的两类（有意保留）：
+- 其它外观用普通圆角 `OtherPageCard`、壁纸模式用连续曲率 `GlassCard` 的两处
+  （`SelectorFieldCard`、上传脚本的脚本目录卡）——圆角曲线按外观不同，AppCard 表达不了。
+- 两个页面路由类（`WallpaperPageRoute` / `ContainerPageRoute`）是两种转场设计，不是重复实现；
+  页面一律经 `appPageRoute` 拿路由（ADR-0010）。
 
 依据：`../spec.md`。
 

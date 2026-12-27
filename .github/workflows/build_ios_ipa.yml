@@ -2,17 +2,6 @@ name: Build iOS IPA (unsigned)
 
 on:
   workflow_dispatch:
-    inputs:
-      # 【合并实验】版本：theme = 主题包（默认），wallpaper = 壁纸包（一份源码，构建时选版本）。
-      # 推 tag（ios-v*）触发时固定构建主题包。
-      edition:
-        description: '版本：theme = 主题包，wallpaper = 壁纸包'
-        required: false
-        default: 'theme'
-        type: choice
-        options:
-          - theme
-          - wallpaper
   push:
     tags:
       - 'ios-v*'
@@ -43,41 +32,32 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Resolve edition
-        id: edition
-        # 【合并实验】Dart 侧的版本开关（lib/base/edition.dart）和产物名里的版本标识（ADR-0006）。
-        # 两个包在 iOS 上用同一个 Bundle ID，靠桌面名称、图标和产物名区分；用户覆盖安装后数据保留。
+      - name: Resolve version
+        id: meta
+        # 一份源码只出一个包：外观（含壁纸模式）在 App 里切换，构建时不选版本。
         run: |
-          EDITION="${{ github.event.inputs.edition || 'theme' }}"
-          if [ "$EDITION" = "wallpaper" ]; then
-            echo "dart-define=--dart-define=WALLPAPER_EDITION=true" >> "$GITHUB_OUTPUT"
-            echo "edition_tag=_Wallpaper" >> "$GITHUB_OUTPUT"
-            echo "display_name=青龙客户端·壁纸" >> "$GITHUB_OUTPUT"
-          else
-            echo "dart-define=" >> "$GITHUB_OUTPUT"
-            echo "edition_tag=" >> "$GITHUB_OUTPUT"
-            echo "display_name=青龙客户端" >> "$GITHUB_OUTPUT"
-          fi
-          echo "version=$(sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)\+.*//p' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+          echo "display_name=青龙客户端" >> "$GITHUB_OUTPUT"
+          # 注意：sed 反向引用是一个反斜杠加 1（仓库里原来这里被写成了坏字节 0x01，版本号取不出来）
+          echo "version=$(sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)\+.*/\1/p' pubspec.yaml)" >> "$GITHUB_OUTPUT"
 
       - name: Build iOS (unsigned)
-        run: flutter build ios --release --no-codesign ${{ steps.edition.outputs.dart-define }}
+        run: flutter build ios --release --no-codesign
 
       - name: Package unsigned IPA
-        # 产物名带版本标识和版本号，两个版本的 IPA 下载后、上传到 Release 时能分清（之前两版都叫 qinglong_app_ios_unsigned.ipa）。
+        # 产物名带版本号，上传到 Release 时能分清（之前叫 qinglong_app_ios_unsigned.ipa）。
         # iOS 的 demo 渠道需要 Xcode scheme（没有 Mac，本地验证不了），暂不提供。
         run: |
           PLIST=build/ios/iphoneos/Runner.app/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName ${{ steps.edition.outputs.display_name }}" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName ${{ steps.meta.outputs.display_name }}" "$PLIST"
           mkdir -p Payload
           cp -r build/ios/iphoneos/Runner.app Payload/
-          NAME="qinglong_app_glass${{ steps.edition.outputs.edition_tag }}_v${{ steps.edition.outputs.version }}_ios_unsigned"
+          NAME="qinglong_app_glass_v${{ steps.meta.outputs.version }}_ios_unsigned"
           zip -r "${NAME}.ipa" Payload
           echo "ipa_name=${NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.edition.outputs.ipa_name }}
-          path: ${{ steps.edition.outputs.ipa_name }}.ipa
+          name: ${{ steps.meta.outputs.ipa_name }}
+          path: ${{ steps.meta.outputs.ipa_name }}.ipa
           if-no-files-found: error

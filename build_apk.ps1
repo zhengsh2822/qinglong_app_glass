@@ -2,10 +2,6 @@
     [switch]$DebugMode,
     [switch]$NoCopy,
     [switch]$NoInstall,
-    # 【合并实验】版本：theme = 主题包（默认，行为与合并前的主题版一致）；
-    # wallpaper = 壁纸包（行为与合并前的壁纸版一致）。两个包共用同一套源码和同一个正式包名。
-    [ValidateSet("theme", "wallpaper")]
-    [string]$Edition = "theme",
     # 渠道：不加 = 正式包（prod）；加 -Demo = 并装演示包（demo，包名带后缀，不承接旧数据）
     [switch]$Demo
 )
@@ -26,7 +22,7 @@ if (-not $env:PUB_HOSTED_URL) { $env:PUB_HOSTED_URL = "https://pub.flutter-io.cn
 
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "  qinglong APK build script" -ForegroundColor Cyan
-Write-Host "  edition=$Edition  channel=$(if ($Demo) { 'demo' } else { 'prod' })" -ForegroundColor Cyan
+Write-Host "  channel=$(if ($Demo) { 'demo' } else { 'prod' })" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 
 # 1. read version from pubspec.yaml
@@ -37,12 +33,12 @@ if ($pubspecContent -match 'version:\s*(\d+\.\d+\.\d+)\+(\d+)') {
 }
 Write-Host "version: $versionName" -ForegroundColor Yellow
 
-# 【合并实验】版本与渠道：产物名里主题包不带标记、壁纸包带 _Wallpaper（ADR-0006）。
-# 安卓正式包的名字和合并前完全一样（应用内更新检测靠 Release 附件的文件名找 .apk）。
+# 渠道：产物名里 demo 渠道带 demo、正式包带 release。
+# 安卓正式包的名字和合并前一样（应用内更新检测靠 Release 附件的文件名找 .apk）。
+# 一份源码只出一个包：外观（含壁纸模式）在 App 里切换，构建时不选版本。
 $flavor = if ($Demo) { "demo" } else { "prod" }
 $channelTag = if ($Demo) { "demo" } else { "release" }
-$editionTag = if ($Edition -eq "wallpaper") { "_Wallpaper" } else { "" }
-$productTag = "qinglong_app_glass${editionTag}_v${versionName}"
+$productTag = "qinglong_app_glass_v${versionName}"
 
 # 计算构建序号：release 和 demo 各自走「同版本、同版本标识、同渠道的最大序号+1」；
 # debug 用构建时间命名，不占用、也不继承序列号
@@ -68,12 +64,7 @@ if ($DebugMode) {
 }
 
 # 2. build args
-# 【合并实验】版本开关只有一个来源：--dart-define=WALLPAPER_EDITION=true。Dart 侧读它（lib/base/edition.dart），
-# 安卓侧的包名后缀和桌面名称也是 Gradle 从同一个 define 解出来的（android/app/build.gradle.kts），不用再传别的参数。
 $buildArgs = @("build", "apk")
-if ($Edition -eq "wallpaper") {
-    $buildArgs += "--dart-define=WALLPAPER_EDITION=true"
-}
 # 有渠道（prod / demo）后必须显式指定 --flavor
 $buildArgs += "--flavor"
 $buildArgs += $flavor
@@ -99,7 +90,7 @@ if ($DebugMode) {
 }
 
 Write-Host ""
-Write-Host "[1/4] clean + build start (mode=$mode, edition=$Edition, flavor=$flavor)..." -ForegroundColor Green
+Write-Host "[1/4] clean + build start (mode=$mode, flavor=$flavor)..." -ForegroundColor Green
 Write-Host "command: $flutterExe $($buildArgs -join ' ')" -ForegroundColor DarkGray
 
 $beforeTime = Get-Date

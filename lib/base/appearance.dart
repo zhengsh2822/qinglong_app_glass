@@ -8,7 +8,7 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 export 'package:qinglong_app/base/appearance_migration.dart'
     show modeWallpaper, resolveAppearanceOnLaunch;
 
-/// 当前外观值的全局只读镜像（阶段 3：取代构建期常量 `kWallpaperEdition`）。
+/// 当前外观值的全局只读镜像（阶段 3：取代阶段 2 的构建期版本常量，一份源码只出一个包）。
 ///
 /// [ThemeViewModel] 每次切换外观时同步它。只给拿不到 `ref` / `context` 的代码读：
 /// 路由工厂（`appPageRoute`）、`ThemeData` 构造、`CyberColors` 的字色 getter、`AppleColors.radiusInput`。
