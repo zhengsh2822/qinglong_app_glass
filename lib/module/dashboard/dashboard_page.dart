@@ -276,7 +276,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
-    final bool isCyber = ref.watch(themeProvider).usesCyberPalette;
 
     Widget body = _loading
         ? _buildLoading()
@@ -289,13 +288,13 @@ class DashboardPageState extends ConsumerState<DashboardPage>
                   _topCount.isEmpty &&
                   _labels.isEmpty
               ? _buildError()
-              : _buildContent(isCyber));
+              : _buildContent());
 
     body = AppPage(child: body);
 
     return Scaffold(
-      // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
-      // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
+      // 壁纸模式：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
+      // 其它外观：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
       backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(
         title: '仪表盘',
@@ -342,22 +341,22 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     );
   }
 
-  Widget _buildContent(bool isCyber) {
+  Widget _buildContent() {
     final double gap = AppleColors.spaceMd;
     // 性能：用 ListView 替代 Column + SingleChildScrollView。
     // ListView 会为每个子项自动加 RepaintBoundary，滚动时只重绘新进入视口的项；
     // 原先整页每帧重绘（7 张卡片的 BoxShadow + 趋势图每帧 TextPainter 文本布局）
     // 是仪表盘滑动掉帧的主因。
     final List<Widget> cards = [
-      _buildVersionCard(isCyber),
-      if (_overview != null) _buildOverviewCard(isCyber),
-      if (_scheduleTriggers != null) _buildScheduleCard(isCyber),
-      if (_trend.isNotEmpty) _buildTrendCard(isCyber),
-      if (_topTime.isNotEmpty) _buildTopTimeCard(isCyber),
-      if (_topCount.isNotEmpty) _buildTopCountCard(isCyber),
-      if (_labels.isNotEmpty) _buildLabelsCard(isCyber),
-      if (_runtime != null) _buildRuntimeCard(isCyber),
-      if (_system != null) _buildSystemCard(isCyber),
+      _buildVersionCard(),
+      if (_overview != null) _buildOverviewCard(),
+      if (_scheduleTriggers != null) _buildScheduleCard(),
+      if (_trend.isNotEmpty) _buildTrendCard(),
+      if (_topTime.isNotEmpty) _buildTopTimeCard(),
+      if (_topCount.isNotEmpty) _buildTopCountCard(),
+      if (_labels.isNotEmpty) _buildLabelsCard(),
+      if (_runtime != null) _buildRuntimeCard(),
+      if (_system != null) _buildSystemCard(),
     ];
 
     return RefreshIndicator(
@@ -378,9 +377,8 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   // 版本信息卡片
-  Widget _buildVersionCard(bool isCyber) {
+  Widget _buildVersionCard() {
     return _buildCard(
-      isCyber: isCyber,
       child: Row(
         children: [
           Container(
@@ -432,7 +430,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   // 任务概览卡片
-  Widget _buildOverviewCard(bool isCyber) {
+  Widget _buildOverviewCard() {
     final total = (_overview!['total'] as num?)?.toInt() ?? 0;
     final enabled = (_overview!['enabled'] as num?)?.toInt() ?? 0;
     final disabled = (_overview!['disabled'] as num?)?.toInt() ?? 0;
@@ -443,7 +441,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     final avgTime = (_overview!['avgTime'] as num?)?.toInt() ?? 0;
 
     return _buildSectionCard(
-      isCyber: isCyber,
       title: '任务概览',
       icon: CupertinoIcons.chart_bar,
       children: [
@@ -548,7 +545,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     );
   }
 
-  Widget _buildScheduleCard(bool isCyber) {
+  Widget _buildScheduleCard() {
     final Map<String, dynamic> triggers = _scheduleTriggers!;
     final Map<String, dynamic>? audit = triggers['audit'] is Map
         ? Map<String, dynamic>.from(triggers['audit'])
@@ -565,7 +562,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     final Color descColor = ref.watch(themeProvider).themeColor.descColor();
 
     return _buildCard(
-      isCyber: isCyber,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1095,15 +1091,13 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   // 近 7 日趋势卡片（折线图，支持点按/横向拖动查看某日明细）
-  Widget _buildTrendCard(bool isCyber) {
+  Widget _buildTrendCard() {
     return _buildSectionCard(
-      isCyber: isCyber,
       title: '近 7 日趋势',
       icon: CupertinoIcons.graph_circle,
       children: [
         _TrendChart(
           data: _trend,
-          isCyber: isCyber,
           primaryColor: ref.watch(themeProvider).primaryColor,
           descColor: ref.watch(themeProvider).themeColor.descColor(),
         ),
@@ -1112,9 +1106,8 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   // 今日耗时 Top 5 卡片
-  Widget _buildTopTimeCard(bool isCyber) {
+  Widget _buildTopTimeCard() {
     return _buildSectionCard(
-      isCyber: isCyber,
       title: '今日耗时 Top 5',
       icon: CupertinoIcons.timer,
       children: [
@@ -1139,9 +1132,8 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   // 今日执行次数 Top 5 卡片
-  Widget _buildTopCountCard(bool isCyber) {
+  Widget _buildTopCountCard() {
     return _buildSectionCard(
-      isCyber: isCyber,
       title: '今日执行次数 Top 5',
       icon: CupertinoIcons.flame,
       children: [
@@ -1171,9 +1163,8 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   // 标签统计卡片
-  Widget _buildLabelsCard(bool isCyber) {
+  Widget _buildLabelsCard() {
     return _buildSectionCard(
-      isCyber: isCyber,
       title: '标签统计',
       icon: CupertinoIcons.tag,
       children: [
@@ -1199,7 +1190,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   // 实时运行态卡片
-  Widget _buildRuntimeCard(bool isCyber) {
+  Widget _buildRuntimeCard() {
     final runningCount = (_runtime!['runningCount'] as num?)?.toInt() ?? 0;
     final queuedCount = (_runtime!['queuedCount'] as num?)?.toInt() ?? 0;
     final running = (_runtime!['running'] as List?) ?? const [];
@@ -1209,7 +1200,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
     final int? availableCpus = _availableCpus;
 
     return _buildSectionCard(
-      isCyber: isCyber,
       title: '实时运行态',
       icon: CupertinoIcons.bolt,
       children: [
@@ -1385,7 +1375,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   // 系统资源卡片
-  Widget _buildSystemCard(bool isCyber) {
+  Widget _buildSystemCard() {
     final platform = _system!['platform']?.toString() ?? '-';
     final uptime = (_system!['uptime'] as num?)?.toInt() ?? 0;
     final memTotal = (_system!['memTotal'] as num?)?.toDouble() ?? 0;
@@ -1406,7 +1396,6 @@ class DashboardPageState extends ConsumerState<DashboardPage>
         : null;
 
     return _buildSectionCard(
-      isCyber: isCyber,
       title: '系统资源',
       icon: CupertinoIcons.gauge,
       children: [
@@ -1712,13 +1701,11 @@ class DashboardPageState extends ConsumerState<DashboardPage>
 
   // 区块卡片
   Widget _buildSectionCard({
-    required bool isCyber,
     required String title,
     required IconData icon,
     required List<Widget> children,
   }) {
     return _buildCard(
-      isCyber: isCyber,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1748,7 +1735,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   }
 
   // 基础卡片容器
-  Widget _buildCard({required bool isCyber, required Widget child}) {
+  Widget _buildCard({required Widget child}) {
     if (wallpaperMode) {
       // 统一毛玻璃封装：sigma<=0 时自动退化为纯色（无 BackdropFilter）
       return OptimizedFrostedGlass(
@@ -1772,7 +1759,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
         ),
       );
     }
-    // 主题包：高光内发光样式，统一走 CapsuleGlowCard（主题版原写法）
+    // 其它外观：高光内发光样式，统一走 CapsuleGlowCard（主题版原写法）
     return SizedBox(
       width: double.infinity,
       child: CapsuleGlowCard.continuous(
@@ -1827,13 +1814,11 @@ class DashboardPageState extends ConsumerState<DashboardPage>
 /// - 图例可点击显隐对应曲线；点按同一日期关闭浮层（保留原交互）。
 class _TrendChart extends StatefulWidget {
   final List<Map<String, dynamic>> data;
-  final bool isCyber;
   final Color primaryColor;
   final Color descColor;
 
   const _TrendChart({
     required this.data,
-    required this.isCyber,
     required this.primaryColor,
     required this.descColor,
   });
@@ -2099,7 +2084,6 @@ class _TrendChartState extends State<_TrendChart>
                             size: Size.infinite,
                             painter: _TrendChartPainter(
                               data: widget.data,
-                              isCyber: widget.isCyber,
                               primaryColor: widget.primaryColor,
                               descColor: widget.descColor,
                               colors: context.themeColors,
@@ -2287,7 +2271,6 @@ class _TrendChartState extends State<_TrendChart>
 /// 动画参数由 [_TrendChartState] 逐帧传入（入场时钟 / 选中弹簧量 / 指示线位置 / 图例显隐）。
 class _TrendChartPainter extends CustomPainter {
   final List<Map<String, dynamic>> data;
-  final bool isCyber;
   final Color primaryColor;
   final Color descColor;
   // 画笔里没有 context / ref：配色由外面传进来（随主题过渡逐帧重建）
@@ -2302,7 +2285,6 @@ class _TrendChartPainter extends CustomPainter {
 
   _TrendChartPainter({
     required this.data,
-    required this.isCyber,
     required this.primaryColor,
     required this.descColor,
     required this.colors,

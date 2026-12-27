@@ -32,18 +32,11 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
   /// 全局字体粗细（四档 400/500/600/700），默认 400
   int fontWeight = 400;
   late TabController _tabController;
-  // 壁纸包：单组颜色，存壁纸版自己的两个键（spPrimaryTextColor / spSecondaryTextColor）
-  Color? _primaryTextColor;
-  Color? _secondaryTextColor;
 
   @override
   void initState() {
     textScaleFactor = SpUtil.getDouble(spTextScaleFactor, defValue: 1.0);
     fontWeight = SpUtil.getInt(spTextFontWeight, defValue: 400);
-    if (wallpaperMode) {
-      // 壁纸包：单组颜色，读取壁纸版自己的两个键
-      _loadCustomColors();
-    }
     // 默认显示当前主题模式对应的分段：赛博模式→赛博，否则→主题版
     final bool isCyberNow =
         ref.read(themeProvider).usesCyberPalette ||
@@ -51,8 +44,8 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
     _tabController = TabController(
       length: 2,
       vsync: this,
-      // 壁纸包固定深色组（分段已隐藏）
-      initialIndex: wallpaperMode ? 1 : (isCyberNow ? 1 : 0),
+      // 壁纸模式只有一组颜色：固定深色组（分段已隐藏）
+      initialIndex: wallpaperMode || isCyberNow ? 1 : 0,
     );
     _lastGroupIndex = _tabController.index;
     _tabController.addListener(_onTabChanged);
@@ -75,10 +68,12 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
     super.dispose();
   }
 
-  /// 当前选中的分段：0=主题版（非赛博），1=赛博
+  /// 当前选中的分段：0=浅色组，1=深色组（赛博）
   bool get _isCyberGroup => _tabController.index == 1;
 
   // —— 当前分段的自定义颜色（Color?，未设置为 null）——
+  // 壁纸模式固定在赛博分段；ThemeViewModel 的 cyberPrimaryTextColor 在壁纸模式下读写的
+  // 就是壁纸版自己的键（_darkPrimaryTextKey），所以这里不用再按外观分支
   Color? get _primaryCustom => _isCyberGroup
       ? ref.watch(themeProvider).cyberPrimaryTextColor
       : ref.watch(themeProvider).themePrimaryTextColor;
@@ -86,52 +81,33 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
       ? ref.watch(themeProvider).cyberSecondaryTextColor
       : ref.watch(themeProvider).themeSecondaryTextColor;
 
-  /// 当前分段的预览主色（未设置自定义时用该组默认色）
+  /// 当前分段的预览主色（没设自定义时用该组默认色，取值见 colorGroupDefaultPrimary）
   Color get _previewPrimary =>
       _primaryCustom ??
-      (_isCyberGroup ? kCyberPrimaryTextDefault : kThemePrimaryTextDefault);
+      ref
+          .watch(themeProvider)
+          .themeColor
+          .colorGroupDefaultPrimary(_isCyberGroup);
 
   /// 当前分段的预览次色
   Color get _previewSecondary =>
       _secondaryCustom ??
-      (_isCyberGroup ? kCyberSecondaryTextDefault : kThemeSecondaryTextDefault);
+      ref
+          .watch(themeProvider)
+          .themeColor
+          .colorGroupDefaultSecondary(_isCyberGroup);
 
-  /// 壁纸包用：读取壁纸版自己的两个颜色键（不改名、不迁移）
-  void _loadCustomColors() {
-    final p = SpUtil.getInt(spPrimaryTextColor, defValue: -1);
-    final s = SpUtil.getInt(spSecondaryTextColor, defValue: -1);
-    _primaryTextColor = p >= 0 ? Color(p) : null;
-    _secondaryTextColor = s >= 0 ? Color(s) : null;
-  }
-
-  void _savePrimaryColor(Color? color) {
-    if (wallpaperMode) {
-      // 壁纸包：单组颜色，走壁纸版自己的键；ThemeViewModel 内部会 notifyListeners 让全局重建
-      _primaryTextColor = color;
-      ref.read(themeProvider).setCustomPrimaryTextColor(color);
+  /// 保存当前分段的自定义颜色（null 恢复默认）；ViewModel 里会 notifyListeners 让全局重建
+  void _saveColor({required bool primary, Color? color}) {
+    final t = ref.read(themeProvider);
+    if (_isCyberGroup) {
+      primary
+          ? t.setCyberPrimaryTextColor(color)
+          : t.setCyberSecondaryTextColor(color);
     } else {
-      final t = ref.read(themeProvider);
-      if (_isCyberGroup) {
-        t.setCyberPrimaryTextColor(color);
-      } else {
-        t.setThemePrimaryTextColor(color);
-      }
-    }
-    setState(() {});
-  }
-
-  void _saveSecondaryColor(Color? color) {
-    if (wallpaperMode) {
-      // 壁纸包：单组颜色，走壁纸版自己的键；ThemeViewModel 内部会 notifyListeners 让全局重建
-      _secondaryTextColor = color;
-      ref.read(themeProvider).setCustomSecondaryTextColor(color);
-    } else {
-      final t = ref.read(themeProvider);
-      if (_isCyberGroup) {
-        t.setCyberSecondaryTextColor(color);
-      } else {
-        t.setThemeSecondaryTextColor(color);
-      }
+      primary
+          ? t.setThemePrimaryTextColor(color)
+          : t.setThemeSecondaryTextColor(color);
     }
     setState(() {});
   }
@@ -140,8 +116,8 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
   void _resetFontSettings() {
     textScaleFactor = 1;
     fontWeight = 400;
-    _savePrimaryColor(null);
-    _saveSecondaryColor(null);
+    _saveColor(primary: true, color: null);
+    _saveColor(primary: false, color: null);
     // 与颜色一致：立即持久化并全局生效，避免只重置本地未保存
     final app = context.findAncestorStateOfType<QlAppState>();
     app?.updateTextScaleFactor(1);
@@ -159,33 +135,21 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
   }
 
   void _showColorPicker(bool isPrimary) {
-    // 壁纸包：单组颜色，默认色取当前主/次字体色；
-    // 主题包：默认色跟随当前分段（主题版/赛博），避免赛博模式下主题版分段显示赛博色
-    final Color defaultColor = wallpaperMode
-        ? (isPrimary
-              ? ref.read(themeProvider).themeColor.titleColor()
-              : ref.read(themeProvider).themeColor.descColor())
-        : (isPrimary ? _previewPrimary : _previewSecondary);
-    final Color? custom = wallpaperMode
-        ? (isPrimary ? _primaryTextColor : _secondaryTextColor)
-        : (isPrimary ? _primaryCustom : _secondaryCustom);
-    final Color initialColor = custom ?? defaultColor;
+    // 取色器初始色：设过自定义就是自定义色，没设就是当前分段的预览色
+    //（预览色跟随当前分段，避免赛博模式下主题版分段显示赛博色）
+    final Color? custom = isPrimary ? _primaryCustom : _secondaryCustom;
+    final Color initialColor =
+        custom ?? (isPrimary ? _previewPrimary : _previewSecondary);
 
     showSpringSheet(
       context: context,
       builder: (ctx) {
-        // 共享取色弹层（两包共用）
+        // 共享取色弹层（四种外观共用）
         return ColorPickerSheet(
           initialColor: initialColor,
           title: "选择颜色",
           subtitle: "主字体用于标题/任务名，次字体用于时间/描述/命令",
-          onConfirm: (color) {
-            if (isPrimary) {
-              _savePrimaryColor(color);
-            } else {
-              _saveSecondaryColor(color);
-            }
-          },
+          onConfirm: (color) => _saveColor(primary: isPrimary, color: color),
         );
       },
     );
@@ -197,10 +161,8 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
     return MediaQuery(
       data: MediaQueryData.fromView(View.of(context)),
       child: Scaffold(
-        // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
-        backgroundColor: wallpaperMode
-            ? Colors.transparent
-            : theme.themeColor.bg2Color(),
+        // 壁纸模式底色透明（壁纸由主题层统一给）；其它外观 bg2Color
+        backgroundColor: theme.themeColor.pageBgWallpaperBg2(),
         appBar: QlAppBar(
           canBack: true,
           title: "字体设置",
@@ -240,7 +202,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 分段切换：主题版 / 赛博（壁纸包只有一组深色：隐藏分段、固定深色组）
+              // 分段切换：浅色 / 深色（壁纸模式只有一组颜色：隐藏分段、固定深色组）
               if (!wallpaperMode) ...[
                 GlassSegmentedTab(
                   tabs: const ["浅色", "深色"],
@@ -272,9 +234,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                               style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight(fontWeight),
-                                color: wallpaperMode
-                                    ? theme.customPrimaryTextColor
-                                    : _previewPrimary,
+                                color: _previewPrimary,
                               ),
                             ),
                             const SizedBox(height: 6),
@@ -285,9 +245,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight(fontWeight),
-                                color: wallpaperMode
-                                    ? theme.customSecondaryTextColor
-                                    : _previewSecondary,
+                                color: _previewSecondary,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -298,9 +256,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight(fontWeight),
-                                color: wallpaperMode
-                                    ? theme.customSecondaryTextColor
-                                    : _previewSecondary,
+                                color: _previewSecondary,
                               ),
                             ),
                           ],
@@ -314,9 +270,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                           maxLines: 1,
                           style: TextStyle(
                             fontSize: 12,
-                            color: wallpaperMode
-                                ? theme.customSecondaryTextColor
-                                : _previewSecondary,
+                            color: _previewSecondary,
                           ),
                         ),
                       ),
@@ -425,7 +379,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
               ),
               const SizedBox(height: 12),
 
-              // 卡片3：字体颜色自定义（主题包按当前分段；壁纸包单组）
+              // 卡片3：字体颜色自定义（按当前分段；壁纸模式只有一组）
               AppCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 15,
@@ -435,46 +389,27 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      wallpaperMode
-                          ? "字体颜色"
-                          : (_isCyberGroup ? "深色模式字体颜色" : "浅色模式字体颜色"),
-                      style: TextStyle(
-                        fontSize: 17,
-                        color: wallpaperMode
-                            ? theme.customPrimaryTextColor
-                            : _previewPrimary,
-                      ),
+                      theme.themeColor.colorGroupTitle(_isCyberGroup),
+                      style: TextStyle(fontSize: 17, color: _previewPrimary),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       "主字体用于标题/任务名，次字体用于时间/描述/命令",
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: wallpaperMode
-                            ? theme.customSecondaryTextColor
-                            : _previewSecondary,
-                      ),
+                      style: TextStyle(fontSize: 13, color: _previewSecondary),
                     ),
                     const SizedBox(height: 10),
                     _buildColorRow(
                       title: "主字体颜色",
-                      color: wallpaperMode
-                          ? (_primaryTextColor ?? theme.themeColor.titleColor())
-                          : _previewPrimary,
+                      color: _previewPrimary,
                       onTap: () => _showColorPicker(true),
                     ),
-                    wallpaperMode
-                        ? const Divider(height: 1, color: Color(0x33FFFFFF))
-                        : Divider(
-                            height: 1,
-                            color: theme.themeColor.settingBordorColor(),
-                          ),
+                    Divider(
+                      height: 1,
+                      color: theme.themeColor.settingDivider(),
+                    ),
                     _buildColorRow(
                       title: "次字体颜色",
-                      color: wallpaperMode
-                          ? (_secondaryTextColor ??
-                                theme.themeColor.descColor())
-                          : _previewSecondary,
+                      color: _previewSecondary,
                       onTap: () => _showColorPicker(false),
                     ),
                   ],
@@ -504,12 +439,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
             Expanded(
               child: Text(
                 title,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: wallpaperMode
-                      ? theme.customPrimaryTextColor
-                      : _previewPrimary,
-                ),
+                style: TextStyle(fontSize: 15, color: _previewPrimary),
               ),
             ),
             Container(
@@ -518,12 +448,10 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
               decoration: ShapeDecoration(
                 shape: appCornerBorder(
                   radius: 10,
-                  side: wallpaperMode
-                      ? const BorderSide(color: Color(0x33FFFFFF), width: 1)
-                      : BorderSide(
-                          color: theme.themeColor.settingBordorColor(),
-                          width: 1,
-                        ),
+                  side: BorderSide(
+                    color: theme.themeColor.settingDivider(),
+                    width: 1,
+                  ),
                 ),
                 color: color,
               ),
@@ -532,9 +460,7 @@ class _TextSizePageState extends ConsumerState<TextSizePage>
             Icon(
               CupertinoIcons.chevron_right,
               size: 16,
-              color: wallpaperMode
-                  ? theme.customSecondaryTextColor
-                  : _previewSecondary,
+              color: _previewSecondary,
             ),
           ],
         ),

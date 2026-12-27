@@ -281,25 +281,7 @@ class ThemeViewModel extends ChangeNotifier {
     return custom >= 0 ? Color(custom) : null;
   }
 
-  /// 设置当前主题对应的主字体颜色（null 表示恢复默认），notifyListeners 让全局 rebuild
-  void setCustomPrimaryTextColor(Color? color) {
-    if (_isDarkSideNow) {
-      setCyberPrimaryTextColor(color);
-    } else {
-      setThemePrimaryTextColor(color);
-    }
-  }
-
-  /// 设置当前主题对应的次字体颜色（null 表示恢复默认），notifyListeners 让全局 rebuild
-  void setCustomSecondaryTextColor(Color? color) {
-    if (_isDarkSideNow) {
-      setCyberSecondaryTextColor(color);
-    } else {
-      setThemeSecondaryTextColor(color);
-    }
-  }
-
-  /// 外部改了 SP 之后让全局主题重建（壁纸包的模糊调节页在改完模糊值后调用）。
+  /// 外部改了 SP 之后让全局主题重建（壁纸模式的模糊调节页在改完模糊值后调用）。
   /// notifyListeners 是 protected，只能在类内调用。
   void refresh() {
     notifyListeners();

@@ -68,7 +68,7 @@ class TaskPageState extends ConsumerState<TaskPage>
   static const Duration _runningPollInterval = Duration(seconds: 3);
 
   /// 全局字重（build 顶部统一 watch，供通知 builder 使用，避免非 build 上下文 watch 问题）。
-  /// 仅主题包使用（主题版写法）；壁纸包的通知条写死 bold（壁纸版写法）。
+  /// 仅其它外观使用（主题版写法）；壁纸模式的通知条写死 bold（壁纸版写法）。
   FontWeight _globalFw = FontWeight.w400;
 
   TextEditingController searchText = TextEditingController();
@@ -252,7 +252,7 @@ class TaskPageState extends ConsumerState<TaskPage>
   Widget build(BuildContext context) {
     super.build(context);
     final _ = ref.watch(themeProvider);
-    // 主题包：通知条字重跟随全局字重（主题版写法）
+    // 其它外观：通知条字重跟随全局字重（主题版写法）
     if (!wallpaperMode) {
       _globalFw = FontWeight(ref.watch(textWeightProvider));
     }
@@ -543,7 +543,7 @@ class TaskPageState extends ConsumerState<TaskPage>
                             return await model.loadData(context, false);
                           },
                           child: SlidableAutoCloseBehavior(
-                            // 主题包保留主题版的重建 key（主题版写法）；壁纸包不传 key，
+                            // 其它外观保留主题版的重建 key（主题版写法）；壁纸模式不传 key，
                             // Slidable 关闭只走 SlidableCloseNotifier（壁纸版写法）
                             key: wallpaperMode
                                 ? null
@@ -891,25 +891,8 @@ class TaskPageState extends ConsumerState<TaskPage>
         child: Container(
           padding: const EdgeInsets.only(left: 15, top: 5, bottom: 5),
           margin: const EdgeInsets.symmetric(horizontal: 10),
-          // 通知条外壳：壁纸包用壁纸版的 ShapeDecoration（连续曲率圆角、无阴影）；
-          // 主题包保留主题版的圆角 + BoxShadow 浮层质感
-          decoration: wallpaperMode
-              ? ShapeDecoration(
-                  color: ref.watch(themeProvider).themeColor.blackAndWhite(),
-                  shape: appCornerBorder(radius: 18),
-                )
-              : BoxDecoration(
-                  color: ref.watch(themeProvider).themeColor.blackAndWhite(),
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: const [
-                    BoxShadow(
-                      spreadRadius: 0,
-                      color: Color(0x4d000000),
-                      blurRadius: 15,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
+          // 通知条外壳：壁纸模式连续曲率圆角、无阴影；其它外观圆角 + 投影浮层
+          decoration: ref.watch(themeProvider).themeColor.noticeBarDecoration(),
           child: Row(
             children: [
               Container(
@@ -933,8 +916,11 @@ class TaskPageState extends ConsumerState<TaskPage>
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: ref.watch(themeProvider).themeColor.titleColor(),
-                        // 主题包跟随全局字重（主题版写法）；壁纸包写死 bold（壁纸版写法）
-                        fontWeight: wallpaperMode ? FontWeight.bold : _globalFw,
+                        // 字重：壁纸模式固定加粗，其它外观跟随全局字重
+                        fontWeight: ref
+                            .watch(themeProvider)
+                            .themeColor
+                            .wallpaperFixedWeight(FontWeight.bold, _globalFw),
                         fontSize: 14,
                       ),
                     ),
@@ -1248,14 +1234,10 @@ class TaskItemCell extends StatelessWidget {
     final FontWeight fw = FontWeight(ref.watch(textWeightProvider));
     final ThemeViewModel themeModel = ref.watch(themeProvider);
     final ThemeColors themeColor = themeModel.themeColor;
-    // 字色来源按包分流：壁纸包用壁纸版写法（跟随主题色令牌）；
-    // 主题包保留主题版的非赛博自定义「主/次字体颜色」（未设置时回退默认色）
-    final Color primaryText = wallpaperMode
-        ? themeModel.themeColor.titleColor()
-        : ref.watch(themeProvider).customPrimaryTextColor;
-    final Color secondaryText = wallpaperMode
-        ? themeModel.themeColor.descColor()
-        : ref.watch(themeProvider).customSecondaryTextColor;
+    // 字色：壁纸模式跟随主题标题 / 说明字色（WallpaperThemeColors 自己读壁纸版的自定义键），
+    // 其它外观用主题版的自定义「主/次字体颜色」（未设置时回退默认色）
+    final Color primaryText = themeColor.taskPrimaryText();
+    final Color secondaryText = themeColor.taskSecondaryText();
     // 禁用卡片：整体灰显（纯灰色系，无紫调），各外观的灰见文件下方的页面私有令牌
     final Color nameColor = isDisabled
         ? themeColor.resolve(_disabledNameColor)
@@ -1409,7 +1391,7 @@ class TaskItemCell extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 12,
-                                      // 主题包保留主题版的等宽字体；壁纸包不指定（壁纸版写法）
+                                      // 其它外观保留主题版的等宽字体；壁纸模式不指定（壁纸版写法）
                                       fontFamily: ref
                                           .watch(themeProvider)
                                           .themeColor
@@ -1491,7 +1473,7 @@ class TaskItemCell extends StatelessWidget {
     if (isDisabled) {
       return ref.watch(themeProvider).themeColor.destructiveColor();
     }
-    // 待机灰：壁纸包用壁纸版的无紫调纯灰；主题包沿用主题版的 idleGray
+    // 待机灰：壁纸模式用壁纸版的无紫调纯灰；其它外观沿用主题版的 idleGray
     return ref.watch(themeProvider).themeColor.idleStateColor();
   }
 

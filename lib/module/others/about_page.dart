@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/http/system_proxy.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/edition.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
@@ -80,7 +79,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
     }
     final Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
-      // 壁纸包恒透明（全局壁纸层透出）；主题包：赛博透明让 CyberBackground 的渐变透出，否则主题底色
+      // 壁纸模式恒透明（全局壁纸层透出）；其它外观：赛博透明让 CyberBackground 的渐变透出，否则主题底色
       backgroundColor: ref.watch(themeProvider).themeColor.pageBgClear(),
       appBar: QlAppBar(canBack: true, title: "关于软件"),
       body: SingleChildScrollView(
@@ -245,7 +244,7 @@ class _AboutPageState extends ConsumerState<AboutPage>
                   width: double.infinity,
                   child: Text(
                     "基于 ayoulx/qinglong-app 二次开发：\n"
-                    // 【版本专属】介绍文案：主题包「三主题」，壁纸包「全局可更换壁纸」
+                    // 介绍文案：四个外观 + 液态玻璃 / 胶囊 Tab / G2 圆角
                     "· 多外观（浅色 / 白色 / 赛博 / 壁纸）+ 液态玻璃 / 胶囊 Tab / G2 圆角\n"
                     "· 多账号与 AI 会话隔离\n"
                     "· 仪表盘对齐 Web 端\n"
@@ -256,10 +255,11 @@ class _AboutPageState extends ConsumerState<AboutPage>
                     "· 沉浸式适配 + 金标联盟机制\n"
                     "· Flutter 3.50.3 升级\n",
                     style: TextStyle(
-                      // 主题版用主题标题色；壁纸版用自定义主字色
-                      color: wallpaperMode
-                          ? ref.watch(themeProvider).customPrimaryTextColor
-                          : ref.watch(themeProvider).themeColor.titleColor(),
+                      // 壁纸模式用自定义主字色，其它外观用主题标题色
+                      color: ref
+                          .watch(themeProvider)
+                          .themeColor
+                          .aboutTitleText(),
                       fontSize: 13,
                       height: 1.6,
                     ),
