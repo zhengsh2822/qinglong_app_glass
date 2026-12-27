@@ -10,13 +10,10 @@ import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
-import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/content_entrance.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
 import 'package:qinglong_app/base/ui/floating_search_bar_area.dart';
 import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
 import 'package:qinglong_app/base/ui/tag_chip.dart';
@@ -227,175 +224,82 @@ class AppKeyItemCell extends StatelessWidget {
   Widget build(BuildContext context) {
     // 青龙 2.25+：system 为面板内置应用，服务端禁止编辑与删除（403），隐藏入口
     final bool isSystemApp = bean["name"] == "system";
-    // 壁纸包：滑动卡（卡片容器 + 滑出操作做成一个组件），壁纸版写法
-    if (wallpaperMode) {
-      return SwipeGlassCard(
-        slidableKey: ValueKey(getAppKeyId(bean)),
-        margin: const EdgeInsets.symmetric(horizontal: 16),
-        radius: 18,
-        endActions: [
-          if (!isSystemApp)
-            SwipeActionSpec(
-              label: '编辑',
-              icon: CupertinoIcons.pencil_outline,
-              color: const Color(0xFF00F0FF),
-              onTap: () {
-                Navigator.of(context)
-                    .push(
-                      appPageRoute(
-                        blurred: true,
-                        builder: (context) => AddAppKeyPage(bean: bean),
-                      ),
-                    )
-                    .then((value) {
-                      if (!context.mounted) return;
-                      // 编辑页保存后可能留在本页，返回时未必带结果：无条件刷新列表
-                      ref
-                          .read(
-                            SingleAccountPageState.ofAppKeyProvider(context)(
-                              getProviderName(context),
-                            ),
-                          )
-                          .loadData(context);
-                    });
-              },
-            ),
+    final ThemeColors themeColor = ref.watch(themeProvider).themeColor;
+    return SwipeGlassCard(
+      slidableKey: ValueKey(getAppKeyId(bean)),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      radius: 18,
+      // 非壁纸外观：主题版的边距 16；这页赛博下也是 Slidable 等分按钮（只是换成赛博色），
+      // 按钮圆角 12、上下留白 6
+      themeMargin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
+      themeStyle: ThemeSwipeStyle.divided,
+      endExtentRatio: 0.55,
+      normalButtonRadius: 12,
+      normalButtonInnerGap: 6,
+      // 左滑：编辑 / 重置 / 删除
+      endActions: [
+        if (!isSystemApp)
           SwipeActionSpec(
-            label: '重置',
-            icon: CupertinoIcons.arrow_2_circlepath,
-            color: const Color(0xFFA356D6),
+            label: '编辑',
+            icon: CupertinoIcons.pencil_outline,
+            color: themeColor.mutedAccent(),
+            onTap: () {
+              Navigator.of(context)
+                  .push(
+                    // 壁纸版写法：进入编辑页时加深底层模糊；主题版不加
+                    appPageRoute(
+                      blurred: wallpaperMode,
+                      builder: (context) => AddAppKeyPage(bean: bean),
+                    ),
+                  )
+                  .then((value) {
+                    if (!context.mounted) return;
+                    // 编辑页保存后可能留在本页，返回时未必带结果：无条件刷新列表
+                    ref
+                        .read(
+                          SingleAccountPageState.ofAppKeyProvider(context)(
+                            getProviderName(context),
+                          ),
+                        )
+                        .loadData(context);
+                  });
+            },
+          ),
+        SwipeActionSpec(
+          label: '重置',
+          icon: CupertinoIcons.arrow_2_circlepath,
+          color: AppColors.purple,
+          onTap: () {
+            WidgetsBinding.instance.endOfFrame.then((value) {
+              if (!context.mounted) return;
+              _reset(context);
+            });
+          },
+        ),
+        if (!isSystemApp)
+          SwipeActionSpec(
+            label: '删除',
+            icon: CupertinoIcons.delete,
+            color: themeColor.dangerBrightColor(),
             onTap: () {
               WidgetsBinding.instance.endOfFrame.then((value) {
                 if (!context.mounted) return;
-                _reset(context);
+                _del(context, ref);
               });
             },
           ),
-          if (!isSystemApp)
-            SwipeActionSpec(
-              label: '删除',
-              icon: CupertinoIcons.delete,
-              color: const Color(0xFFFF3D5C),
-              onTap: () {
-                WidgetsBinding.instance.endOfFrame.then((value) {
-                  if (!context.mounted) return;
-                  _del(context, ref);
-                });
-              },
-            ),
-        ],
-        child: _buildCardChild(context),
-      );
-    }
-    // 主题包：主题版写法（CapsuleGlowCard → ClipPath → Slidable → 纯内容卡片，
-    // 滑出按钮色按 isCyber 取，赛博 / 非赛博两条分支都保留）
-    // 纯内容卡片（无独立阴影；阴影/高光由外层 CapsuleGlowCard 承载，
-    // 与 subscribe/env 页面统一，避免阴影被 ClipRRect 裁切）
-    final Widget cardChild = _buildCardChild(context);
-    // 统一结构：CapsuleGlowCard（外层阴影/高光，赛博/非赛博一致）→
-    // ClipRRect(18) → Slidable → 纯内容卡片（与 subscribe/env 对齐）
-    return CapsuleGlowCard.continuous(
-      isPinned: false,
-      margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
-      child: ClipPath(
-        clipper: ShapeBorderClipper(
-          shape: appCornerBorder(radius: AppleColors.radiusCard),
-        ),
-        child: Slidable(
-          key: ValueKey(getAppKeyId(bean)),
-          endActionPane: ActionPane(
-            motion: const ScrollMotion(),
-            extentRatio: 0.55,
-            children: [
-              if (!isSystemApp)
-                AppSlideButton(
-                  context: context,
-                  color: ref.watch(themeProvider).themeColor.mutedAccent(),
-                  icon: CupertinoIcons.pencil_outline,
-                  label: '编辑',
-                  width: double.infinity,
-                  cornerRadius: 12,
-                  iconSize: 22,
-                  outerGap: 5,
-                  innerGap: 6,
-                  onTap: () {
-                    Navigator.of(context)
-                        .push(
-                          appPageRoute(
-                            builder: (context) => AddAppKeyPage(bean: bean),
-                          ),
-                        )
-                        .then((value) {
-                          if (!context.mounted) return;
-                          // 编辑页保存后可能留在本页，返回时未必带结果：无条件刷新列表
-                          ref
-                              .read(
-                                SingleAccountPageState.ofAppKeyProvider(
-                                  context,
-                                )(getProviderName(context)),
-                              )
-                              .loadData(context);
-                        });
-                  },
-                ),
-              AppSlideButton(
-                context: context,
-                color: AppColors.purple,
-                icon: CupertinoIcons.arrow_2_circlepath,
-                label: '重置',
-                width: double.infinity,
-                cornerRadius: 12,
-                iconSize: 22,
-                outerGap: 5,
-                innerGap: 6,
-                onTap: () {
-                  WidgetsBinding.instance.endOfFrame.then((value) {
-                    if (!context.mounted) return;
-                    _reset(context);
-                  });
-                },
-              ),
-              if (!isSystemApp)
-                AppSlideButton(
-                  context: context,
-                  color: ref
-                      .watch(themeProvider)
-                      .themeColor
-                      .dangerBrightColor(),
-                  icon: CupertinoIcons.delete,
-                  label: '删除',
-                  width: double.infinity,
-                  cornerRadius: 12,
-                  iconSize: 22,
-                  outerGap: 5,
-                  innerGap: 6,
-                  onTap: () {
-                    WidgetsBinding.instance.endOfFrame.then((value) {
-                      if (!context.mounted) return;
-                      _del(context, ref);
-                    });
-                  },
-                ),
-            ],
-          ),
-          child: cardChild,
-        ),
-      ),
+      ],
+      child: _buildCardChild(context),
     );
   }
 
-  /// 卡片主体（两包共用）：透明 Material + InkWell
-  /// 圆角：壁纸包 18（壁纸版写法）；主题包 AppleColors.radiusCard（主题版写法）
+  /// 卡片主体（各外观共用）：透明 Material + InkWell
   Widget _buildCardChild(BuildContext context) {
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(
-        wallpaperMode ? 18 : AppleColors.radiusCard,
-      ),
+      borderRadius: BorderRadius.circular(AppleColors.radiusCard),
       child: InkWell(
-        borderRadius: BorderRadius.circular(
-          wallpaperMode ? 18 : AppleColors.radiusCard,
-        ),
+        borderRadius: BorderRadius.circular(AppleColors.radiusCard),
         onTap: () {
           Navigator.of(context).push(
             appPageRoute(

@@ -10,14 +10,11 @@ import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
-import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/card_transition_source.dart';
 import 'package:qinglong_app/module/subscribe/subscribe_detail_page.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
 import 'package:qinglong_app/base/ui/enable_widget.dart';
 import 'package:qinglong_app/base/ui/content_entrance.dart';
 import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
@@ -173,7 +170,6 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
     List<Map<String, dynamic>> list,
     WidgetRef ref,
   ) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // ⑨ 悬浮搜索框：搜索框固定悬浮顶部，列表从顶部铺满
     return FloatingSearchBarArea(
       controller: searchText,
@@ -220,9 +216,7 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
                           searchText.text.toLowerCase(),
                         ) ??
                         false)) {
-                  // 赛博模式：用 SizedBox 间距替代 Divider
-                  if (isCyber) return const SizedBox(height: 12);
-                  // Apple主题：卡片间距12px，无分割线
+                  // 卡片间距 12px，无分割线
                   return const SizedBox(height: 12);
                 } else {
                   return const SizedBox.shrink();
@@ -269,360 +263,131 @@ class TaskItemCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
-    // 壁纸包：滑动卡（卡片容器 + 滑出操作做成一个组件），壁纸版写法
-    if (wallpaperMode) {
-      return SwipeGlassCard(
-        slidableKey: ValueKey(bean["id"] as int),
-        margin: EdgeInsets.symmetric(
-          horizontal: ref.watch(themeProvider).themeColor.cardMargin(),
+    return SwipeGlassCard(
+      slidableKey: ValueKey(bean["id"] as int),
+      margin: EdgeInsets.symmetric(
+        horizontal: ref.watch(themeProvider).themeColor.cardMargin(),
+      ),
+      radius: 18,
+      // 非壁纸外观：主题版的边距 16；这页赛博下也是 Slidable 等分按钮（只是换成赛博色）
+      themeMargin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
+      themeStyle: ThemeSwipeStyle.divided,
+      startExtentRatio: 0.4,
+      endExtentRatio: 0.55,
+      // 右滑 2 个：运行停止 / 日志
+      startActions: [
+        SwipeActionSpec(
+          label: bean["status"] == 1 ? '运行' : '停止',
+          icon: bean["status"] == 1
+              ? CupertinoIcons.memories
+              : CupertinoIcons.stop_circle,
+          color: const Color(0xFFFFB800),
+          normalColor: const Color(0xffD25535),
+          onTap: () {
+            if (bean["status"] == 1) {
+              _startCron(context, ref, true);
+            } else {
+              _stopCron(context, ref);
+            }
+          },
         ),
-        radius: 18,
-        startActions: [
-          SwipeActionSpec(
-            label: bean["status"] == 1 ? '运行' : '停止',
-            icon: bean["status"] == 1
-                ? CupertinoIcons.memories
-                : CupertinoIcons.stop_circle,
-            color: const Color(0xFFFFB800),
-            normalColor: const Color(0xffD25535),
-            onTap: () {
-              if (bean["status"] == 1) {
-                _startCron(context, ref, true);
-              } else {
-                _stopCron(context, ref);
-              }
-            },
-          ),
-          SwipeActionSpec(
-            label: '日志',
-            icon: CupertinoIcons.text_justifyleft,
-            color: const Color(0xFF00FF94),
-            normalColor: const Color(0xff606467),
-            onTap: () {
-              Future.delayed(const Duration(milliseconds: 250), () {
-                if (!context.mounted) return;
-                logCron(context, ref);
-              });
-            },
-          ),
-        ],
-        endActions: [
-          SwipeActionSpec(
-            label: '编辑',
-            icon: CupertinoIcons.pencil_outline,
-            color: const Color(0xFF00F0FF),
-            normalColor: const Color(0xff5D5E70),
-            onTap: () {
-              Navigator.of(context)
-                  .push(
-                    appPageRoute(
-                      builder: (context) => AddSubscribePage(taskBean: bean),
-                      blurred: true,
-                    ),
-                  )
-                  .then((value) {
-                    if (!context.mounted) return;
-                    // 编辑页保存后可能留在本页，返回时未必带结果：无条件刷新列表
-                    ref
-                        .read(
-                          SingleAccountPageState.ofSubscribeProvider(context)(
-                            getProviderName(context),
-                          ),
-                        )
-                        .loadData(context);
-                  });
-            },
-          ),
-          SwipeActionSpec(
-            label: (bean["is_disabled"] ?? 0) != 1 ? '禁用' : '启用',
-            icon: (bean["is_disabled"] ?? 0) != 1
-                ? Icons.dnd_forwardslash
-                : Icons.check_circle_outline_sharp,
-            color: const Color(0xFFA356D6),
-            normalColor: const Color(0xffA356D6),
-            onTap: () {
-              WidgetsBinding.instance.endOfFrame.then((value) {
-                if (!context.mounted) return;
-                _enableSubscribe(context, bean["is_disabled"] ?? 0);
-              });
-            },
-          ),
-          SwipeActionSpec(
-            label: '删除',
-            icon: CupertinoIcons.delete,
-            color: const Color(0xFFFF3D5C),
-            normalColor: const Color(0xffEA4D3E),
-            onTap: () {
-              WidgetsBinding.instance.endOfFrame.then((value) {
-                if (!context.mounted) return;
-                _delSubscribe(context, ref);
-              });
-            },
-          ),
-        ],
-        child: _buildCardChild(context, isCyber: isCyber),
-      );
-    }
-    // 主题包：主题版写法——赛博 / 非赛博两条分支都保留（主题包有四种外观）
-    if (isCyber) {
-      return _buildCyber(context);
-    }
-    return _buildNormal(context);
-  }
-
-  // 注意：_buildCyber 内部 Slidable 直接读 ref.themeProvider 获取 isCyber
-
-  /// 赛博模式：Slidable + 赛博颜色（与非赛博模式结构一致）
-  Widget _buildCyber(BuildContext context) {
-    // build() 已判断为赛博模式
-    return CapsuleGlowCard.continuous(
-      isPinned: false,
-      margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
-      child: ClipPath(
-        clipper: ShapeBorderClipper(shape: appCornerBorder(radius: 18)),
-        child: Slidable(
-          key: ValueKey(bean["id"] as int),
-          endActionPane: ActionPane(
-            motion: const ScrollMotion(),
-            // 3 按钮：等分 Pane 宽度（screen × 0.55 ≈ 198px ≈ 3×60+18）
-            extentRatio: 0.55,
-            children: [
-              AppSlideButton(
-                context: context,
-                color: const Color(0xFF00F0FF),
-                icon: CupertinoIcons.pencil_outline,
-                label: '编辑',
-                width: double.infinity,
-                onTap: () {
-                  Navigator.of(context)
-                      .push(
-                        appPageRoute(
-                          builder: (context) =>
-                              AddSubscribePage(taskBean: bean),
+        SwipeActionSpec(
+          label: '日志',
+          icon: CupertinoIcons.text_justifyleft,
+          color: const Color(0xFF00FF94),
+          normalColor: const Color(0xff606467),
+          onTap: () {
+            Future.delayed(const Duration(milliseconds: 250), () {
+              if (!context.mounted) return;
+              logCron(context, ref);
+            });
+          },
+        ),
+      ],
+      // 左滑 3 个：编辑 / 禁用启用 / 删除
+      endActions: [
+        SwipeActionSpec(
+          label: '编辑',
+          icon: CupertinoIcons.pencil_outline,
+          color: const Color(0xFF00F0FF),
+          normalColor: const Color(0xff5D5E70),
+          onTap: () {
+            Navigator.of(context)
+                .push(
+                  // 壁纸版写法：进入编辑页时加深底层模糊；主题版不加
+                  appPageRoute(
+                    builder: (context) => AddSubscribePage(taskBean: bean),
+                    blurred: wallpaperMode,
+                  ),
+                )
+                .then((value) {
+                  if (!context.mounted) return;
+                  // 编辑页保存后可能留在本页，返回时未必带结果：无条件刷新列表
+                  ref
+                      .read(
+                        SingleAccountPageState.ofSubscribeProvider(context)(
+                          getProviderName(context),
                         ),
                       )
-                      .then((value) {
-                        if (!context.mounted) return;
-                        // 编辑页保存后可能留在本页，返回时未必带结果：无条件刷新列表
-                        ref
-                            .read(
-                              SingleAccountPageState.ofSubscribeProvider(
-                                context,
-                              )(getProviderName(context)),
-                            )
-                            .loadData(context);
-                      });
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: const Color(0xFFA356D6),
-                icon: (bean["is_disabled"] ?? 0) != 1
-                    ? Icons.dnd_forwardslash
-                    : Icons.check_circle_outline_sharp,
-                label: (bean["is_disabled"] ?? 0) != 1 ? '禁用' : '启用',
-                width: double.infinity,
-                onTap: () {
-                  WidgetsBinding.instance.endOfFrame.then((value) {
-                    if (!context.mounted) return;
-                    _enableSubscribe(context, bean["is_disabled"] ?? 0);
-                  });
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: const Color(0xFFFF3D5C),
-                icon: CupertinoIcons.delete,
-                label: '删除',
-                width: double.infinity,
-                onTap: () {
-                  WidgetsBinding.instance.endOfFrame.then((value) {
-                    if (!context.mounted) return;
-                    _delSubscribe(context, ref);
-                  });
-                },
-              ),
-            ],
-          ),
-          startActionPane: ActionPane(
-            motion: const ScrollMotion(),
-            // 2 按钮：等分 Pane 宽度（screen × 0.4 = 144px）
-            extentRatio: 0.4,
-            children: [
-              AppSlideButton(
-                context: context,
-                color: const Color(0xFFFFB800),
-                icon: bean["status"] == 1
-                    ? CupertinoIcons.memories
-                    : CupertinoIcons.stop_circle,
-                label: bean["status"] == 1 ? '运行' : '停止',
-                width: double.infinity,
-                onTap: () {
-                  if (bean["status"] == 1) {
-                    _startCron(context, ref, true);
-                  } else {
-                    _stopCron(context, ref);
-                  }
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: const Color(0xFF00FF94),
-                icon: CupertinoIcons.text_justifyleft,
-                label: '日志',
-                width: double.infinity,
-                onTap: () {
-                  Future.delayed(const Duration(milliseconds: 250), () {
-                    if (!context.mounted) return;
-                    logCron(context, ref);
-                  });
-                },
-              ),
-            ],
-          ),
-          child: _buildCardChild(context, isCyber: true),
+                      .loadData(context);
+                });
+          },
+        ),
+        SwipeActionSpec(
+          label: (bean["is_disabled"] ?? 0) != 1 ? '禁用' : '启用',
+          icon: (bean["is_disabled"] ?? 0) != 1
+              ? Icons.dnd_forwardslash
+              : Icons.check_circle_outline_sharp,
+          color: const Color(0xFFA356D6),
+          normalColor: const Color(0xffA356D6),
+          onTap: () {
+            WidgetsBinding.instance.endOfFrame.then((value) {
+              if (!context.mounted) return;
+              _enableSubscribe(context, bean["is_disabled"] ?? 0);
+            });
+          },
+        ),
+        SwipeActionSpec(
+          label: '删除',
+          icon: CupertinoIcons.delete,
+          color: const Color(0xFFFF3D5C),
+          normalColor: const Color(0xffEA4D3E),
+          onTap: () {
+            WidgetsBinding.instance.endOfFrame.then((value) {
+              if (!context.mounted) return;
+              _delSubscribe(context, ref);
+            });
+          },
+        ),
+      ],
+      themeChild: (context) => _buildThemeChild(context),
+      child: _buildWallpaperChild(context),
+    );
+  }
+
+  /// 壁纸模式的卡片内容：纯内容，毛玻璃/描边由外层静态外壳（SwipeGlassCard）承载
+  Widget _buildWallpaperChild(BuildContext context) {
+    return CardTransitionSource(
+      sourceBuilder: (ctx) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+        child: _buildSubscribeContent(ctx),
+      ),
+      pageBuilder: (context) => SubscribeDetailPage(bean),
+      // 壁纸版写法：展开详情页时加深底层模糊
+      blurred: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+        child: SizedBox(
+          width: double.infinity,
+          child: _buildSubscribeContent(context),
         ),
       ),
     );
   }
 
-  /// 非赛博模式：保留原 Slidable 实现
-  Widget _buildNormal(BuildContext context) {
-    // build() 已判断为非赛博模式
-    return CapsuleGlowCard.continuous(
-      isPinned: false,
-      margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
-      child: ClipPath(
-        clipper: ShapeBorderClipper(
-          shape: appCornerBorder(radius: AppleColors.radiusCard),
-        ),
-        child: Slidable(
-          key: ValueKey(bean["id"] as int),
-          endActionPane: ActionPane(
-            motion: const ScrollMotion(),
-            extentRatio: 0.55,
-            children: [
-              AppSlideButton(
-                context: context,
-                color: const Color(0xff5D5E70),
-                icon: CupertinoIcons.pencil_outline,
-                label: '编辑',
-                width: double.infinity,
-                onTap: () {
-                  Navigator.of(context)
-                      .push(
-                        appPageRoute(
-                          builder: (context) =>
-                              AddSubscribePage(taskBean: bean),
-                        ),
-                      )
-                      .then((value) {
-                        if (!context.mounted) return;
-                        // 编辑页保存后可能留在本页，返回时未必带结果：无条件刷新列表
-                        ref
-                            .read(
-                              SingleAccountPageState.ofSubscribeProvider(
-                                context,
-                              )(getProviderName(context)),
-                            )
-                            .loadData(context);
-                      });
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: const Color(0xffA356D6),
-                icon: (bean["is_disabled"] ?? 0) != 1
-                    ? Icons.dnd_forwardslash
-                    : Icons.check_circle_outline_sharp,
-                label: (bean["is_disabled"] ?? 0) != 1 ? '禁用' : '启用',
-                width: double.infinity,
-                onTap: () {
-                  WidgetsBinding.instance.endOfFrame.then((value) {
-                    if (!context.mounted) return;
-                    _enableSubscribe(context, bean["is_disabled"] ?? 0);
-                  });
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: const Color(0xffEA4D3E),
-                icon: CupertinoIcons.delete,
-                label: '删除',
-                width: double.infinity,
-                onTap: () {
-                  WidgetsBinding.instance.endOfFrame.then((value) {
-                    if (!context.mounted) return;
-                    _delSubscribe(context, ref);
-                  });
-                },
-              ),
-            ],
-          ),
-          startActionPane: ActionPane(
-            motion: const ScrollMotion(),
-            extentRatio: 0.4,
-            children: [
-              AppSlideButton(
-                context: context,
-                color: const Color(0xffD25535),
-                icon: bean["status"] == 1
-                    ? CupertinoIcons.memories
-                    : CupertinoIcons.stop_circle,
-                label: bean["status"] == 1 ? '运行' : '停止',
-                width: double.infinity,
-                onTap: () {
-                  if (bean["status"] == 1) {
-                    _startCron(context, ref, true);
-                  } else {
-                    _stopCron(context, ref);
-                  }
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: const Color(0xff606467),
-                icon: CupertinoIcons.text_justifyleft,
-                label: '日志',
-                width: double.infinity,
-                onTap: () {
-                  Future.delayed(const Duration(milliseconds: 250), () {
-                    if (!context.mounted) return;
-                    logCron(context, ref);
-                  });
-                },
-              ),
-            ],
-          ),
-          child: _buildCardChild(context, isCyber: false),
-        ),
-      ),
-    );
-  }
-
-  /// 卡片内容（共享转场源）：点击卡片 → 卡片内容隐藏 → 容器从卡片矩形展开订阅详情页
-  Widget _buildCardChild(BuildContext context, {required bool isCyber}) {
-    if (wallpaperMode) {
-      // 壁纸包：纯内容，毛玻璃/描边由外层静态外壳（SwipeGlassCard）承载
-      return CardTransitionSource(
-        sourceBuilder: (ctx) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-          child: _buildSubscribeContent(ctx),
-        ),
-        pageBuilder: (context) => SubscribeDetailPage(bean),
-        // 壁纸版写法：展开详情页时加深底层模糊
-        blurred: true,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-          child: SizedBox(
-            width: double.infinity,
-            child: _buildSubscribeContent(context),
-          ),
-        ),
-      );
-    }
-    // 主题包：主题版写法
+  /// 非壁纸外观的卡片内容（主题版写法）：
+  /// 点击卡片 → 卡片内容隐藏 → 容器从卡片矩形展开订阅详情页
+  Widget _buildThemeChild(BuildContext context) {
     return CardTransitionSource(
       child: Material(
         color: Colors.transparent,

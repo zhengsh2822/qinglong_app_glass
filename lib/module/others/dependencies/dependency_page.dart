@@ -16,12 +16,9 @@ import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/card_transition_source.dart';
 import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
 import 'package:qinglong_app/base/ui/animated_edit_mode_overlay.dart';
-import 'package:qinglong_app/base/ui/app_corner.dart';
-import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
+import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_slidable.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/add_select_all_button.dart';
 import 'package:qinglong_app/base/ui/content_entrance.dart';
 import 'package:qinglong_app/base/ui/pauseable_timer_mixin.dart';
@@ -948,7 +945,6 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     // watch 视图模型本体（不能 watch .notifier——那不订阅 notifyListeners），
     // 编辑模式批量删除的「删除中」徽章依赖这条订阅
     final bool remoteDeleting = ref
@@ -1085,140 +1081,88 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
       cardContent = IgnorePointer(child: cardContent);
     }
 
-    // 两包共用的侧滑动作（内容与两版原来一致，提成局部变量免得写两份）
-    final cyberEndActions = <CyberSlideAction>[
-      CyberSlideAction(
-        label: '重装',
-        icon: CupertinoIcons.memories,
-        color: const Color(0xFF5D5E70),
-        onTap: () {
-          reInstall(bean.name ?? "", context, ref, bean.sId, bean.id);
-        },
-      ),
-      CyberSlideAction(
-        label: '日志',
-        icon: CupertinoIcons.text_justifyleft,
-        color: const Color(0xFFA356D6),
-        onTap: () {
-          showLog(context, bean.name ?? "", ref, bean.sId, bean.id);
-        },
-      ),
-      CyberSlideAction(
-        label: '删除',
-        icon: CupertinoIcons.delete,
-        color: const Color(0xFFFF3D5C),
-        onTap: () {
-          del(context, ref, bean, bean.sId, bean.id);
-        },
-      ),
-    ];
-    final slideActions = <Widget>[
-      AppSlideButton(
-        context: context,
-        color: const Color(0xff5D5E70),
-        icon: CupertinoIcons.memories,
-        label: '重装',
-        width: double.infinity,
-        onTap: () {
-          reInstall(bean.name ?? "", context, ref, bean.sId, bean.id);
-        },
-      ),
-      AppSlideButton(
-        context: context,
-        color: const Color(0xffA356D6),
-        icon: CupertinoIcons.text_justifyleft,
-        label: '日志',
-        width: double.infinity,
-        onTap: () {
-          showLog(context, bean.name ?? "", ref, bean.sId, bean.id);
-        },
-      ),
-      AppSlideButton(
-        context: context,
-        color: const Color(0xffEA4D3E),
-        icon: CupertinoIcons.delete,
-        label: '删除',
-        width: double.infinity,
-        onTap: () {
-          del(context, ref, bean, bean.sId, bean.id);
-        },
-      ),
-    ];
+    return SwipeGlassCard(
+      slidableKey: ValueKey(bean.mustId),
+      enabled: !editMode && !deleting,
+      // 壁纸模式：这页原来用的是 GlassListItemCard（边距 15、默认模糊 8、顶部高光）
+      margin: const EdgeInsets.symmetric(horizontal: 15),
+      sigma: 8,
+      topHighlight: true,
+      // 非壁纸外观：主题版的边距 16、左滑 0.55
+      themeMargin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
+      endExtentRatio: 0.55,
+      // 左滑 3 个：重装 / 日志 / 删除
+      endActions: [
+        SwipeActionSpec(
+          label: '重装',
+          icon: CupertinoIcons.memories,
+          color: const Color(0xFF5D5E70),
+          normalColor: const Color(0xff5D5E70),
+          onTap: () {
+            reInstall(bean.name ?? "", context, ref, bean.sId, bean.id);
+          },
+        ),
+        SwipeActionSpec(
+          label: '日志',
+          icon: CupertinoIcons.text_justifyleft,
+          color: const Color(0xFFA356D6),
+          normalColor: const Color(0xffA356D6),
+          onTap: () {
+            showLog(context, bean.name ?? "", ref, bean.sId, bean.id);
+          },
+        ),
+        SwipeActionSpec(
+          label: '删除',
+          icon: CupertinoIcons.delete,
+          color: const Color(0xFFFF3D5C),
+          normalColor: const Color(0xffEA4D3E),
+          onTap: () {
+            del(context, ref, bean, bean.sId, bean.id);
+          },
+        ),
+      ],
+      themeChild: (context) =>
+          _buildThemeChild(context, cardContent, deleting: deleting),
+      child: _buildWallpaperChild(context, cardContent, depRow),
+    );
+  }
 
-    if (wallpaperMode) {
-      // 统一用 GlassListItemCard 实现毛玻璃效果，替代手写的 BackdropFilter+Container
-      // 解决：1.非赛博模式 BackdropFilter 在白色 Container 内部导致模糊层级错误
-      //      2.列表项重复 BackdropFilter 导致滚动卡顿（GlassListItemCard 自带 RepaintBoundary）
-      //      3.两种模式卡片样式不一致
-      final slidableChild = isCyber
-          ? CyberSlidable(
-              slidableKey: ValueKey(bean.mustId),
-              enabled: !editMode && !deleting,
-              endActions: cyberEndActions,
-              // 卡片共享展开：点击卡片 → 卡片隐藏 → 容器从卡片矩形展开日志页
-              child: CardTransitionSource(
-                sourceBuilder: (ctx) => depRow,
-                pageBuilder: (context) => InTimeDepLogPage(
-                  bean.sId ?? bean.id.toString(),
-                  true,
-                  bean.name ?? "",
-                ),
-                blurSigma: 6,
-                blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
-                onResult: (value) async {
-                  await ref
-                      .read(
-                        SingleAccountPageState.ofDependencyProvider(context)(
-                          getProviderName(context),
-                        ),
-                      )
-                      .loadData(context, type.apiType);
-                },
-                child: cardContent,
+  /// 壁纸模式的卡片内容：点击卡片 → 卡片隐藏 → 容器从卡片矩形展开日志页
+  Widget _buildWallpaperChild(
+    BuildContext context,
+    Widget cardContent,
+    Widget depRow,
+  ) {
+    return CardTransitionSource(
+      sourceBuilder: (ctx) => depRow,
+      pageBuilder: (context) => InTimeDepLogPage(
+        bean.sId ?? bean.id.toString(),
+        true,
+        bean.name ?? "",
+      ),
+      blurSigma: 6,
+      blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
+      onResult: (value) async {
+        await ref
+            .read(
+              SingleAccountPageState.ofDependencyProvider(context)(
+                getProviderName(context),
               ),
             )
-          : Slidable(
-              key: ValueKey(bean.mustId),
-              enabled: !editMode && !deleting,
-              endActionPane: ActionPane(
-                motion: const ScrollMotion(),
-                extentRatio: 0.55,
-                children: slideActions,
-              ),
-              // 卡片共享展开：点击卡片 → 卡片隐藏 → 容器从卡片矩形展开日志页
-              child: CardTransitionSource(
-                sourceBuilder: (ctx) => depRow,
-                pageBuilder: (context) => InTimeDepLogPage(
-                  bean.sId ?? bean.id.toString(),
-                  true,
-                  bean.name ?? "",
-                ),
-                blurSigma: 6,
-                blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
-                onResult: (value) async {
-                  await ref
-                      .read(
-                        SingleAccountPageState.ofDependencyProvider(context)(
-                          getProviderName(context),
-                        ),
-                      )
-                      .loadData(context, type.apiType);
-                },
-                child: cardContent,
-              ),
-            );
+            .loadData(context, type.apiType);
+      },
+      child: cardContent,
+    );
+  }
 
-      return GlassListItemCard(
-        sigma: 8,
-        padding: EdgeInsets.zero,
-        child: slidableChild,
-      );
-    }
-
-    // 主题包（主题版写法）：外层按外观分叉的 CapsuleGlowCard，内套侧滑容器，
-    // 再套 CardTransitionSource。
-    // 卡片共享展开：点击 → 内容隐藏 → 容器从卡片矩形展开依赖日志页；
-    // 卡片外壳保持可见，收回时无缝衔接。返回后刷新列表（与原 showLog 一致）
+  /// 非壁纸外观的卡片内容（主题版写法）：点击 → 内容隐藏 → 容器从卡片矩形展开依赖日志页；
+  /// 卡片外壳保持可见，收回时无缝衔接。返回后刷新列表（与原 showLog 一致）。
+  /// cardContent 为无状态配置（无 GlobalKey），child 与 source 复用同一实例安全
+  Widget _buildThemeChild(
+    BuildContext context,
+    Widget cardContent, {
+    required bool deleting,
+  }) {
     Widget cardChild = CardTransitionSource(
       child: Material(
         color: Colors.transparent,
@@ -1246,37 +1190,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
     if (deleting) {
       cardChild = IgnorePointer(child: cardChild);
     }
-
-    if (isCyber) {
-      return CapsuleGlowCard.continuous(
-        isPinned: false,
-        margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
-        child: CyberSlidable(
-          slidableKey: ValueKey(bean.mustId),
-          enabled: !editMode && !deleting,
-          endActions: cyberEndActions,
-          child: cardChild,
-        ),
-      );
-    }
-
-    return CapsuleGlowCard.continuous(
-      isPinned: false,
-      margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
-      child: ClipPath(
-        clipper: ShapeBorderClipper(shape: appCornerBorder(radius: 18)),
-        child: Slidable(
-          key: ValueKey(bean.mustId),
-          enabled: !editMode && !deleting,
-          endActionPane: ActionPane(
-            motion: const ScrollMotion(),
-            extentRatio: 0.55,
-            children: slideActions,
-          ),
-          child: cardChild,
-        ),
-      ),
-    );
+    return cardChild;
   }
 
   void showLog(

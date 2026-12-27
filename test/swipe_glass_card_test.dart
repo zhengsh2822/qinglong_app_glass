@@ -75,7 +75,11 @@ class _Content extends StatelessWidget {
 }
 
 /// 和各页面一样的调用：主题版边距 16、置顶新样式、左滑 0.4 / 右滑 0.7、主题版内容另给
-SwipeGlassCard _card({bool withThemeParams = true}) => SwipeGlassCard(
+SwipeGlassCard _card({
+  bool withThemeParams = true,
+  ThemeSwipeStyle style = ThemeSwipeStyle.capsule,
+  bool topHighlight = false,
+}) => SwipeGlassCard(
   slidableKey: const ValueKey('item'),
   margin: const EdgeInsets.symmetric(horizontal: 12),
   themeMargin: withThemeParams
@@ -84,6 +88,8 @@ SwipeGlassCard _card({bool withThemeParams = true}) => SwipeGlassCard(
   newPinnedStyle: withThemeParams,
   startExtentRatio: withThemeParams ? 0.4 : null,
   endExtentRatio: withThemeParams ? 0.7 : null,
+  themeStyle: style,
+  topHighlight: topHighlight,
   isPinned: true,
   highlightPinned: true,
   startActions: _start,
@@ -125,6 +131,11 @@ Future<void> _dragOpen(WidgetTester tester, double dx) async {
   await tester.pumpAndSettle();
 }
 
+Finder _shellInsideSlidable() => find.descendant(
+  of: find.byType(Slidable),
+  matching: find.byType(CapsuleGlowCard),
+);
+
 void main() {
   testWidgets('赛博：实色卡片外壳 + CyberSlidable，用主题版内容和主题版边距', (tester) async {
     await tester.pumpWidget(
@@ -144,6 +155,9 @@ void main() {
     );
     expect(shell.newPinnedStyle, isTrue);
     expect(shell.isPinned, isTrue);
+
+    // 卡片壳在外，滑动层在里面
+    expect(_shellInsideSlidable(), findsNothing);
 
     // 赛博按钮用 color，不用普通色
     final CyberSlidable slidable = tester.widget(find.byType(CyberSlidable));
@@ -218,6 +232,103 @@ void main() {
     expect(_buttons(tester).length, 4);
   });
 
+  testWidgets('divided：赛博下也是 Slidable 等分按钮，按钮用赛博色', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        mode: modeCyber,
+        colors: CyberThemeColors(),
+        card: _card(style: ThemeSwipeStyle.divided),
+      ),
+    );
+
+    expect(find.byType(CyberSlidable), findsNothing);
+    expect(find.byType(CapsuleGlowCard), findsOneWidget);
+    expect(find.text('主题版内容'), findsOneWidget);
+
+    // 左滑 4 个都用 color，不换成普通色
+    await _dragOpen(tester, -600);
+    expect(_buttons(tester).map((AppSlideButton b) => b.color).toList(), [
+      _cyan,
+      _amber,
+      const Color(0xFF333333),
+      const Color(0xFFFF3D00),
+    ]);
+  });
+
+  for (final (int mode, ThemeColors colors, Type slidableType) in [
+    (modeCyber, CyberThemeColors(), CyberSlidable),
+    (modeLight, LightThemeColors(), Slidable),
+  ]) {
+    testWidgets('cardSlides（外观 $mode）：滑动层包在卡片壳外面', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          mode: mode,
+          colors: colors,
+          card: _card(style: ThemeSwipeStyle.cardSlides),
+        ),
+      );
+
+      expect(find.byType(slidableType), findsWidgets);
+      // 和 capsule 相反：卡片壳在滑动层里面
+      expect(_shellInsideSlidable(), findsOneWidget);
+      final CapsuleGlowCard shell = tester.widget(find.byType(CapsuleGlowCard));
+      expect(
+        shell.margin,
+        const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
+      );
+    });
+  }
+
+  testWidgets('cardSlides 浅色：删除按钮可以只显示图标、圆角 12、上下留白 6', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          themeProvider.overrideWith(
+            (ref) => ThemeViewModel()..changeThemeInstant(modeLight),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [
+                SwipeGlassCard(
+                  slidableKey: const ValueKey('account'),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  themeStyle: ThemeSwipeStyle.cardSlides,
+                  endExtentRatio: 0.22,
+                  normalButtonRadius: 12,
+                  normalButtonInnerGap: 6,
+                  endActions: [
+                    SwipeActionSpec(
+                      label: '删除',
+                      icon: CupertinoIcons.delete,
+                      color: const Color(0xFFFF3D5C),
+                      normalColor: const Color(0xffEA4D3E),
+                      showNormalLabel: false,
+                      onTap: () {},
+                    ),
+                  ],
+                  child: const _Content('账号'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await _dragOpen(tester, -600);
+    expect(_pane(tester).extentRatio, 0.22);
+    final AppSlideButton button = _buttons(tester).single;
+    expect(button.label, isNull);
+    expect(button.color, const Color(0xffEA4D3E));
+    expect(button.cornerRadius, 12);
+    expect(button.innerGap, 6);
+  });
+
   testWidgets('壁纸模式：毛玻璃外壳，主题版参数都不生效', (tester) async {
     await tester.pumpWidget(
       _host(mode: modeWallpaper, colors: WallpaperThemeColors(), card: _card()),
@@ -228,5 +339,38 @@ void main() {
     expect(find.byType(CyberSlidable), findsOneWidget);
     expect(find.text('壁纸版内容'), findsOneWidget);
     expect(find.text('主题版内容'), findsNothing);
+    // 默认外壳没有顶部高光
+    expect(_hasTopHighlight(tester), isFalse);
   });
+
+  testWidgets('壁纸模式 topHighlight：外壳顶部加白色渐变高光', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        mode: modeWallpaper,
+        colors: WallpaperThemeColors(),
+        card: _card(topHighlight: true),
+      ),
+    );
+
+    expect(_hasTopHighlight(tester), isTrue);
+  });
+}
+
+/// 页面里有没有那层顶部高光：从顶到底、前 15% 从 5% 白淡到透明的线性渐变
+bool _hasTopHighlight(WidgetTester tester) {
+  bool isHighlight(Decoration? d) {
+    final LinearGradient? gradient = d is ShapeDecoration
+        ? d.gradient as LinearGradient?
+        : null;
+    if (gradient == null) return false;
+    return gradient.begin == Alignment.topCenter &&
+        gradient.end == Alignment.bottomCenter &&
+        gradient.stops?.join(',') == '0.0,0.15' &&
+        gradient.colors.first == Colors.white.withValues(alpha: 0.05) &&
+        gradient.colors.last == Colors.white.withValues(alpha: 0.0);
+  }
+
+  return tester
+      .widgetList<Container>(find.byType(Container))
+      .any((Container c) => isHighlight(c.decoration));
 }

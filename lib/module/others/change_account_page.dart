@@ -2,7 +2,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
@@ -15,8 +14,6 @@ import 'package:qinglong_app/base/ui/card_transition_source.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/container_transform_route.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_slidable.dart';
 import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
 import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
 import 'package:qinglong_app/base/ui/shared_page_entrance.dart';
@@ -208,7 +205,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                               },
                             );
                           },
-                          child: _buildAccountCard(userInfo, slot, isCyber),
+                          child: _buildAccountCard(userInfo, slot),
                         );
                       }
                       return stagger(
@@ -237,89 +234,40 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
   }
 
   /// 构建账号卡片（赛博/非赛博统一布局，仅颜色不同）
-  Widget _buildAccountCard(
-    UserInfoViewModel userInfo,
-    int index,
-    bool isCyber,
-  ) {
+  Widget _buildAccountCard(UserInfoViewModel userInfo, int index) {
     final child = _buildCell(userInfo, index);
 
     if (userInfo.host == null || userInfo.host!.isEmpty) {
       return child;
     }
 
-    if (wallpaperMode) {
-      // 卡片内容（纯内容，毛玻璃/描边由外层静态外壳承载）
-      final Widget cardContent = Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
-        child: child,
-      );
-
-      return SwipeGlassCard(
-        slidableKey: ValueKey(userInfo.host),
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        endActions: [
-          SwipeActionSpec(
-            label: '删除',
-            icon: CupertinoIcons.delete,
-            color: const Color(0xFFFF3D5C),
-            normalColor: const Color(0xffEA4D3E),
-            showNormalLabel: false,
-            onTap: () => _confirmDelete(userInfo, index),
-          ),
-        ],
-        child: cardContent,
-      );
-    }
-
-    // 卡片容器（复用 CapsuleGlowCard 高光内发光设计，与账号排序页统一）
-    Widget card = CapsuleGlowCard.continuous(
-      isPinned: false,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
-        child: child,
-      ),
+    // 卡片内容：透明 Material + InkWell 圆角 18（各外观共用）
+    final Widget cardContent = Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: child,
     );
 
-    // 滑动删除
-    if (isCyber) {
-      return CyberSlidable(
-        slidableKey: ValueKey(userInfo.host),
-        endActions: [
-          CyberSlideAction(
-            label: '删除',
-            icon: CupertinoIcons.delete,
-            color: const Color(0xFFFF3D5C),
-            onTap: () => _confirmDelete(userInfo, index),
-          ),
-        ],
-        child: card,
-      );
-    }
-
-    return Slidable(
-      key: ValueKey(userInfo.host),
-      endActionPane: ActionPane(
-        motion: const ScrollMotion(),
-        extentRatio: 0.22,
-        children: [
-          AppSlideButton(
-            context: context,
-            color: const Color(0xffEA4D3E),
-            icon: CupertinoIcons.delete,
-            onTap: () => _confirmDelete(userInfo, index),
-            width: double.infinity,
-            cornerRadius: 12,
-            iconSize: 22,
-            outerGap: 5,
-            innerGap: 6,
-          ),
-        ],
-      ),
-      child: card,
+    return SwipeGlassCard(
+      slidableKey: ValueKey(userInfo.host),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      // 非壁纸外观（主题版这页的写法）：整张卡片一起滑走，按钮露在卡片外；
+      // 浅色的删除按钮只显示图标，圆角 12、上下留白 6
+      themeStyle: ThemeSwipeStyle.cardSlides,
+      endExtentRatio: 0.22,
+      normalButtonRadius: 12,
+      normalButtonInnerGap: 6,
+      endActions: [
+        SwipeActionSpec(
+          label: '删除',
+          icon: CupertinoIcons.delete,
+          color: const Color(0xFFFF3D5C),
+          normalColor: const Color(0xffEA4D3E),
+          showNormalLabel: false,
+          onTap: () => _confirmDelete(userInfo, index),
+        ),
+      ],
+      child: cardContent,
     );
   }
 

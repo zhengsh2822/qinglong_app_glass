@@ -11,15 +11,12 @@ import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
 import 'package:qinglong_app/base/ui/add_select_all_button.dart';
 import 'package:qinglong_app/base/ui/animated_edit_mode_overlay.dart';
-import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_slidable.dart';
 import 'package:qinglong_app/base/ui/elastic_reorder_list.dart';
 import 'package:qinglong_app/base/ui/search_cell.dart';
 import 'package:qinglong_app/base/ui/card_transition_source.dart';
@@ -667,7 +664,6 @@ class EnvItemCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget cardContent = InkWell(
       // 非编辑模式由外层 CardTransitionSource 接管点击（内层 onTap
       // 为 null 不参与手势仲裁），编辑模式保留勾选行为
@@ -899,246 +895,93 @@ class EnvItemCell extends StatelessWidget {
         ],
       ),
     );
-    if (wallpaperMode) {
-      // 壁纸包：滑动卡（卡片容器 + 滑出操作做成一个组件），壁纸版写法
-      return SwipeGlassCard(
-        slidableKey: ValueKey(bean.sId),
-        enabled: !editMode,
-        margin: EdgeInsets.symmetric(
-          horizontal: ref.watch(themeProvider).themeColor.cardMargin(),
+    return SwipeGlassCard(
+      slidableKey: ValueKey(bean.sId),
+      enabled: !editMode,
+      margin: EdgeInsets.symmetric(
+        horizontal: ref.watch(themeProvider).themeColor.cardMargin(),
+      ),
+      // 非壁纸外观：主题版外壳的边距 16、右滑 0.28 / 左滑 0.55
+      themeMargin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
+      startExtentRatio: 0.28,
+      endExtentRatio: 0.55,
+      // 右滑：复制
+      startActions: [
+        SwipeActionSpec(
+          label: '复制',
+          icon: CupertinoIcons.doc_on_doc,
+          color: const Color(0xFF00C8FF),
+          normalColor: const Color(0xff2F9BD8),
+          onTap: () => _copyEnv(bean, context),
         ),
-        startActions: [
-          SwipeActionSpec(
-            label: '复制',
-            icon: CupertinoIcons.doc_on_doc,
-            color: const Color(0xFF00C8FF),
-            normalColor: const Color(0xff2F9BD8),
-            onTap: () => _copyEnv(bean, context),
-          ),
-        ],
-        endActions: [
-          SwipeActionSpec(
-            label: '编辑',
-            icon: CupertinoIcons.pencil_outline,
-            color: const Color(0xFF00F0FF),
-            normalColor: const Color(0xff5D5E70),
-            onTap: () {
-              Navigator.of(context)
-                  .push(
-                    appPageRoute(
-                      builder: (context) => AddEnvPage(envBean: bean),
-                    ),
-                  )
-                  .then((value) {
-                    if (!context.mounted) return;
-                    ref
-                        .read(
-                          SingleAccountPageState.ofEnvProvider(context)(
-                            getProviderName(context),
-                          ).notifier,
-                        )
-                        .loadData(context, false);
-                  });
-            },
-          ),
-          SwipeActionSpec(
-            label: bean.status == 0 ? '禁用' : '启用',
-            icon: bean.status == 0
-                ? Icons.dnd_forwardslash
-                : Icons.check_circle_outline_sharp,
-            color: const Color(0xFF333333),
-            normalColor: const Color(0xffA356D6),
-            onTap: () => enableEnv(context),
-          ),
-          SwipeActionSpec(
-            label: '删除',
-            icon: CupertinoIcons.delete,
-            color: const Color(0xFFFF3D00),
-            normalColor: const Color(0xffEA4D3E),
-            onTap: () {
-              HapticFeedback.mediumImpact();
-              delEnv(context, ref);
-            },
-          ),
-        ],
-        child: CardTransitionSource(
-          sourceBuilder: (ctx) => cardContent,
-          pageBuilder: (context) => EnvDetailPage(bean),
-          // 壁纸版写法：展开详情页时加深底层模糊
-          blurSigma: 6,
-          blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
-          child: _buildCardChild(context, cardContent),
-        ),
-      );
-    }
-
-    if (isCyber) {
-      // 赛博模式：用 CyberSlidable（Material elevation 光晕）
-      return CapsuleGlowCard.continuous(
-        isPinned: false,
-        margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
-        child: CyberSlidable(
-          slidableKey: ValueKey(bean.sId),
-          enabled: !editMode,
-          borderRadius: AppleColors.radiusCard,
-          startActions: [
-            CyberSlideAction(
-              label: '复制',
-              icon: CupertinoIcons.doc_on_doc,
-              color: const Color(0xFF00C8FF),
-              onTap: () {
-                _copyEnv(bean, context);
-              },
-            ),
-          ],
-          endActions: [
-            CyberSlideAction(
-              label: '编辑',
-              icon: CupertinoIcons.pencil_outline,
-              color: const Color(0xFF00F0FF),
-              onTap: () {
-                Navigator.of(context)
-                    .push(
-                      appPageRoute(
-                        builder: (context) => AddEnvPage(envBean: bean),
-                      ),
-                    )
-                    .then((value) {
-                      if (!context.mounted) return;
-                      ref
-                          .read(
-                            SingleAccountPageState.ofEnvProvider(context)(
-                              getProviderName(context),
-                            ).notifier,
-                          )
-                          .loadData(context, false);
-                    });
-              },
-            ),
-            CyberSlideAction(
-              label: bean.status == 0 ? '禁用' : '启用',
-              icon: bean.status == 0
-                  ? Icons.dnd_forwardslash
-                  : Icons.check_circle_outline_sharp,
-              color: const Color(0xFF333333),
-              onTap: () => enableEnv(context),
-            ),
-            CyberSlideAction(
-              label: '删除',
-              icon: CupertinoIcons.delete,
-              color: const Color(0xFFFF3D00),
-              onTap: () {
-                HapticFeedback.mediumImpact();
-                delEnv(context, ref);
-              },
-            ),
-          ],
-          child: _buildCardChild(context, cardContent),
-        ),
-      );
-    }
-
-    return CapsuleGlowCard.continuous(
-      isPinned: false,
-      margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
-      child: ClipPath(
-        clipper: ShapeBorderClipper(
-          shape: appCornerBorder(radius: AppleColors.radiusCard),
-        ),
-        child: Slidable(
-          enabled: !editMode,
-          key: ValueKey(bean.sId),
-          // 右滑：startActionPane（卡片左侧复制按钮）
-          startActionPane: ActionPane(
-            motion: const ScrollMotion(),
-            extentRatio: 0.28,
-            children: [
-              AppSlideButton(
-                context: context,
-                color: const Color(0xff2F9BD8),
-                icon: CupertinoIcons.doc_on_doc,
-                label: '复制',
-                width: double.infinity,
-                onTap: () => _copyEnv(bean, context),
-              ),
-            ],
-          ),
-          endActionPane: ActionPane(
-            motion: const ScrollMotion(),
-            // 3 按钮：等分 Pane 宽度（screen × 0.55 ≈ 198px ≈ 3×60+18）
-            extentRatio: 0.55,
-            children: [
-              AppSlideButton(
-                context: context,
-                color: const Color(0xff5D5E70),
-                icon: CupertinoIcons.pencil_outline,
-                label: '编辑',
-                width: double.infinity,
-                onTap: () {
-                  Navigator.of(context)
-                      .push(
-                        appPageRoute(
-                          builder: (context) => AddEnvPage(envBean: bean),
-                        ),
+      ],
+      // 左滑：编辑 / 禁用启用 / 删除
+      endActions: [
+        SwipeActionSpec(
+          label: '编辑',
+          icon: CupertinoIcons.pencil_outline,
+          color: const Color(0xFF00F0FF),
+          normalColor: const Color(0xff5D5E70),
+          onTap: () {
+            Navigator.of(context)
+                .push(
+                  appPageRoute(builder: (context) => AddEnvPage(envBean: bean)),
+                )
+                .then((value) {
+                  if (!context.mounted) return;
+                  ref
+                      .read(
+                        SingleAccountPageState.ofEnvProvider(context)(
+                          getProviderName(context),
+                        ).notifier,
                       )
-                      .then((value) {
-                        if (!context.mounted) return;
-                        ref
-                            .read(
-                              SingleAccountPageState.ofEnvProvider(context)(
-                                getProviderName(context),
-                              ).notifier,
-                            )
-                            .loadData(context, false);
-                      });
-                },
-              ),
-              AppSlideButton(
-                context: context,
-                color: const Color(0xffA356D6),
-                icon: bean.status == 0
-                    ? Icons.dnd_forwardslash
-                    : Icons.check_circle_outline_sharp,
-                label: bean.status == 0 ? '禁用' : '启用',
-                width: double.infinity,
-                onTap: () => enableEnv(context),
-              ),
-              AppSlideButton(
-                context: context,
-                color: const Color(0xffEA4D3E),
-                icon: CupertinoIcons.delete,
-                label: '删除',
-                width: double.infinity,
-                onTap: () => delEnv(context, ref),
-              ),
-            ],
-          ),
-          child: _buildCardChild(context, cardContent),
+                      .loadData(context, false);
+                });
+          },
+        ),
+        SwipeActionSpec(
+          label: bean.status == 0 ? '禁用' : '启用',
+          icon: bean.status == 0
+              ? Icons.dnd_forwardslash
+              : Icons.check_circle_outline_sharp,
+          color: const Color(0xFF333333),
+          normalColor: const Color(0xffA356D6),
+          onTap: () => enableEnv(context),
+        ),
+        SwipeActionSpec(
+          label: '删除',
+          icon: CupertinoIcons.delete,
+          color: const Color(0xFFFF3D00),
+          normalColor: const Color(0xffEA4D3E),
+          onTap: () {
+            HapticFeedback.mediumImpact();
+            delEnv(context, ref);
+          },
+        ),
+      ],
+      themeChild: (context) => CardTransitionSource(
+        // 非壁纸外观（主题版写法）：卡片共享展开，点击 → 内容隐藏 → 容器从卡片矩形
+        // 展开变量详情页；卡片外壳保持可见，收回时无缝衔接。
+        // cardContent 为无状态配置（无 GlobalKey），child 与 source 复用同一实例安全
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppleColors.radiusCard),
+          child: Material(color: Colors.transparent, child: cardContent),
+        ),
+        sourceBuilder: (ctx) => cardContent,
+        pageBuilder: (context) => EnvDetailPage(bean),
+      ),
+      // 壁纸版写法：展开详情页时加深底层模糊
+      child: CardTransitionSource(
+        sourceBuilder: (ctx) => cardContent,
+        pageBuilder: (context) => EnvDetailPage(bean),
+        blurSigma: 6,
+        blurTintColor: CyberColors.bg.withValues(alpha: 0.50),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(AppleColors.radiusCard),
+          child: cardContent,
         ),
       ),
-    );
-  }
-
-  Widget _buildCardChild(BuildContext context, Widget cardContent) {
-    if (wallpaperMode) {
-      // 壁纸包：纯内容——毛玻璃/描边已上移到静态外壳层（SwipeGlassCard），Slidable 只滑内容，
-      // ActionPane 按钮落在卡片底板之上（与定时任务/应用管理统一）
-      return Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppleColors.radiusCard),
-        child: cardContent,
-      );
-    }
-    // 主题包：卡片共享展开：点击 → 内容隐藏 → 容器从卡片矩形展开变量详情页；
-    // 卡片外壳（CapsuleGlowCard）保持可见，收回时无缝衔接。
-    // cardContent 为无状态配置（无 GlobalKey），child 与 source 复用同一实例安全
-    return CardTransitionSource(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppleColors.radiusCard),
-        child: Material(color: Colors.transparent, child: cardContent),
-      ),
-      sourceBuilder: (ctx) => cardContent,
-      pageBuilder: (context) => EnvDetailPage(bean),
     );
   }
 

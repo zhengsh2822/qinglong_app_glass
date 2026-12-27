@@ -5,18 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/http/entries_loader.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/selector_card.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_slidable.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
 import 'package:qinglong_app/base/ui/floating_search_bar_area.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
@@ -28,7 +24,6 @@ import 'package:qinglong_app/utils/extension.dart';
 import '../../../main.dart';
 import '../../home/system_bean.dart';
 
-import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/app_card.dart';
 
@@ -110,7 +105,6 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget body = list.isEmpty
         ? const Center(child: LoadingWidget())
         : FloatingSearchBarArea(
@@ -137,314 +131,82 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
                     return const SizedBox.shrink();
                   }
 
-                  if (wallpaperMode) {
-                    if ((item.isDir ?? false)) {
-                      return SwipeGlassCard(
-                        slidableKey: ValueKey(item.name ?? ""),
-                        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                        radius: 18,
-                        endActions: [
-                          SwipeActionSpec(
-                            label: '删除',
-                            icon: CupertinoIcons.delete,
-                            color: const Color(0xffEA4D3E),
-                            onTap: () {
-                              showConfirmDialog(
-                                context,
-                                title: "确认删除",
-                                content: "确定删除这个文件夹吗",
-                                danger: true,
-                              ).then((confirmed) {
-                                if (confirmed != true) return;
-                                deleteFold(item);
-                              });
-                            },
-                          ),
-                        ],
-                        child: SelectorCard(
-                          title: item.name ?? "",
-                          collapseOnSelect: false,
-                          items: _logFolderItems(item),
-                          // 2.25+：展开时懒加载该文件夹下的日志文件
-                          onExpandedChanged: (expanded) {
-                            if (expanded) {
-                              _loadLogFolder(item.name ?? "");
-                            }
-                          },
-                        ),
-                      );
-                    } else {
-                      return SwipeGlassCard(
-                        slidableKey: ValueKey(item.name ?? ""),
-                        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                        radius: 18,
-                        endActions: [
-                          SwipeActionSpec(
-                            label: '删除',
-                            icon: CupertinoIcons.delete,
-                            color: const Color(0xffEA4D3E),
-                            onTap: () {
-                              showConfirmDialog(
-                                context,
-                                title: "确认删除",
-                                content: "确定删除这个文件吗",
-                                danger: true,
-                              ).then((confirmed) {
-                                if (confirmed != true) return;
-                                deleteFold(item);
-                              });
-                            },
-                          ),
-                        ],
-                        child: ListTile(
-                          onTap: () {
-                            if (item.isDir ?? false) {
-                              "该文件夹为空".toast();
-                              return;
-                            }
-
-                            Navigator.of(context).push(
-                              appPageRoute(
-                                blurred: true,
-                                builder: (context) => InTimeHistoryLogPage(
-                                  path: "",
-                                  title: item.name ?? "",
-                                ),
-                              ),
-                            );
-                          },
-                          title: Text(
-                            item.name ?? "",
-                            style: TextStyle(
-                              color: ref
-                                  .watch(themeProvider)
-                                  .themeColor
-                                  .titleColor(),
-                              fontSize: 16,
-                            ),
-                          ),
-                        ),
-                      );
-                    }
-                  }
-
-                  if ((item.isDir ?? false)) {
-                    if (isCyber) {
-                      return CapsuleGlowCard.continuous(
-                        isPinned: false,
-                        // 卡片化：与壁纸版一致的逐项卡片（主题版卡片语言）
-                        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                        child: CyberSlidable(
-                          slidableKey: ValueKey(item.name ?? ""),
-                          endActions: [
-                            CyberSlideAction(
-                              label: '删除',
-                              icon: CupertinoIcons.delete,
-                              color: const Color(0xffEA4D3E),
-                              onTap: () {
-                                showConfirmDialog(
-                                  context,
-                                  title: '确认删除',
-                                  content: '确定删除这个文件夹吗',
-                                  danger: true,
-                                ).then((confirmed) {
-                                  if (confirmed != true) return;
-                                  deleteFold(item);
-                                });
-                              },
-                            ),
-                          ],
-                          child: SelectorCard(
-                            title: item.name ?? "",
-                            collapseOnSelect: false,
-                            items: _logFolderItems(item),
-                            // 2.25+：展开时懒加载该文件夹下的日志文件
-                            onExpandedChanged: (expanded) {
-                              if (expanded) {
-                                _loadLogFolder(item.name ?? "");
-                              }
-                            },
-                          ),
-                        ),
-                      );
-                    }
-                    return CapsuleGlowCard.continuous(
-                      isPinned: false,
-                      // 卡片化：与壁纸版一致的逐项卡片（主题版卡片语言）
-                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      child: ClipPath(
-                        clipper: ShapeBorderClipper(
-                          shape: appCornerBorder(radius: 18),
-                        ),
-                        child: Slidable(
-                          key: ValueKey(item.name ?? ""),
-                          endActionPane: ActionPane(
-                            motion: const ScrollMotion(),
-                            extentRatio: 0.22,
-                            children: [
-                              AppSlideButton(
-                                context: context,
-                                color: const Color(0xffEA4D3E),
-                                icon: CupertinoIcons.delete,
-                                onTap: () {
-                                  showConfirmDialog(
-                                    context,
-                                    title: '确认删除',
-                                    content: '确定删除这个文件夹吗',
-                                    danger: true,
-                                  ).then((confirmed) {
-                                    if (confirmed != true) return;
-                                    deleteFold(item);
-                                  });
-                                },
-                                width: double.infinity,
-                                cornerRadius: 12,
-                                iconSize: 22,
-                                outerGap: 5,
-                                innerGap: 6,
-                              ),
-                            ],
-                          ),
-                          child: SelectorCard(
-                            title: item.name ?? "",
-                            collapseOnSelect: false,
-                            items: _logFolderItems(item),
-                            // 2.25+：展开时懒加载该文件夹下的日志文件
-                            onExpandedChanged: (expanded) {
-                              if (expanded) {
-                                _loadLogFolder(item.name ?? "");
-                              }
-                            },
-                          ),
-                        ),
-                      ),
+                  // 目录：可展开的日志文件夹；文件：点进去看历史日志
+                  final Widget content;
+                  if (item.isDir ?? false) {
+                    content = SelectorCard(
+                      title: item.name ?? "",
+                      collapseOnSelect: false,
+                      items: _logFolderItems(item),
+                      // 2.25+：展开时懒加载该文件夹下的日志文件
+                      onExpandedChanged: (expanded) {
+                        if (expanded) {
+                          _loadLogFolder(item.name ?? "");
+                        }
+                      },
                     );
                   } else {
-                    if (isCyber) {
-                      return CapsuleGlowCard.continuous(
-                        isPinned: false,
-                        // 卡片化：与壁纸版一致的逐项卡片（主题版卡片语言）
-                        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                        child: CyberSlidable(
-                          slidableKey: ValueKey(item.name ?? ""),
-                          endActions: [
-                            CyberSlideAction(
-                              label: '删除',
-                              icon: CupertinoIcons.delete,
-                              color: const Color(0xffEA4D3E),
-                              onTap: () {
-                                showConfirmDialog(
-                                  context,
-                                  title: '确认删除',
-                                  content: '确定删除这个文件吗',
-                                  danger: true,
-                                ).then((confirmed) {
-                                  if (confirmed != true) return;
-                                  deleteFold(item);
-                                });
-                              },
-                            ),
-                          ],
-                          child: ListTile(
-                            onTap: () {
-                              if (item.isDir ?? false) {
-                                "该文件夹为空".toast();
-                                return;
-                              }
+                    content = ListTile(
+                      onTap: () {
+                        if (item.isDir ?? false) {
+                          "该文件夹为空".toast();
+                          return;
+                        }
 
-                              Navigator.of(context).push(
-                                appPageRoute(
-                                  blurred: true,
-                                  builder: (context) => InTimeHistoryLogPage(
-                                    path: "",
-                                    title: item.name ?? "",
-                                  ),
-                                ),
-                              );
-                            },
-                            title: Text(
-                              item.name ?? "",
-                              style: TextStyle(
-                                color: ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .titleColor(),
-                                fontSize: 16,
-                              ),
+                        Navigator.of(context).push(
+                          appPageRoute(
+                            blurred: true,
+                            builder: (context) => InTimeHistoryLogPage(
+                              path: "",
+                              title: item.name ?? "",
                             ),
                           ),
-                        ),
-                      );
-                    }
-                    return CapsuleGlowCard.continuous(
-                      isPinned: false,
-                      // 卡片化：与壁纸版一致的逐项卡片（主题版卡片语言）
-                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      child: ClipPath(
-                        clipper: ShapeBorderClipper(
-                          shape: appCornerBorder(radius: 18),
-                        ),
-                        child: Slidable(
-                          key: ValueKey(item.name ?? ""),
-                          endActionPane: ActionPane(
-                            motion: const ScrollMotion(),
-                            extentRatio: 0.22,
-                            children: [
-                              AppSlideButton(
-                                context: context,
-                                color: const Color(0xffEA4D3E),
-                                icon: CupertinoIcons.delete,
-                                onTap: () {
-                                  showConfirmDialog(
-                                    context,
-                                    title: '确认删除',
-                                    content: '确定删除这个文件吗',
-                                    danger: true,
-                                  ).then((confirmed) {
-                                    if (confirmed != true) return;
-                                    deleteFold(item);
-                                  });
-                                },
-                                width: double.infinity,
-                                cornerRadius: 12,
-                                iconSize: 22,
-                                outerGap: 5,
-                                innerGap: 6,
-                              ),
-                            ],
-                          ),
-                          child: ListTile(
-                            onTap: () {
-                              if (item.isDir ?? false) {
-                                "该文件夹为空".toast();
-                                return;
-                              }
-
-                              Navigator.of(context).push(
-                                appPageRoute(
-                                  blurred: true,
-                                  builder: (context) => InTimeHistoryLogPage(
-                                    path: "",
-                                    title: item.name ?? "",
-                                  ),
-                                ),
-                              );
-                            },
-                            title: Text(
-                              item.name ?? "",
-                              style: TextStyle(
-                                color: ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .titleColor(),
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
+                        );
+                      },
+                      title: Text(
+                        item.name ?? "",
+                        style: TextStyle(
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .titleColor(),
+                          fontSize: 16,
                         ),
                       ),
                     );
                   }
+
+                  return SwipeGlassCard(
+                    slidableKey: ValueKey(item.name ?? ""),
+                    margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    radius: 18,
+                    // 非壁纸外观：主题版浅色的删除按钮只显示图标，圆角 12、上下留白 6
+                    endExtentRatio: 0.22,
+                    normalButtonRadius: 12,
+                    normalButtonInnerGap: 6,
+                    endActions: [
+                      SwipeActionSpec(
+                        label: '删除',
+                        icon: CupertinoIcons.delete,
+                        color: const Color(0xffEA4D3E),
+                        showNormalLabel: false,
+                        onTap: () {
+                          showConfirmDialog(
+                            context,
+                            title: "确认删除",
+                            content: (item.isDir ?? false)
+                                ? "确定删除这个文件夹吗"
+                                : "确定删除这个文件吗",
+                            danger: true,
+                          ).then((confirmed) {
+                            if (confirmed != true) return;
+                            deleteFold(item);
+                          });
+                        },
+                      ),
+                    ],
+                    child: content,
+                  );
                 },
                 itemCount: list.length,
               ),
