@@ -11,7 +11,7 @@
 
 1. **一份源码只出一个包。** 构建脚本、安卓 Gradle、iOS 云构建里不再有版本开关：`build_apk.ps1` 没有 `-Edition` 参数，不再传任何版本相关的 `--dart-define`；Gradle 不再从 dart-defines 解析版本；iOS 云构建没有版本输入。
 2. **外观在运行时选。** 用户在「系统设置」里切换浅色 / 白色主题 / 深色模式 / 壁纸模式，不用重启。组件读 `themeProvider`；拿不到 `ref` 的代码读全局镜像 `appearanceMode` / `wallpaperMode`。
-3. **包名与产物名回到单包。** 正式渠道包名 `com.qlapp.qinglong_app`，demo 渠道 `com.qlapp.qinglong_app.demo`；产物名不再带 `_Wallpaper`。实验期两个渠道的实验包仍带 `.exp` 后缀（`com.qlapp.qinglong_app.exp`、`com.qlapp.qinglong_app.demo.exp`），由维护者在合并收尾时去掉。
+3. **包名与产物名回到单包。** 正式渠道包名 `com.qlapp.qinglong_app`，demo 渠道 `com.qlapp.qinglong_app.demo`；产物名不再带 `_Wallpaper`。实验期两个渠道的实验包带 `.exp` 后缀（`com.qlapp.qinglong_app.exp`、`com.qlapp.qinglong_app.demo.exp`）；维护者验收后已于 2026-12-28 去掉。
 4. **仓库地址按外观保留两套**（ADR-0008）：壁纸模式下关于页、更新检测、分享链接用壁纸版仓库，其余外观用主题版仓库，只在 `lib/base/edition.dart` 一处。发布方式定下来后只改这一处。
 5. **两个页面路由类保留。** 壁纸模式用 `WallpaperPageRoute`，其它外观用 `ContainerPageRoute`：两者是两种不同的转场设计（壁纸版带卡片模糊和二级页模糊，主题版带容器展开和可打断续播），不是同一个东西的两份实现。页面一律经统一出口 `appPageRoute` 拿路由，不在页面里选路由类。
 

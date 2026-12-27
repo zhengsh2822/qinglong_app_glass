@@ -5,7 +5,7 @@
 >
 > - 只在本地提交，**不要 push**（push 地址已禁用）。不要改动 `F:\mimo\qinglong_app_glass` 和
 >   `F:\mimo\qinglong_app_glass_Wallpaper`；壁纸版只读参照在 `../wall_ref/`。
-> - 版本号不动；构建一律走 `build_apk.ps1`；实验包带 `.exp` 后缀和「实验」名称，收尾阶段移除。
+> - 版本号不动；构建一律走 `build_apk.ps1`。`.exp` 后缀和「(实验)」名称已在 2026-12-28 收尾时去掉，构建出的就是正式包名（`com.qlapp.qinglong_app`），装机会覆盖手机上的正式 App。
 > - Flutter 用 `F:\flutter_3.50.3\flutter\bin\flutter.bat`（`PATH` 上的是旧版 3.47.9）。
 
 ## Agent skills

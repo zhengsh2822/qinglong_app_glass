@@ -43,8 +43,6 @@ android {
 
     defaultConfig {
         applicationId = "com.qlapp.qinglong_app"
-        // 应用名称占位符：渠道里按版本覆盖，release 实验包在 androidComponents 里再加「(实验)」字样
-        manifestPlaceholders["appLabel"] = "青龙客户端"
         minSdk = flutter.minSdkVersion
         targetSdk = 36
         versionCode = flutter.versionCode
@@ -56,10 +54,6 @@ android {
 
     buildTypes {
         release {
-            // 【合并实验】实验包在渠道包名后面统一加 .exp：与正式 App 并存、互不覆盖、数据各自独立（版本号不动）。
-            // 合并收尾、确认只保留一个 App 时，把这一行、下面 androidComponents 里的包名覆盖和「(实验)」
-            // 以及 manifest 的 ${appLabel} 一并移除。
-            applicationIdSuffix = ".exp"
             // 启用 R8 代码矮化 + 资源压缩，减小 APK 体积、tree-shaking 优化
             isMinifyEnabled = true
             isShrinkResources = true
@@ -98,17 +92,6 @@ android {
     lint {
         abortOnError = false
         checkReleaseBuilds = false
-    }
-}
-
-androidComponents {
-    onVariants(selector().all()) { variant ->
-        // 【合并实验】release 实验包的桌面名称带「(实验)」，避免和正式 App 同名分不清。合并收尾时移除。
-        if (variant.buildType == "release") {
-            // demo 渠道的包名后缀写在 productFlavors 里，这里不再加，免得重复。合并收尾时移除。
-            val channelName = if (variant.flavorName == "demo") "青龙Demo" else "青龙客户端"
-            variant.manifestPlaceholders.put("appLabel", "$channelName(实验)")
-        }
     }
 }
 

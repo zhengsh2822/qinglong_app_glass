@@ -4,7 +4,7 @@
 用法（实验区根目录）：python -I -X utf8 tools/merge/verify_flow.py <外观标签> [pages...]
   pages 可选：mine dashboard scripts subscribe deps tasks env config swipe
 保险：
-  - 每次点之前都确认前台是实验包；不是就停（不替用户点别的 App）。
+  - 每次点之前都确认前台是青龙客户端（正式包名）；不是就停（不替用户点别的 App）。
   - 进「我的」页先滚回顶部；点入口前后各截一张图比对，页面没变就不按返回
     （根页上按返回会退出 App）。"""
 import io
@@ -19,7 +19,7 @@ import ui_find  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 SERIAL = "ee054345"
-PKG = "com.qlapp.qinglong_app.exp"
+PKG = "com.qlapp.qinglong_app"
 OUT = pathlib.Path(__file__).resolve().parents[3] / "docs" / "阶段3" / "verify"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -38,7 +38,7 @@ def foreground() -> str:
 def ensure_app(where: str):
     fg = foreground()
     if PKG not in fg:
-        sys.exit(f"停：{where} 之前前台不是实验包：{fg.strip()[:160]}")
+        sys.exit(f"停：{where} 之前前台不是青龙客户端：{fg.strip()[:160]}")
 
 
 def tap(x, y, where="", wait=1.2):

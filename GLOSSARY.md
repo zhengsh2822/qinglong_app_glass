@@ -109,11 +109,11 @@ _Avoid_: flavor（那是构建工具的叫法）、变体
 _Avoid_: 演示版、测试版、debug 包（那是调试构建）
 
 **实验包**:
-合并实验期间从实验区构建的安装包。两个**渠道**都带后缀：与**正式 App**、与现有的 demo 渠道包并存，互不覆盖，数据各自独立。合并收尾时去掉后缀。单包形态下只有两个：正式渠道实验包 `com.qlapp.qinglong_app.exp`「青龙客户端(实验)」、demo 渠道实验包 `com.qlapp.qinglong_app.demo.exp`。`com.qlapp.qinglong_app.exp.wallpaper` 是双包形态时期的壁纸实验包，不再更新。
+合并实验期间（2026-12-26～28）从实验区构建的安装包，两个**渠道**都带 `.exp` 后缀：与**正式 App**、与现有的 demo 渠道包并存，互不覆盖，数据各自独立。后缀已在收尾时去掉（2026-12-28），现在构建出的就是**正式 App**（`com.qlapp.qinglong_app`）和 demo 渠道包（`com.qlapp.qinglong_app.demo`）。实验期有过的包名：`com.qlapp.qinglong_app.exp`「青龙客户端(实验)」、`com.qlapp.qinglong_app.demo.exp`、双包形态时期的 `com.qlapp.qinglong_app.exp.wallpaper`，都不再更新。
 _Avoid_: 测试包（会和调试构建混淆）、demo 包（那是长期的**渠道**，不是实验措施）
 
 **装机核对**:
-改了外壳或取值之后，用 adb 把实验包里的页面按四种**外观模式**各打开一遍、截图逐张看（只读：不点保存 / 删除 / 运行 / 退出登录）。脚本在 `tools/merge/verify_release19.py`。
+改了外壳或取值之后，用 adb 把 App 里的页面按四种**外观模式**各打开一遍、截图逐张看（只读：不点保存 / 删除 / 运行 / 退出登录）。脚本在 `tools/merge/verify_release19.py`。
 _Avoid_: 真机测试（那是维护者在正式 App 上做的事）
 
 **实验区**:
