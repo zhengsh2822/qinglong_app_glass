@@ -58,15 +58,9 @@ Future<void> showSelectorSheet<T>({
   // 弹窗字重跟随全局粗细调节（弹窗为瞬时场景，打开时读取一次）
   final FontWeight fw = FontWeight(container.read(textWeightProvider));
   // 弹窗列表项文案：选中态 = 强调色（保持）；未选中态 = 跟随字体色
-  //   - 主标题（label）→ 主字体色；副标题（subtitle）→ 次字体色
-  // 壁纸包：壁纸版写法（CyberColors.titleWhite / descColor 读壁纸版自定义字色）；
-  // 主题包：主题版写法（走 themeProvider 的 themeColor）
-  final Color mainTextColor = wallpaperMode
-      ? (context.themeColors.titleText())
-      : themeModel.themeColor.titleColor();
-  final Color subTextColor = wallpaperMode
-      ? (context.themeColors.searchDescText())
-      : themeModel.themeColor.descColor();
+  //   - 主标题（label）→ 主字体色；副标题（subtitle）→ 次字体色（令牌按外观取值）
+  final Color mainTextColor = themeModel.themeColor.titleTextOrTheme();
+  final Color subTextColor = themeModel.themeColor.searchDescOrTheme();
   // 强调色：赛博青色；非赛博时壁纸包 AppleColors.accent，主题包跟随主题 primaryColor
   final Color accent = themeModel.primaryColor;
   final Color dividerColor = context.themeColors.dividerColor();
@@ -99,7 +93,7 @@ Future<void> showSelectorSheet<T>({
                           fontSize: 16,
                           fontWeight: fw,
                           color: context.themeColors.selectedText(),
-                          fontFamily: wallpaperMode ? 'MiSans' : null,
+                          fontFamily: context.themeColors.wallpaperFontFamily(),
                         ),
                       ),
                     ),
@@ -363,7 +357,10 @@ class SelectorFieldCard extends ConsumerWidget {
               color: currentValue.isEmpty
                   ? ref.watch(themeProvider).themeColor.descColor()
                   : ref.watch(themeProvider).themeColor.titleColor(),
-              fontFamily: wallpaperMode ? 'MiSans' : null,
+              fontFamily: ref
+                  .watch(themeProvider)
+                  .themeColor
+                  .wallpaperFontFamily(),
             ),
           ),
         ),

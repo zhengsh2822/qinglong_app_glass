@@ -11,13 +11,12 @@ import 'package:qinglong_app/utils/extension.dart';
 import '../../base/commit_button.dart';
 import '../../base/ql_app_bar.dart';
 import '../../base/single_account_page.dart';
-import '../../base/ui/glass_text_field.dart';
 import '../../base/ui/keyboard_inset.dart';
 import '../../base/ui/selectable_chip.dart';
 import '../subscribe/add_subscribe_page.dart';
 
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/app_card.dart';
+import 'package:qinglong_app/base/ui/app_text_field.dart';
 
 class AddAppKeyPage extends ConsumerStatefulWidget {
   final Map<String, dynamic> bean;
@@ -134,22 +133,13 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
                 const TitleWidget("名称", required: true),
                 const SizedBox(height: 10),
                 // 壁纸包：GlassTextField（内置可复制菜单）；主题包：主题版的裸 TextField
-                wallpaperMode
-                    ? GlassTextField(
-                        controller: _nameController,
-                        hintText: "请输入名称",
-                        maxLines: 3,
-                        minLines: 1,
-                      )
-                    : TextField(
-                        contextMenuBuilder: copyableEditableTextMenu,
-                        controller: _nameController,
-                        maxLines: 3,
-                        minLines: 1,
-                        textAlignVertical: TextAlignVertical.center,
-                        decoration: const InputDecoration(hintText: "请输入名称"),
-                        autofocus: false,
-                      ),
+                AppTextField(
+                  controller: _nameController,
+                  hintText: "请输入名称",
+                  maxLines: 3,
+                  minLines: 1,
+                  textAlignVertical: TextAlignVertical.center,
+                ),
               ],
             ),
           ),
@@ -193,29 +183,18 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
                     Expanded(
                       // 壁纸包：GlassTextField（内置可复制菜单），壁纸版写法；
                       // 主题包：主题版的裸 TextField
-                      child: wallpaperMode
-                          ? GlassTextField(
-                              controller: _customScopeController,
-                              hintText: "青龙新增的 scope key，如 subscriptions",
-                              textInputAction: TextInputAction.done,
-                              onEditingComplete: _addCustomScope,
-                              // 单行输入：禁止换行导致输入框变高，与右侧「添加」按钮对齐
-                              maxLines: 1,
-                              minLines: 1,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
-                              ),
-                            )
-                          : TextField(
-                              contextMenuBuilder: copyableEditableTextMenu,
-                              controller: _customScopeController,
-                              textInputAction: TextInputAction.done,
-                              onSubmitted: (_) => _addCustomScope(),
-                              decoration: const InputDecoration(
-                                hintText: "青龙新增的 scope key，如 subscriptions",
-                              ),
-                            ),
+                      child: AppTextField(
+                        controller: _customScopeController,
+                        hintText: "青龙新增的 scope key，如 subscriptions",
+                        maxLines: 1,
+                        minLines: 1,
+                        onSubmitted: (_) => _addCustomScope(),
+                        textInputAction: TextInputAction.done,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 8),
                     GestureDetector(

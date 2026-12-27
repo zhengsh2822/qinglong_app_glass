@@ -8,8 +8,6 @@ import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/appearance.dart';
-import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/upload_script_widget.dart';
 import 'package:qinglong_app/module/others/scripts/script_upload_page.dart';
@@ -20,7 +18,8 @@ import 'package:qinglong_app/utils/utils.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config/config_detail_page.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+
+import 'package:qinglong_app/base/ui/app_text_field.dart';
 
 class AddTaskPage extends ConsumerStatefulWidget {
   final TaskBean? taskBean;
@@ -92,311 +91,254 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
             },
           ),
         ],
-        title:
-            (taskBean.sId == null || taskBean.sId!.isEmpty) ? "新增任务" : "编辑任务",
+        title: (taskBean.sId == null || taskBean.sId!.isEmpty)
+            ? "新增任务"
+            : "编辑任务",
       ),
       body: KeyboardAvoidingView(
         child: SingleChildScrollView(
-        primary: true,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 15),
-                  const TitleWidget("名称", required: true),
-                  const SizedBox(height: 10),
-                  wallpaperMode
-                      ? GlassTextField(
-                          focusNode: focusNode,
-                          controller: _nameController,
-                          hintText: "请输入名称",
-                          maxLines: 3,
-                          minLines: 1,
-                          textAlignVertical: TextAlignVertical.center,
-                        )
-                      : TextField(
-                          contextMenuBuilder: copyableEditableTextMenu,
-                          focusNode: focusNode,
-                          controller: _nameController,
-                          maxLines: 3,
-                          minLines: 1,
-                          textAlignVertical: TextAlignVertical.center,
-                          decoration: const InputDecoration(
-                            hintText: "请输入名称",
-                          ),
-                          autofocus: false,
-                        ),
-                ],
+          primary: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 15),
+                    const TitleWidget("名称", required: true),
+                    const SizedBox(height: 10),
+                    AppTextField(
+                      controller: _nameController,
+                      focusNode: focusNode,
+                      hintText: "请输入名称",
+                      maxLines: 3,
+                      minLines: 1,
+                      textAlignVertical: TextAlignVertical.center,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 15),
-                  const TitleWidget("命令", required: true),
-                  const SizedBox(height: 10),
-                  wallpaperMode
-                      ? GlassTextField(
-                          controller: _commandController,
-                          hintText: "请输入命令",
-                          maxLines: 4,
-                          minLines: 1,
-                        )
-                      : TextField(
-                          contextMenuBuilder: copyableEditableTextMenu,
-                          controller: _commandController,
-                          maxLines: 4,
-                          minLines: 1,
-                          decoration: const InputDecoration(
-                            hintText: "请输入命令",
-                          ),
-                          autofocus: false,
-                        ),
-                ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 15),
+                    const TitleWidget("命令", required: true),
+                    const SizedBox(height: 10),
+                    AppTextField(
+                      controller: _commandController,
+                      hintText: "请输入命令",
+                      maxLines: 4,
+                      minLines: 1,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 15),
-                  const TitleWidget("定时规则", required: true),
-                  const SizedBox(height: 10),
-                  wallpaperMode
-                      ? GlassTextField(
-                          controller: _cronController,
-                          hintText: "可选，多个命令用换行分隔",
-                          minLines: 1,
-                          textAlignVertical: TextAlignVertical.center,
-                        )
-                      : TextField(
-                          contextMenuBuilder: copyableEditableTextMenu,
-                          controller: _cronController,
-                          minLines: 1,
-                          textAlignVertical: TextAlignVertical.center,
-                          decoration: const InputDecoration(
-                            hintText: "可选，多个命令用换行分隔",
-                          ),
-                          autofocus: false,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 15),
+                    const TitleWidget("定时规则", required: true),
+                    const SizedBox(height: 10),
+                    AppTextField(
+                      controller: _cronController,
+                      hintText: "可选，多个命令用换行分隔",
+                      minLines: 1,
+                      textAlignVertical: TextAlignVertical.center,
+                    ),
+                    const SizedBox(height: 10),
+                    GestureDetector(
+                      onTap: () async {
+                        try {
+                          var cron = _cronController.text.replaceAll(" ", "_");
+                          await launchUrl(
+                            Uri.tryParse("https://crontab.guru/#$cron")!,
+                          );
+                        } catch (_) {}
+                      },
+                      child: Text(
+                        "在线测试",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: ref.watch(themeProvider).primaryColor,
                         ),
-                  const SizedBox(height: 10),
-                  GestureDetector(
-                    onTap: () async {
-                      try {
-                        var cron = _cronController.text.replaceAll(" ", "_");
-                        await launchUrl(
-                          Uri.tryParse("https://crontab.guru/#$cron")!,
-                        );
-                      } catch (_) {}
-                    },
-                    child: Text(
-                      "在线测试",
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: ref.watch(themeProvider).primaryColor,
                       ),
                     ),
-                  ),
-                  // ── 附加定时规则（动态列表，仿网页版「新增定时规则」）──
-                  const SizedBox(height: 20),
-                  const TitleWidget("附加定时规则"),
-                  const SizedBox(height: 10),
-                  ...List.generate(_extraCronControllers.length, (i) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                    // ── 附加定时规则（动态列表，仿网页版「新增定时规则」）──
+                    const SizedBox(height: 20),
+                    const TitleWidget("附加定时规则"),
+                    const SizedBox(height: 10),
+                    ...List.generate(_extraCronControllers.length, (i) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: AppTextField(
+                                controller: _extraCronControllers[i],
+                                hintText: "秒(可选) 分 时 天 月 周",
+                                minLines: 1,
+                                textAlignVertical: TextAlignVertical.center,
+                              ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.remove_circle_outline),
+                              color: Colors.redAccent,
+                              tooltip: "删除该规则",
+                              onPressed: () {
+                                setState(() {
+                                  _extraCronControllers.removeAt(i).dispose();
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _extraCronControllers.add(TextEditingController());
+                        });
+                      },
+                      child: Text(
+                        "+ 新增定时规则",
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: ref.watch(themeProvider).primaryColor,
+                        ),
+                      ),
+                    ),
+                    // ── 青龙 2.25+ 调度选项（并发排队 / 跳过重复 / 重启补跑）──
+                    if (_is25) ...[
+                      const SizedBox(height: 20),
+                      Row(
                         children: [
                           Expanded(
-                            child: wallpaperMode
-                                ? GlassTextField(
-                                    controller: _extraCronControllers[i],
-                                    hintText: "秒(可选) 分 时 天 月 周",
-                                    minLines: 1,
-                                    textAlignVertical: TextAlignVertical.center,
-                                  )
-                                : TextField(
-                                    contextMenuBuilder: copyableEditableTextMenu,
-                                    controller: _extraCronControllers[i],
-                                    minLines: 1,
-                                    textAlignVertical: TextAlignVertical.center,
-                                    decoration: const InputDecoration(
-                                      hintText: "秒(可选) 分 时 天 月 周",
-                                    ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const TitleWidget("跳过重复触发"),
+                                const SizedBox(height: 4),
+                                Text(
+                                  "上一次触发仍在排队或运行时，跳过新的触发",
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: ref
+                                        .watch(themeProvider)
+                                        .themeColor
+                                        .descColor(),
                                   ),
+                                ),
+                              ],
+                            ),
                           ),
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.remove_circle_outline),
-                            color: Colors.redAccent,
-                            tooltip: "删除该规则",
-                            onPressed: () {
-                              setState(() {
-                                _extraCronControllers.removeAt(i).dispose();
-                              });
-                            },
+                          Transform.scale(
+                            scale: 0.8,
+                            child: Switch(
+                              value: _skipIfPending,
+                              onChanged: (v) {
+                                setState(() => _skipIfPending = v);
+                              },
+                            ),
                           ),
                         ],
                       ),
-                    );
-                  }),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _extraCronControllers.add(TextEditingController());
-                      });
-                    },
-                    child: Text(
-                      "+ 新增定时规则",
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: ref.watch(themeProvider).primaryColor,
+                      const SizedBox(height: 15),
+                      const TitleWidget("排队时限（秒）"),
+                      const SizedBox(height: 10),
+                      AppTextField(
+                        controller: _maxQueueWaitController,
+                        hintText: "0 或留空表示不限，最大 86400",
+                        minLines: 1,
+                        keyboardType: TextInputType.number,
+                        textAlignVertical: TextAlignVertical.center,
                       ),
-                    ),
-                  ),
-                  // ── 青龙 2.25+ 调度选项（并发排队 / 跳过重复 / 重启补跑）──
-                  if (_is25) ...[
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const TitleWidget("跳过重复触发"),
-                              const SizedBox(height: 4),
-                              Text(
-                                "上一次触发仍在排队或运行时，跳过新的触发",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color:
-                                      ref
-                                          .watch(themeProvider)
-                                          .themeColor
-                                          .descColor(),
-                                ),
-                              ),
-                            ],
-                          ),
+                      const SizedBox(height: 6),
+                      Text(
+                        "排队等待超过该时长仍未开始执行时跳过本次触发",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .descColor(),
                         ),
-                        Transform.scale(
-                          scale: 0.8,
-                          child: Switch(
-                            value: _skipIfPending,
-                            onChanged: (v) {
-                              setState(() => _skipIfPending = v);
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 15),
-                    const TitleWidget("排队时限（秒）"),
-                    const SizedBox(height: 10),
-                    wallpaperMode
-                        ? GlassTextField(
-                            controller: _maxQueueWaitController,
-                            hintText: "0 或留空表示不限，最大 86400",
-                            keyboardType: TextInputType.number,
-                            minLines: 1,
-                            textAlignVertical: TextAlignVertical.center,
-                          )
-                        : TextField(
-                            contextMenuBuilder: copyableEditableTextMenu,
-                            controller: _maxQueueWaitController,
-                            keyboardType: TextInputType.number,
-                            minLines: 1,
-                            textAlignVertical: TextAlignVertical.center,
-                            decoration: const InputDecoration(
-                              hintText: "0 或留空表示不限，最大 86400",
-                            ),
-                          ),
-                    const SizedBox(height: 6),
-                    Text(
-                      "排队等待超过该时长仍未开始执行时跳过本次触发",
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: ref.watch(themeProvider).themeColor.descColor(),
                       ),
-                    ),
-                    const SizedBox(height: 15),
-                    const TitleWidget("重启补跑回看（秒）"),
-                    const SizedBox(height: 10),
-                    wallpaperMode
-                        ? GlassTextField(
-                            controller: _catchupSecondsController,
-                            hintText: "0 或留空表示关闭，最大 86400",
-                            keyboardType: TextInputType.number,
-                            minLines: 1,
-                            textAlignVertical: TextAlignVertical.center,
-                          )
-                        : TextField(
-                            contextMenuBuilder: copyableEditableTextMenu,
-                            controller: _catchupSecondsController,
-                            keyboardType: TextInputType.number,
-                            minLines: 1,
-                            textAlignVertical: TextAlignVertical.center,
-                            decoration: const InputDecoration(
-                              hintText: "0 或留空表示关闭，最大 86400",
-                            ),
-                          ),
-                    const SizedBox(height: 6),
-                    Text(
-                      "面板重启后补跑该时长内最近一次错过的触发",
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: ref.watch(themeProvider).themeColor.descColor(),
+                      const SizedBox(height: 15),
+                      const TitleWidget("重启补跑回看（秒）"),
+                      const SizedBox(height: 10),
+                      AppTextField(
+                        controller: _catchupSecondsController,
+                        hintText: "0 或留空表示关闭，最大 86400",
+                        minLines: 1,
+                        keyboardType: TextInputType.number,
+                        textAlignVertical: TextAlignVertical.center,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        "面板重启后补跑该时长内最近一次错过的触发",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: ref
+                              .watch(themeProvider)
+                              .themeColor
+                              .descColor(),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 30),
+                    Visibility(
+                      visible: !widget.hideUploadFile,
+                      child: UploadScriptWidget(
+                        key: fileKey,
+                        nameCallBack: (name) async {
+                          _nameController.text = name ?? "";
+                          if (name == null || name.isEmpty) {
+                            _commandController.text = "";
+                            _cronController.text = "";
+                          } else {
+                            String command =
+                                "task ${fileKey.currentState?.scriptPath}${(fileKey.currentState != null && fileKey.currentState!.scriptPath.isNotEmpty) ? p.separator : ""}${fileKey.currentState?.getFileName()}";
+
+                            _commandController.text = command;
+
+                            String data =
+                                await fileKey.currentState?.file
+                                    ?.readAsString() ??
+                                "";
+
+                            _cronController.text =
+                                ScriptUploadPageState.getCronString(
+                                  data,
+                                  name,
+                                ) ??
+                                "";
+                          }
+                        },
                       ),
                     ),
                   ],
-                  const SizedBox(height: 30),
-                  Visibility(
-                    visible: !widget.hideUploadFile,
-                    child: UploadScriptWidget(
-                      key: fileKey,
-                      nameCallBack: (name) async {
-                        _nameController.text = name ?? "";
-                        if (name == null || name.isEmpty) {
-                          _commandController.text = "";
-                          _cronController.text = "";
-                        } else {
-                          String command =
-                              "task ${fileKey.currentState?.scriptPath}${(fileKey.currentState != null && fileKey.currentState!.scriptPath.isNotEmpty) ? p.separator : ""}${fileKey.currentState?.getFileName()}";
-
-                          _commandController.text = command;
-
-                          String data =
-                              await fileKey.currentState?.file
-                                  ?.readAsString() ??
-                              "";
-
-                          _cronController.text =
-                              ScriptUploadPageState.getCronString(data, name) ??
-                              "";
-                        }
-                      },
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      )),
+      ),
     );
   }
 
@@ -484,21 +426,20 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
       taskBean.schedule = _cronController.text.trim();
       // 附加规则：丢弃空行；编辑场景总是全量提交（含空=清空），新增场景
       // 无附加规则时不带字段
-      final List<String> extras =
-          _extraCronControllers
-              .map((c) => c.text.trim())
-              .where((s) => s.isNotEmpty)
-              .toList();
+      final List<String> extras = _extraCronControllers
+          .map((c) => c.text.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
       taskBean.extraSchedules = extras;
       final bool is25 = _is25;
       final int? maxQueueWait =
           is25 && _maxQueueWaitController.text.trim().isNotEmpty
-              ? int.tryParse(_maxQueueWaitController.text.trim())
-              : null;
+          ? int.tryParse(_maxQueueWaitController.text.trim())
+          : null;
       final int? catchupSeconds =
           is25 && _catchupSecondsController.text.trim().isNotEmpty
-              ? int.tryParse(_catchupSecondsController.text.trim())
-              : null;
+          ? int.tryParse(_catchupSecondsController.text.trim())
+          : null;
       if (is25) {
         taskBean.skipIfPending = _skipIfPending;
         taskBean.maxQueueWait = maxQueueWait;
@@ -507,19 +448,18 @@ class _AddTaskPageState extends ConsumerState<AddTaskPage>
 
       await EasyLoading.show(status: "提交中");
       if (!mounted) return;
-      HttpResponse<NullResponse> response = await SingleAccountPageState.ofApi(
-        context,
-      ).addTask(
-        _nameController.text,
-        _commandController.text.trim(),
-        _cronController.text.trim(),
-        id: taskBean.id,
-        nId: taskBean.nId,
-        extraSchedules: extras,
-        skipIfPending: is25 ? _skipIfPending : null,
-        maxQueueWait: maxQueueWait,
-        catchupSeconds: catchupSeconds,
-      );
+      HttpResponse<NullResponse> response =
+          await SingleAccountPageState.ofApi(context).addTask(
+            _nameController.text,
+            _commandController.text.trim(),
+            _cronController.text.trim(),
+            id: taskBean.id,
+            nId: taskBean.nId,
+            extraSchedules: extras,
+            skipIfPending: is25 ? _skipIfPending : null,
+            maxQueueWait: maxQueueWait,
+            catchupSeconds: catchupSeconds,
+          );
       await EasyLoading.dismiss();
       if (!mounted) return;
       final String? pendingId = _pendingInstallId(response);

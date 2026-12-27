@@ -207,8 +207,8 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.only(
             // 壁纸版列表带左右边距，跟卡片外壳一起按包分流
-            left: wallpaperMode ? AppleColors.spaceMd : 0,
-            right: wallpaperMode ? AppleColors.spaceMd : 0,
+            left: ref.watch(themeProvider).themeColor.wallpaperOnlyGap(),
+            right: ref.watch(themeProvider).themeColor.wallpaperOnlyGap(),
             top: AppleColors.spaceMd,
             bottom: MediaQuery.of(context).viewPadding.bottom + 30,
           ),

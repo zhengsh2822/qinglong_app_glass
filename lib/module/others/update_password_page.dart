@@ -116,7 +116,7 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         child: ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.only(
-            top: wallpaperMode ? 0 : AppleColors.spaceMd,
+            top: ref.watch(themeProvider).themeColor.themeOnlyGap(),
             bottom: MediaQuery.of(context).viewPadding.bottom + 30,
           ),
           children: [

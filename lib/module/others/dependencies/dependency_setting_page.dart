@@ -190,7 +190,9 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
         if (r.success) {
           detailLines.add('  ✓ 成功');
         } else {
-          final raw = r.message?.isNotEmpty == true ? r.message : 'code=${r.code}';
+          final raw = r.message?.isNotEmpty == true
+              ? r.message
+              : 'code=${r.code}';
           detailLines.add('  ✗ 失败: $raw');
           // needRelogin 表示 token 失效或网络异常，后续请求也会失败，终止循环
           if (r.needRelogin) {
@@ -201,7 +203,13 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
         }
       } catch (e) {
         detailLines.add('  ✗ 异常: $e');
-        results.add(HttpResponse<String>(success: false, code: -9999, message: e.toString()));
+        results.add(
+          HttpResponse<String>(
+            success: false,
+            code: -9999,
+            message: e.toString(),
+          ),
+        );
       }
       detailLines.add('');
     }
@@ -282,27 +290,19 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
     _globalFw = FontWeight(ref.watch(textWeightProvider));
 
     // 根据主题模式动态选择颜色（壁纸包用壁纸版写死的取色；主题包跟随主题色）
-    final Color titleColor =
-        wallpaperMode
-            ? CyberColors.titleWhite
-            : ref.read(themeProvider).themeColor.titleColor();
-    final Color subtitleColor =
-        wallpaperMode
-            ? CyberColors.descColor
-            : ref.read(themeProvider).themeColor.descColor();
-    final Color accentColor =
-        wallpaperMode
-            ? CyberColors.cyan
-            : ref.watch(themeProvider).primaryColor;
+    final Color titleColor = ref.read(themeProvider).themeColor.adaptiveTitle();
+    final Color subtitleColor = ref
+        .read(themeProvider)
+        .themeColor
+        .adaptiveDesc();
+    final Color accentColor = ref
+        .watch(themeProvider)
+        .themeColor
+        .cyanOrPrimary();
 
     Widget body;
     if (_loading) {
-      body = Center(
-        child: LoadingWidget(
-          color: accentColor,
-          size: 30,
-        ),
-      );
+      body = Center(child: LoadingWidget(color: accentColor, size: 30));
     } else if (_errorMsg != null) {
       body = Center(
         child: Padding(
@@ -313,10 +313,7 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
               Text(
                 _errorMsg!,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: subtitleColor,
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: subtitleColor, fontSize: 14),
               ),
               const SizedBox(height: 16),
               CupertinoButton(
@@ -339,8 +336,8 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
       // 壁纸包：列表左右留白（壁纸版写法，GlassCard 自身不带 margin）；主题包不留（见上）
       body = SingleChildScrollView(
         padding: EdgeInsets.only(
-          left: wallpaperMode ? AppleColors.spaceMd : 0.0,
-          right: wallpaperMode ? AppleColors.spaceMd : 0.0,
+          left: ref.watch(themeProvider).themeColor.wallpaperOnlyGap(),
+          right: ref.watch(themeProvider).themeColor.wallpaperOnlyGap(),
           top: AppleColors.spaceMd,
           bottom: MediaQuery.of(context).viewPadding.bottom + 30,
         ),
@@ -396,21 +393,13 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
     return Stack(
       children: [
         Scaffold(
-          appBar: QlAppBar(
-            title: '依赖设置',
-            canBack: true,
-          ),
+          appBar: QlAppBar(title: '依赖设置', canBack: true),
           body: KeyboardAvoidingView(child: body),
         ),
         if (_saving)
           Positioned.fill(
             child: AbsorbPointer(
-              child: Center(
-                child: LoadingWidget(
-                  color: accentColor,
-                  size: 30,
-                ),
-              ),
+              child: Center(child: LoadingWidget(color: accentColor, size: 30)),
             ),
           ),
       ],
@@ -438,22 +427,13 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          subtitle,
-          style: TextStyle(
-            fontSize: 12,
-            color: subtitleColor,
-          ),
-        ),
+        Text(subtitle, style: TextStyle(fontSize: 12, color: subtitleColor)),
         const SizedBox(height: 12),
         GlassTextField(
           controller: controller,
           hintText: hint,
           maxLines: 1,
-          style: TextStyle(
-            fontSize: 14,
-            color: inputColor,
-          ),
+          style: TextStyle(fontSize: 14, color: inputColor),
         ),
       ],
     );

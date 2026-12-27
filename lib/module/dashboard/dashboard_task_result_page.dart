@@ -124,9 +124,7 @@ class DashboardTaskResultPageState
             onPressed: _loadData,
             child: Icon(
               CupertinoIcons.refresh,
-              color: wallpaperMode
-                  ? ref.watch(themeProvider).primaryColor
-                  : ref.watch(themeProvider).primaryColor,
+              color: ref.watch(themeProvider).primaryColor,
               size: 22,
             ),
           ),
@@ -139,9 +137,7 @@ class DashboardTaskResultPageState
   Widget _buildLoading() {
     return Center(
       child: LoadingWidget(
-        color: wallpaperMode
-            ? ref.watch(themeProvider).primaryColor
-            : ref.watch(themeProvider).primaryColor,
+        color: ref.watch(themeProvider).primaryColor,
         size: 30,
       ),
     );
@@ -157,9 +153,7 @@ class DashboardTaskResultPageState
           text,
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: wallpaperMode
-                ? ref.watch(themeProvider).themeColor.searchDescText()
-                : ref.watch(themeProvider).themeColor.descColor(),
+            color: ref.watch(themeProvider).themeColor.searchDescOrTheme(),
             fontSize: 14,
           ),
         ),
@@ -213,9 +207,7 @@ class DashboardTaskResultPageState
             style: TextStyle(
               fontSize: 13,
               fontWeight: _globalFw,
-              color: wallpaperMode
-                  ? ref.watch(themeProvider).themeColor.searchDescText()
-                  : ref.watch(themeProvider).themeColor.descColor(),
+              color: ref.watch(themeProvider).themeColor.searchDescOrTheme(),
             ),
           ),
         ),
@@ -237,9 +229,10 @@ class DashboardTaskResultPageState
                             .themeColor
                             .fontSizeSm(),
                         fontWeight: _globalFw,
-                        color: wallpaperMode
-                            ? ref.watch(themeProvider).themeColor.titleText()
-                            : ref.watch(themeProvider).themeColor.titleColor(),
+                        color: ref
+                            .watch(themeProvider)
+                            .themeColor
+                            .titleTextOrTheme(),
                       ),
                     ),
                   ),
@@ -257,9 +250,10 @@ class DashboardTaskResultPageState
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
-                    color: wallpaperMode
-                        ? ref.watch(themeProvider).themeColor.searchDescText()
-                        : ref.watch(themeProvider).themeColor.descColor(),
+                    color: ref
+                        .watch(themeProvider)
+                        .themeColor
+                        .searchDescOrTheme(),
                   ),
                 ),
               ],
@@ -292,9 +286,7 @@ class DashboardTaskResultPageState
               '次',
               style: TextStyle(
                 fontSize: 12,
-                color: wallpaperMode
-                    ? ref.watch(themeProvider).themeColor.searchDescText()
-                    : ref.watch(themeProvider).themeColor.descColor(),
+                color: ref.watch(themeProvider).themeColor.searchDescOrTheme(),
               ),
             ),
           ],
@@ -313,9 +305,7 @@ class DashboardTaskResultPageState
 
   // 已删除任务标记
   Widget _buildDeletedTag() {
-    final Color color = wallpaperMode
-        ? ref.watch(themeProvider).themeColor.searchDescText()
-        : ref.watch(themeProvider).themeColor.descColor();
+    final Color color = ref.watch(themeProvider).themeColor.searchDescOrTheme();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(

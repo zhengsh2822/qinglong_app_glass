@@ -4,17 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
-import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/ui/selector_sheet.dart';
 import 'package:qinglong_app/module/others/dependencies/dependency_viewmodel.dart';
 import 'package:qinglong_app/utils/extension.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/app_card.dart';
+import 'package:qinglong_app/base/ui/app_text_field.dart';
 
 class AddDependencyPage extends ConsumerStatefulWidget {
   const AddDependencyPage({super.key});
@@ -97,24 +95,12 @@ class _AddDependencyPageState extends ConsumerState<AddDependencyPage> {
               const SizedBox(height: 10),
               const Text("名称", style: TextStyle(fontSize: 16)),
               const SizedBox(height: 10),
-              wallpaperMode
-                  ? GlassTextField(
-                      controller: _nameController,
-                      maxLines: 10,
-                      minLines: 1,
-                      hintText: "请输入名称多个依赖换行添加",
-                      autofocus: false,
-                    )
-                  : TextField(
-                      contextMenuBuilder: copyableEditableTextMenu,
-                      controller: _nameController,
-                      maxLines: 10,
-                      minLines: 1,
-                      decoration: const InputDecoration(
-                        hintText: "请输入名称多个依赖换行添加",
-                      ),
-                      autofocus: false,
-                    ),
+              AppTextField(
+                controller: _nameController,
+                hintText: "请输入名称多个依赖换行添加",
+                maxLines: 10,
+                minLines: 1,
+              ),
             ],
           ),
         ),

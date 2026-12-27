@@ -276,9 +276,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final TextStyle titleStyle = TextStyle(
       fontSize: 26,
       fontWeight: FontWeight.bold,
-      color: wallpaperMode
-          ? (ref.watch(themeProvider).themeColor.titleText())
-          : ref.watch(themeProvider).themeColor.titleColor(),
+      color: ref.watch(themeProvider).themeColor.titleTextOrTheme(),
       fontFamily: 'MiSans',
     );
     _headerTitleStyle = titleStyle;
@@ -367,9 +365,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.bold,
-          color: wallpaperMode
-              ? CyberColors.titleWhite
-              : ref.read(themeProvider).themeColor.titleColor(),
+          color: ref.read(themeProvider).themeColor.adaptiveTitle(),
           fontFamily: 'MiSans',
         );
 
@@ -443,19 +439,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       inputFormatters: inputFormatters,
       autofocus: false,
       onChanged: (_) => setState(() {}),
-      style: wallpaperMode
-          ? (ref.watch(themeProvider).themeColor.loginInputStyle())
-          : TextStyle(
-              fontSize: 16,
-              color: ref.watch(themeProvider).themeColor.titleColor(),
-            ),
+      style: ref.watch(themeProvider).themeColor.loginInputTextStyle(),
       hintText: hint,
-      hintStyle: wallpaperMode
-          ? (ref.watch(themeProvider).themeColor.loginHintStyle())
-          : TextStyle(
-              fontSize: 15,
-              color: ref.watch(themeProvider).themeColor.hintColor(),
-            ),
+      hintStyle: ref.watch(themeProvider).themeColor.loginHintTextStyle(),
       fillColor: ref.watch(themeProvider).themeColor.loginFieldFill(),
       borderColor: ref.watch(themeProvider).themeColor.loginFieldBorder(),
       focusColor: ref.watch(themeProvider).primaryColor,
@@ -649,9 +635,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   /// 未登录状态导入 App 配置备份（账号 + 本地设置）
   Widget _buildImportBackupEntry() {
-    final Color color = wallpaperMode
-        ? (ref.watch(themeProvider).themeColor.loginDescText())
-        : ref.watch(themeProvider).themeColor.descColor();
+    final Color color = ref.watch(themeProvider).themeColor.loginDescOrTheme();
     return SafeArea(
       top: false,
       child: SizedBox(
@@ -716,9 +700,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 Text(
                   "历史账号",
                   style: TextStyle(
-                    color: wallpaperMode
-                        ? (ref.watch(themeProvider).themeColor.loginDescText())
-                        : ref.read(themeProvider).themeColor.descColor(),
+                    color: ref
+                        .read(themeProvider)
+                        .themeColor
+                        .loginDescOrTheme(),
                     fontSize: 14,
                     fontFamily: 'MiSans',
                   ),
@@ -793,12 +778,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final isDark = ref.read(themeProvider).themeMode == modeDark;
     // 取色：壁纸分支用壁纸版原来的表达式（其中的非赛博分支在壁纸包里是死代码）；
     // 主题分支保持主题版写法，不引入写死的 CyberColors
-    final Color hostColor = wallpaperMode
-        ? (ref.read(themeProvider).themeColor.titleColor())
-        : ref.read(themeProvider).themeColor.titleColor();
-    final Color descColor = wallpaperMode
-        ? (ref.read(themeProvider).themeColor.descColor())
-        : ref.read(themeProvider).themeColor.descColor();
+    final Color hostColor = ref.read(themeProvider).themeColor.titleColor();
+    final Color descColor = ref.read(themeProvider).themeColor.descColor();
     final Color iconColor = wallpaperMode
         ? (ref.watch(themeProvider).themeColor.loginAgreementText(isDark))
         : ref.read(themeProvider).themeColor.descColor();

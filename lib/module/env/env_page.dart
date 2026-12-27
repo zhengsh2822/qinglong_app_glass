@@ -749,12 +749,10 @@ class EnvItemCell extends StatelessWidget {
                                   style: TextStyle(
                                     fontFamily: 'MiSans',
                                     overflow: TextOverflow.ellipsis,
-                                    color: wallpaperMode
-                                        ? CyberColors.titleWhite
-                                        : ref
-                                              .watch(themeProvider)
-                                              .themeColor
-                                              .titleColor(),
+                                    color: ref
+                                        .watch(themeProvider)
+                                        .themeColor
+                                        .adaptiveTitle(),
                                     fontSize: ref
                                         .watch(themeProvider)
                                         .themeColor
@@ -853,9 +851,10 @@ class EnvItemCell extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: 'MiSans',
                         overflow: TextOverflow.ellipsis,
-                        color: wallpaperMode
-                            ? CyberColors.descColor
-                            : ref.watch(themeProvider).themeColor.descColor(),
+                        color: ref
+                            .watch(themeProvider)
+                            .themeColor
+                            .adaptiveDesc(),
                         fontSize: 12,
                       ),
                     ),

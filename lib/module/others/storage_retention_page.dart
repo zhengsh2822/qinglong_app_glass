@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
@@ -204,8 +203,8 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.only(
           // 列表左右边距只有壁纸版有；主题版的 continuous 卡片通栏
-          left: wallpaperMode ? AppleColors.spaceMd : 0,
-          right: wallpaperMode ? AppleColors.spaceMd : 0,
+          left: ref.watch(themeProvider).themeColor.wallpaperOnlyGap(),
+          right: ref.watch(themeProvider).themeColor.wallpaperOnlyGap(),
           top: AppleColors.spaceMd,
           bottom: MediaQuery.of(context).viewPadding.bottom + 30,
         ),

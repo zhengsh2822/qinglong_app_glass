@@ -321,10 +321,11 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: wallpaperMode ? 'MiSans' : null,
-                    color: wallpaperMode
-                        ? CyberColors.titleWhite
-                        : ref.watch(themeProvider).themeColor.titleColor(),
+                    fontFamily: ref
+                        .watch(themeProvider)
+                        .themeColor
+                        .wallpaperFontFamily(),
+                    color: ref.watch(themeProvider).themeColor.adaptiveTitle(),
                     fontSize: 15,
                   ),
                 ),
@@ -334,9 +335,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: wallpaperMode
-                        ? CyberColors.descColor
-                        : ref.watch(themeProvider).themeColor.descColor(),
+                    color: ref.watch(themeProvider).themeColor.adaptiveDesc(),
                     fontSize: 13,
                   ),
                 ),

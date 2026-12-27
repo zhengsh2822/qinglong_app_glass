@@ -682,9 +682,10 @@ class _JdckPageState extends ConsumerState<JdckPage> {
             final t = curved.value;
 
             // 壁纸包：全屏蒙版的模糊度读「卡片模糊值」，随动画从 0 展开（壁纸版写法）；主题包纯压暗，不用
-            final maskBaseSigma = wallpaperMode
-                ? SpUtil.getDouble(spCardBlurSigma, defValue: 4)
-                : 0.0;
+            final maskBaseSigma = ref
+                .watch(themeProvider)
+                .themeColor
+                .sourceCardBlurSigma();
             return Material(
               color: Colors.transparent,
               child: Stack(

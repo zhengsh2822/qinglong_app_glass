@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/sp_const.dart';
+import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/theme_scope.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 
@@ -72,10 +72,9 @@ class _CardTransitionSourceState extends State<CardTransitionSource> {
 
     final RenderBox? box =
         _key.currentContext?.findRenderObject() as RenderBox?;
-    final Rect? rect =
-        (box != null && box.hasSize)
-            ? box.localToGlobal(Offset.zero) & box.size
-            : null;
+    final Rect? rect = (box != null && box.hasSize)
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
 
     // 卡片内容快照：隐藏真实卡片前构建，与卡片内部布局保持一致。
     final Widget sourceChild = widget.sourceBuilder(context);
@@ -103,16 +102,11 @@ class _CardTransitionSourceState extends State<CardTransitionSource> {
             sourceRect: rect,
             sourceChild: rect == null ? null : sourceChild,
             sourceRadius: 18,
-            // 壁纸包：源卡片实际模糊值（跟随用户的卡片模糊设置）和卡片描边，
-            // 都是壁纸版原样。主题包不读壁纸版的存储键，描边交回主题版路由
-            // 按主题自己取（传 null），模糊用主题版路由里的常量。
-            sourceBlurSigma: wallpaperMode
-                ? SpUtil.getDouble(spCardBlurSigma, defValue: 4)
-                : 0,
+            // 源卡片的模糊值和描边按外观取令牌：壁纸模式 = 卡片模糊设置 + 青色描边；
+            // 其它外观 = 0 + null（交给路由按主题自己取）。
+            sourceBlurSigma: context.themeColors.sourceCardBlurSigma(),
             sourceHighlightOpacity: 0.06,
-            sourceBorderColor: wallpaperMode
-                ? CyberColors.cardStroke
-                : null,
+            sourceBorderColor: context.themeColors.cardStrokeOrNull(),
           ),
         )
         .then((value) {

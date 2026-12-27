@@ -414,16 +414,19 @@ class TaskItemCell extends StatelessWidget {
     // descColor 在壁纸包里读壁纸版的自定义字色，定时规则行是 CyberColors.cyan@0.7；
     // 主题包保持主题版写法（themeColor.xxx()），赛博下也跟随用户自定义字色。
     // 字体：壁纸版三处写死 MiSans，主题版不写（全局主题已设）。
-    final Color titleColor = wallpaperMode
-        ? CyberColors.titleWhite
-        : ref.watch(themeProvider).themeColor.titleColor();
-    final Color scheduleColor = wallpaperMode
-        ? CyberColors.cyan.withValues(alpha: 0.7)
-        : ref.watch(themeProvider).themeColor.descColor();
-    final Color urlColor = wallpaperMode
-        ? CyberColors.descColor
-        : ref.watch(themeProvider).themeColor.descColor();
-    final String? fontFamily = wallpaperMode ? 'MiSans' : null;
+    final Color titleColor = ref
+        .watch(themeProvider)
+        .themeColor
+        .adaptiveTitle();
+    final Color scheduleColor = ref
+        .watch(themeProvider)
+        .themeColor
+        .cyanSoftOrDesc();
+    final Color urlColor = ref.watch(themeProvider).themeColor.adaptiveDesc();
+    final String? fontFamily = ref
+        .watch(themeProvider)
+        .themeColor
+        .wallpaperFontFamily();
     return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.start,

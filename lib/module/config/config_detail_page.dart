@@ -2,7 +2,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -47,10 +46,10 @@ class _ConfigDetailPageState extends ConsumerState<ConfigDetailPage> {
     final _ = ref.watch(themeProvider);
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor:
-          wallpaperMode
-              ? Colors.transparent
-              : ref.watch(themeProvider).themeColor.codeBgColor(),
+      backgroundColor: ref
+          .watch(themeProvider)
+          .themeColor
+          .codeBgWallpaperClear(),
       appBar: QlAppBar(
         canBack: true,
         title: widget.bean.title ?? "",
@@ -85,25 +84,23 @@ class _ConfigDetailPageState extends ConsumerState<ConfigDetailPage> {
           ),
         ],
       ),
-      body:
-          isLoading
-              ? const Center(child: LoadingWidget())
-              : SafeArea(
-                top: false,
-                bottom: false,
-                child: SelectableCodeView(
-                  source: sourceContent ?? "",
-                  language: LanguageUtils.fromFileName(widget.bean.title ?? ""),
-                ),
+      body: isLoading
+          ? const Center(child: LoadingWidget())
+          : SafeArea(
+              top: false,
+              bottom: false,
+              child: SelectableCodeView(
+                source: sourceContent ?? "",
+                language: LanguageUtils.fromFileName(widget.bean.title ?? ""),
               ),
+            ),
     );
   }
 
   Future<void> _loadContent() async {
     if (!mounted) return;
-    HttpResponse<String> result = await SingleAccountPageState.ofApi(
-      context,
-    ).content(widget.bean.value!);
+    HttpResponse<String> result = await SingleAccountPageState.ofApi(context)
+        .content(widget.bean.value!);
     if (!mounted) return;
     if (result.success && result.bean != null) {
       _applyContent(result.bean!);

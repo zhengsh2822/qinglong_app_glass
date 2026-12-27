@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/utils/webdav_backup_utils.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
@@ -98,9 +97,10 @@ class _ConfigEditPageState extends ConsumerState<ConfigEditPage> {
     final _ = ref.watch(themeProvider);
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: wallpaperMode
-          ? Colors.transparent
-          : ref.watch(themeProvider).themeColor.codeBgColor(),
+      backgroundColor: ref
+          .watch(themeProvider)
+          .themeColor
+          .codeBgWallpaperClear(),
       appBar: QlAppBar(
         canBack: true,
         backCall: () {

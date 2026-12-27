@@ -2,10 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
-import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
@@ -17,7 +15,8 @@ import 'package:qinglong_app/utils/extension.dart';
 import '../../main.dart';
 import '../config/config_detail_page.dart';
 import '../subscribe/add_subscribe_page.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+
+import 'package:qinglong_app/base/ui/app_text_field.dart';
 
 class AddEnvPage extends ConsumerStatefulWidget {
   final EnvBean? envBean;
@@ -49,8 +48,9 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
       // 若 name/value 完全相同会违反唯一约束导致创建失败，改名后才能保存副本
       envBean = EnvBean();
       final String? rawName = widget.envBean?.name;
-      _nameController.text =
-          (rawName == null || rawName.isEmpty) ? "" : "${rawName}_copy";
+      _nameController.text = (rawName == null || rawName.isEmpty)
+          ? ""
+          : "${rawName}_copy";
       _valueController.text = widget.envBean?.value ?? "";
       _remarkController.text = widget.envBean?.remarks ?? "";
     } else if (widget.envBean != null) {
@@ -76,120 +76,88 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
             },
           ),
         ],
-        title:
-            (envBean.name == null || envBean.name!.isEmpty)
-                ? "新增环境变量"
-                : "编辑环境变量",
+        title: (envBean.name == null || envBean.name!.isEmpty)
+            ? "新增环境变量"
+            : "编辑环境变量",
       ),
       body: KeyboardAvoidingView(
         child: SingleChildScrollView(
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height - kToolbarHeight,
-          child: Column(
-            mainAxisSize: MainAxisSize.max,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 15),
-                    const TitleWidget("名称", required: true),
-                    const SizedBox(height: 10),
-                    // 壁纸包：GlassTextField（内置可复制菜单）；主题包：主题版的裸 TextField
-                    wallpaperMode
-                        ? GlassTextField(
-                            focusNode:
-                                (envBean.sId == null || envBean.sId!.isEmpty)
-                                    ? focusNode
-                                    : null,
-                            controller: _nameController,
-                            hintText: "请输入名称",
-                            // 固定单行：输入框不随字符数撑高
-                            maxLines: 1,
-                            minLines: 1,
-                          )
-                        : TextField(
-                            contextMenuBuilder: copyableEditableTextMenu,
-                            focusNode:
-                                (envBean.sId == null || envBean.sId!.isEmpty)
-                                    ? focusNode
-                                    : null,
-                            controller: _nameController,
-                            // 固定单行：输入框不随字符数撑高
-                            maxLines: 1,
-                            minLines: 1,
-                            decoration: const InputDecoration(
-                              hintText: "请输入名称",
-                            ),
-                            autofocus: false,
-                          ),
-                  ],
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height - kToolbarHeight,
+            child: Column(
+              mainAxisSize: MainAxisSize.max,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 15),
+                      const TitleWidget("名称", required: true),
+                      const SizedBox(height: 10),
+                      // 壁纸包：GlassTextField（内置可复制菜单）；主题包：主题版的裸 TextField
+                      AppTextField(
+                        controller: _nameController,
+                        focusNode: (envBean.sId == null || envBean.sId!.isEmpty)
+                            ? focusNode
+                            : null,
+                        hintText: "请输入名称",
+                        maxLines: 1,
+                        minLines: 1,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 15),
-                    const TitleWidget("值", required: true),
-                    const SizedBox(height: 10),
-                    SelectionFollowTextField(
-                      debugLabel: 'AddEnvPage:值',
-                      focusNode:
-                          (envBean.sId == null || envBean.sId!.isEmpty)
-                              ? null
-                              : focusNode,
-                      controller: _valueController,
-                      // 随内容增长，最多 4 行；超过后在框内滚动，不再继续撑高
-                      maxLines: 4,
-                      minLines: 1,
-                      decoration: const InputDecoration(hintText: "请输入值"),
-                      autofocus: false,
-                    ),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 15),
+                      const TitleWidget("值", required: true),
+                      const SizedBox(height: 10),
+                      SelectionFollowTextField(
+                        debugLabel: 'AddEnvPage:值',
+                        focusNode: (envBean.sId == null || envBean.sId!.isEmpty)
+                            ? null
+                            : focusNode,
+                        controller: _valueController,
+                        // 随内容增长，最多 4 行；超过后在框内滚动，不再继续撑高
+                        maxLines: 4,
+                        minLines: 1,
+                        decoration: const InputDecoration(hintText: "请输入值"),
+                        autofocus: false,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 15),
-                    const TitleWidget("备注"),
-                    const SizedBox(height: 10),
-                    wallpaperMode
-                        ? GlassTextField(
-                            // 固定单行：超出内容左右滑动查看
-                            maxLines: 1,
-                            minLines: 1,
-                            controller: _remarkController,
-                            hintText: "请输入备注",
-                          )
-                        : TextField(
-                            contextMenuBuilder: copyableEditableTextMenu,
-                            // 固定单行：超出内容左右滑动查看
-                            maxLines: 1,
-                            minLines: 1,
-                            controller: _remarkController,
-                            decoration: const InputDecoration(
-                              hintText: "请输入备注",
-                            ),
-                            autofocus: false,
-                          ),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 15),
+                      const TitleWidget("备注"),
+                      const SizedBox(height: 10),
+                      AppTextField(
+                        controller: _remarkController,
+                        hintText: "请输入备注",
+                        maxLines: 1,
+                        minLines: 1,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      )),
+      ),
     );
   }
 
@@ -206,8 +174,8 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
       // 青龙 2.25+：环境变量名称不可使用任务运行控制保留名 / 非法字符
       // （后端写操作会返回 400「环境变量名称不可使用」，这里提前拦截）
       final bool is25 = getIt<SystemBean>(
-        instanceName:
-            (SingleAccountPageState.of(context)?.index ?? 0).toString(),
+        instanceName: (SingleAccountPageState.of(context)?.index ?? 0)
+            .toString(),
       ).isUpperVersion2_25_0();
       if (is25 && !EnvBean.isAllowedTaskEnvName(_nameController.text)) {
         "环境变量名称不可使用（不能以 QL/BASH_/NODE_ 等保留前缀开头）".toast();
@@ -221,15 +189,14 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
 
       await EasyLoading.show(status: " 提交中");
       if (!mounted) return;
-      HttpResponse<NullResponse> response = await SingleAccountPageState.ofApi(
-        context,
-      ).addEnv(
-        _nameController.text,
-        _valueController.text,
-        _remarkController.text,
-        id: envBean.id,
-        nId: envBean.nId,
-      );
+      HttpResponse<NullResponse> response =
+          await SingleAccountPageState.ofApi(context).addEnv(
+            _nameController.text,
+            _valueController.text,
+            _remarkController.text,
+            id: envBean.id,
+            nId: envBean.nId,
+          );
       if (!mounted) return;
       await EasyLoading.show(status: " 提交中");
       if (!mounted) return;
@@ -240,9 +207,7 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
       if (!mounted) return;
       if (response.success) {
         final bool editing = envBean.sId != null && envBean.sId!.isNotEmpty;
-        (editing
-                ? "修改成功${envBean.status == 1 ? ",并自动启用" : ""}"
-                : "新增成功")
+        (editing ? "修改成功${envBean.status == 1 ? ",并自动启用" : ""}" : "新增成功")
             .toast();
         // 编辑：留在本页继续调整；新增：接口不返回新记录 ID，返回列表避免重复新增
         if (!editing) Navigator.of(context).pop();

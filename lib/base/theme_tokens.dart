@@ -901,6 +901,151 @@ abstract final class AppTokens {
     white: (c) => Clip.none,
     cyber: (c) => Clip.antiAlias,
   );
+
+  // ---------- 壁纸模式分支收敛（wallpaperMode ? 甲 : 乙） ----------
+  /// 标题字色：壁纸模式取赛博 / 壁纸版主字色，其它外观跟主题标题字色
+  static final AppToken<Color> adaptiveTitle = AppToken(
+    light: (c) => c.titleColor(),
+    white: (c) => c.titleColor(),
+    cyber: (c) => c.titleColor(),
+    wallpaper: (c) => CyberColors.titleWhite,
+  );
+
+  /// 说明字色：壁纸模式取赛博 / 壁纸版次字色，其它外观跟主题说明字色
+  static final AppToken<Color> adaptiveDesc = AppToken(
+    light: (c) => c.descColor(),
+    white: (c) => c.descColor(),
+    cyber: (c) => c.descColor(),
+    wallpaper: (c) => CyberColors.descColor,
+  );
+
+  /// 标题字色：壁纸模式用固定主字色，其它外观跟主题标题字色
+  static final AppToken<Color> titleTextOrTheme = AppToken(
+    light: (c) => c.titleColor(),
+    white: (c) => c.titleColor(),
+    cyber: (c) => c.titleColor(),
+    wallpaper: (c) => c.titleText(),
+  );
+
+  /// 说明字色：壁纸模式用搜索框说明色，其它外观跟主题说明色
+  static final AppToken<Color> searchDescOrTheme = AppToken(
+    light: (c) => c.descColor(),
+    white: (c) => c.descColor(),
+    cyber: (c) => c.descColor(),
+    wallpaper: (c) => c.searchDescText(),
+  );
+
+  /// 说明字色：壁纸模式用登录页说明色，其它外观跟主题说明色
+  static final AppToken<Color> loginDescOrTheme = AppToken(
+    light: (c) => c.descColor(),
+    white: (c) => c.descColor(),
+    cyber: (c) => c.descColor(),
+    wallpaper: (c) => c.loginDescText(),
+  );
+
+  /// 搜索框次要文字 / 图标色：壁纸模式用说明色，其它外观用占位色
+  static final AppToken<Color> searchDescOrHint = AppToken(
+    light: (c) => c.hintText(),
+    white: (c) => c.hintText(),
+    cyber: (c) => c.hintText(),
+    wallpaper: (c) => c.searchDescText(),
+  );
+
+  /// 脚本页底色：壁纸模式透明透出壁纸，其它外观用脚本页底色
+  static final AppToken<Color> codeBgWallpaperClear = AppToken(
+    light: (c) => c.codeBgColor(),
+    white: (c) => c.codeBgColor(),
+    cyber: (c) => c.codeBgColor(),
+    wallpaper: (c) => Colors.transparent,
+  );
+
+  /// 强调色：壁纸模式青色，其它外观主题主色
+  static final AppToken<Color> cyanOrPrimary = AppToken(
+    light: (c) => _primaryColor,
+    white: (c) => _primaryColor,
+    cyber: (c) => _primaryColor,
+    wallpaper: (c) => CyberColors.cyan,
+  );
+
+  /// 订阅页定时规则字色：壁纸模式淡青色，其它外观跟主题说明色
+  static final AppToken<Color> cyanSoftOrDesc = AppToken(
+    light: (c) => c.descColor(),
+    white: (c) => c.descColor(),
+    cyber: (c) => c.descColor(),
+    wallpaper: (c) => CyberColors.cyan.withValues(alpha: 0.7),
+  );
+
+  /// 登录输入框文字样式
+  static final AppToken<TextStyle> loginInputTextStyle = AppToken(
+    light: (c) => TextStyle(fontSize: 16, color: c.titleColor()),
+    white: (c) => TextStyle(fontSize: 16, color: c.titleColor()),
+    cyber: (c) => TextStyle(fontSize: 16, color: c.titleColor()),
+    wallpaper: (c) => c.loginInputStyle(),
+  );
+
+  /// 登录输入框占位文字样式
+  static final AppToken<TextStyle> loginHintTextStyle = AppToken(
+    light: (c) => TextStyle(fontSize: 15, color: c.hintColor()),
+    white: (c) => TextStyle(fontSize: 15, color: c.hintColor()),
+    cyber: (c) => TextStyle(fontSize: 15, color: c.hintColor()),
+    wallpaper: (c) => c.loginHintStyle(),
+  );
+
+  /// 卡片描边：壁纸模式青色描边，其它外观不描（用组件默认）
+  static final AppToken<Color?> cardStrokeOrNull = AppToken(
+    light: (c) => null,
+    white: (c) => null,
+    cyber: (c) => null,
+    wallpaper: (c) => CyberColors.cardStroke,
+  );
+
+  /// 等宽字体：壁纸模式不指定，其它外观用赛博等宽字体
+  static final AppToken<String?> monoFontElseNone = AppToken(
+    light: (c) => CyberColors.monoFont,
+    white: (c) => CyberColors.monoFont,
+    cyber: (c) => CyberColors.monoFont,
+    wallpaper: (c) => null,
+  );
+
+  /// 间距：壁纸模式 16，其它外观 0
+  static final AppToken<double> wallpaperOnlyGap = AppToken(
+    light: (c) => 0,
+    white: (c) => 0,
+    cyber: (c) => 0,
+    wallpaper: (c) => AppleColors.spaceMd,
+  );
+
+  /// 间距：壁纸模式 0，其它外观 16
+  static final AppToken<double> themeOnlyGap = AppToken(
+    light: (c) => AppleColors.spaceMd,
+    white: (c) => AppleColors.spaceMd,
+    cyber: (c) => AppleColors.spaceMd,
+    wallpaper: (c) => 0,
+  );
+
+  /// 卡片展开转场里源卡片的模糊值：壁纸模式跟随卡片模糊设置，其它外观 0
+  static final AppToken<double> sourceCardBlurSigma = AppToken(
+    light: (c) => 0,
+    white: (c) => 0,
+    cyber: (c) => 0,
+    wallpaper: (c) => SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+  );
+
+  /// 字体：壁纸模式 MiSans，其它外观用主题默认字体
+  static final AppToken<String?> wallpaperFontFamily = AppToken(
+    light: (c) => null,
+    white: (c) => null,
+    cyber: (c) => null,
+    wallpaper: (c) => 'MiSans',
+  );
+
+  /// 是否壁纸模式（只给带参数的令牌内部用）
+  static final AppToken<bool> wallpaperFlag = AppToken(
+    light: (c) => false,
+    white: (c) => false,
+    cyber: (c) => false,
+    wallpaper: (c) => true,
+  );
 }
 
 /// 页面取令牌的入口：`ref.watch(themeProvider).themeColor.xxx()`
@@ -1200,6 +1345,60 @@ extension ThemeTokenX on ThemeColors {
   /// 仪表盘标签裁剪
   Clip dashboardClip() => resolve(AppTokens.dashboardClip);
 
+  /// 标题字色：壁纸模式取赛博 / 壁纸版主字色，其它外观跟主题标题字色
+  Color adaptiveTitle() => resolve(AppTokens.adaptiveTitle);
+
+  /// 说明字色：壁纸模式取赛博 / 壁纸版次字色，其它外观跟主题说明字色
+  Color adaptiveDesc() => resolve(AppTokens.adaptiveDesc);
+
+  /// 标题字色：壁纸模式用固定主字色，其它外观跟主题标题字色
+  Color titleTextOrTheme() => resolve(AppTokens.titleTextOrTheme);
+
+  /// 说明字色：壁纸模式用搜索框说明色，其它外观跟主题说明色
+  Color searchDescOrTheme() => resolve(AppTokens.searchDescOrTheme);
+
+  /// 说明字色：壁纸模式用登录页说明色，其它外观跟主题说明色
+  Color loginDescOrTheme() => resolve(AppTokens.loginDescOrTheme);
+
+  /// 搜索框次要文字 / 图标色：壁纸模式用说明色，其它外观用占位色
+  Color searchDescOrHint() => resolve(AppTokens.searchDescOrHint);
+
+  /// 脚本页底色：壁纸模式透明透出壁纸，其它外观用脚本页底色
+  Color codeBgWallpaperClear() => resolve(AppTokens.codeBgWallpaperClear);
+
+  /// 强调色：壁纸模式青色，其它外观主题主色
+  Color cyanOrPrimary() => resolve(AppTokens.cyanOrPrimary);
+
+  /// 订阅页定时规则字色：壁纸模式淡青色，其它外观跟主题说明色
+  Color cyanSoftOrDesc() => resolve(AppTokens.cyanSoftOrDesc);
+
+  /// 登录输入框文字样式
+  TextStyle loginInputTextStyle() => resolve(AppTokens.loginInputTextStyle);
+
+  /// 登录输入框占位文字样式
+  TextStyle loginHintTextStyle() => resolve(AppTokens.loginHintTextStyle);
+
+  /// 卡片描边：壁纸模式青色描边，其它外观不描（用组件默认）
+  Color? cardStrokeOrNull() => resolve(AppTokens.cardStrokeOrNull);
+
+  /// 等宽字体：壁纸模式不指定，其它外观用赛博等宽字体
+  String? monoFontElseNone() => resolve(AppTokens.monoFontElseNone);
+
+  /// 间距：壁纸模式 16，其它外观 0
+  double wallpaperOnlyGap() => resolve(AppTokens.wallpaperOnlyGap);
+
+  /// 间距：壁纸模式 0，其它外观 16
+  double themeOnlyGap() => resolve(AppTokens.themeOnlyGap);
+
+  /// 卡片展开转场里源卡片的模糊值：壁纸模式跟随卡片模糊设置，其它外观 0
+  double sourceCardBlurSigma() => resolve(AppTokens.sourceCardBlurSigma);
+
+  /// 字体：壁纸模式 MiSans，其它外观用主题默认字体
+  String? wallpaperFontFamily() => resolve(AppTokens.wallpaperFontFamily);
+
+  /// 是否壁纸模式（只给带参数的令牌内部用）
+  bool wallpaperFlag() => resolve(AppTokens.wallpaperFlag);
+
   /// 状态文字：深色配色用状态色，浅色配色用普通标题色
   Color stateText(Color dark) => onDarkPalette ? dark : titleColor();
 
@@ -1262,4 +1461,8 @@ extension ThemeTokenX on ThemeColors {
   Color loginAgreementText(bool isDark) => onDarkPalette
       ? CyberColors.descColor
       : (isDark ? Colors.white54 : Colors.black45);
+
+  /// 字重：壁纸模式用固定值，其它外观跟全局字重设置（页面把全局字重传进来）
+  FontWeight? wallpaperFixedWeight(FontWeight? wallpaper, FontWeight other) =>
+      resolve(AppTokens.wallpaperFlag) ? wallpaper : other;
 }

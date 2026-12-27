@@ -1410,9 +1410,10 @@ class TaskItemCell extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 12,
                                       // 主题包保留主题版的等宽字体；壁纸包不指定（壁纸版写法）
-                                      fontFamily: wallpaperMode
-                                          ? null
-                                          : CyberColors.monoFont,
+                                      fontFamily: ref
+                                          .watch(themeProvider)
+                                          .themeColor
+                                          .monoFontElseNone(),
                                       color: cronColor,
                                     ),
                                   ),

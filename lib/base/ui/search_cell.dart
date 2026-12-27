@@ -60,9 +60,10 @@ class _SearchCellState extends ConsumerState<SearchCell> {
     final Color textColor = ref.watch(themeProvider).themeColor.titleText();
     // 占位色按包分流：壁纸包读壁纸版自定义次字色（壁纸版写法）；
     // 主题包用常量 hintGray（主题版写法）
-    final Color hintColor = wallpaperMode
-        ? (ref.watch(themeProvider).themeColor.searchDescText())
-        : (ref.watch(themeProvider).themeColor.hintText());
+    final Color hintColor = ref
+        .watch(themeProvider)
+        .themeColor
+        .searchDescOrHint();
     final Color iconColor = ref.watch(themeProvider).themeColor.searchIcon();
 
     // 胶囊内容（两包一致）：图标在左 + 输入框 + 清除按钮

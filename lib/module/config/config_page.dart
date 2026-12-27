@@ -274,14 +274,15 @@ class ConfigCell extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 // 取色、字重、字体按包分流：壁纸包读壁纸版自定义字色（MiSans），
                 // 主题包跟随主题取色和全局字重（四档 400/500/600/700），统一三个模式
-                color: wallpaperMode
-                    ? (ref.watch(themeProvider).themeColor.titleText())
-                    : ref.watch(themeProvider).themeColor.titleColor(),
+                color: ref.watch(themeProvider).themeColor.titleTextOrTheme(),
                 fontSize: 17,
                 fontWeight: wallpaperMode
                     ? (ref.watch(themeProvider).themeColor.configTitleWeight())
                     : FontWeight(ref.watch(textWeightProvider)),
-                fontFamily: wallpaperMode ? 'MiSans' : null,
+                fontFamily: ref
+                    .watch(themeProvider)
+                    .themeColor
+                    .wallpaperFontFamily(),
               ),
             ),
           ),
