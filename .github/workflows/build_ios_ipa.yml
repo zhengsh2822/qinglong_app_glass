@@ -44,6 +44,7 @@ jobs:
         run: flutter build ios --release --no-codesign
 
       - name: Package unsigned IPA
+        id: pack
         # 产物名带版本号，上传到 Release 时能分清（之前叫 qinglong_app_ios_unsigned.ipa）。
         # iOS 的 demo 渠道需要 Xcode scheme（没有 Mac，本地验证不了），暂不提供。
         run: |
@@ -58,6 +59,7 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.meta.outputs.ipa_name }}
-          path: ${{ steps.meta.outputs.ipa_name }}.ipa
+          # ipa_name 是上一步（id: pack）写的，不是 Resolve version 那一步（id: meta）
+          name: ${{ steps.pack.outputs.ipa_name }}
+          path: ${{ steps.pack.outputs.ipa_name }}.ipa
           if-no-files-found: error
