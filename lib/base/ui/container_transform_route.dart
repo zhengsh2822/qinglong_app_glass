@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'container_reveal.dart';
+import 'route_page_backdrop.dart';
 
 /// 「共享容器」转场路由（账号卡片 → 切换账号页）。
 ///
@@ -47,6 +48,7 @@ class ContainerTransformRoute extends PageRoute<void> {
     this.sourceHighlightOpacity = 0.06,
     this.sourceBorderColor = const Color(0xFF00F0FF),
     this.pageBackground = const Color(0xFF080808),
+    this.followAppearance = false,
     this.duration = const Duration(milliseconds: 480),
     super.settings,
   }) {
@@ -113,6 +115,11 @@ class ContainerTransformRoute extends PageRoute<void> {
   final Color sourceBorderColor;
 
   final Color pageBackground;
+
+  /// 容器的整页背景和底色按**当前外观**取（见 [routeAccountBackdrop]）：每次构建时
+  /// 重新求值，推入后切换外观也跟随。开启后忽略 [background] / [pageBackground]。
+  final bool followAppearance;
+
   final Duration duration;
 
   @override
@@ -155,6 +162,10 @@ class ContainerTransformRoute extends PageRoute<void> {
     // 收回阶段整页 IgnorePointer：正在收回的面板不应再吃输入，否则收回
     // 期间点标题/卡片无响应（表现=收回不支持打断）。展开与静止阶段保持
     // 可交互（展开中可打断返回）。
+    // followAppearance：按当前外观取（Theme.of 在这里登记依赖，切换外观时随主题重建）
+    final (:background, :pageBackground) = followAppearance
+        ? routeAccountBackdrop(context)
+        : (background: this.background, pageBackground: this.pageBackground);
     return IgnorePointer(
       ignoring: animation.status == AnimationStatus.reverse,
       child: ContainerReveal(

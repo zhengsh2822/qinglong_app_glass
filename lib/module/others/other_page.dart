@@ -24,7 +24,6 @@ import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/feature_grid.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
-import 'package:qinglong_app/base/ui/wallpaper_background.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/feature_icons.dart';
 import 'package:qinglong_app/module/in_app_purchase_page.dart';
@@ -280,10 +279,10 @@ class OtherPageState extends ConsumerState<OtherPage>
           ContainerTransformRoute(
             sourceRect: rect,
             sourceChild: sourceChild,
-            // 壁纸版：展开容器内必须带壁纸框架，不能回落成纯色底
-            background: const WallpaperBackground(cacheBlur: true),
+            // 容器里的壁纸层和底色按当前外观取（壁纸模式：展开容器内必须带壁纸
+            // 框架，不能回落成纯色底——壁纸版原样，见 routeAccountBackdrop）
+            followAppearance: true,
             sourceBlurSigma: SpUtil.getDouble(spCardBlurSigma, defValue: 10),
-            pageBackground: const Color(0xFF080A0D),
             pageBuilder: (context, animation) =>
                 ChangeAccountPage(animation: animation),
           ),

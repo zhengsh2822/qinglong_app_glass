@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/ui/container_reveal.dart';
 import 'package:qinglong_app/base/ui/page_tap_origin.dart';
-import 'package:qinglong_app/base/ui/wallpaper_background.dart';
+import 'package:qinglong_app/base/ui/route_page_backdrop.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/utils/ql_debug_log.dart';
 
-/// 自带壁纸背景 + 统一容器转场的路由。
+/// 壁纸模式下推入页面用的路由：统一容器转场，整页背景按**当前外观**取
+/// （壁纸层 / 主题页面底色，见 [RoutePageBackdrop]）——在二级页上关闭壁纸模式时
+/// 路由不会换成主题版的 [ContainerPageRoute]，背景要自己跟着变。
 ///
 /// 页面转场动画二选一（SP [spClassicPageTransition]，构造时读一次本次路由
 /// 生命周期内不变）：
@@ -83,10 +85,9 @@ class WallpaperPageRoute<T> extends PageRoute<T> {
   bool get opaque => false;
 
   @override
-  Duration get transitionDuration =>
-      _classic
-          ? const Duration(milliseconds: 400)
-          : const Duration(milliseconds: 480);
+  Duration get transitionDuration => _classic
+      ? const Duration(milliseconds: 400)
+      : const Duration(milliseconds: 480);
 
   @override
   Duration get reverseTransitionDuration => transitionDuration;
@@ -116,17 +117,15 @@ class WallpaperPageRoute<T> extends PageRoute<T> {
     //    采到隔离层内的空内容，透明度到 1.0（完全展开）才恢复。
     // 代价是转场期间毛玻璃实时渲染（成本与首页滚动同级，容器转场不缩放
     // 页面，可承受）；壁纸仍在 ContainerReveal 的壁纸层随窗口渐显。
-    // 经典模式没有 ContainerReveal 壳——页面自身透明，必须垫壁纸背景层
-    // （跟随路由的 blurSigma/blurTint 参数），否则页面全黑无背景。
+    // 经典模式没有 ContainerReveal 壳——页面自身透明，必须垫整页背景
+    // （壁纸层跟随路由的 blurSigma/blurTint 参数），否则页面全黑无背景。
+    // 按**当前外观**取（见 RoutePageBackdrop）：在二级页上关掉壁纸模式时路由不会换成
+    // 主题版的同类，底色要跟着变成主题页面底色。
     if (_classic) {
       return Stack(
         fit: StackFit.expand,
         children: [
-          WallpaperBackground(
-            overrideBlurSigma: blurSigma,
-            overrideBlurTint: blurTintColor,
-            cacheBlur: true,
-          ),
+          RoutePageBackdrop(blurSigma: blurSigma, blurTint: blurTintColor),
           builder(context),
         ],
       );
@@ -140,22 +139,16 @@ class WallpaperPageRoute<T> extends PageRoute<T> {
   /// 原有 secondary 变换，不会双重叠加。容器展开模式返回 null，下层保持
   /// 原行为（容器转场不依赖下层变换）。
   @override
-  DelegatedTransitionBuilder? get delegatedTransition =>
-      _classic
-          ? (
-            context,
-            animation,
-            secondaryAnimation,
-            allowSnapshotting,
-            child,
-          ) => _classicDelegatedTransition(
-            context,
-            animation,
-            secondaryAnimation,
-            allowSnapshotting,
-            child,
-          )
-          : null;
+  DelegatedTransitionBuilder? get delegatedTransition => _classic
+      ? (context, animation, secondaryAnimation, allowSnapshotting, child) =>
+            _classicDelegatedTransition(
+              context,
+              animation,
+              secondaryAnimation,
+              allowSnapshotting,
+              child,
+            )
+      : null;
 
   static Widget? _classicDelegatedTransition(
     BuildContext context,
@@ -165,16 +158,14 @@ class WallpaperPageRoute<T> extends PageRoute<T> {
     Widget? child,
   ) {
     return SlideTransition(
-      position: Tween<Offset>(
-        begin: Offset.zero,
-        end: const Offset(-0.30, 0),
-      ).animate(
-        CurvedAnimation(
-          parent: secondaryAnimation,
-          curve: Curves.linearToEaseOut,
-          reverseCurve: Curves.easeInToLinear,
-        ),
-      ),
+      position: Tween<Offset>(begin: Offset.zero, end: const Offset(-0.30, 0))
+          .animate(
+            CurvedAnimation(
+              parent: secondaryAnimation,
+              curve: Curves.linearToEaseOut,
+              reverseCurve: Curves.easeInToLinear,
+            ),
+          ),
       transformHitTests: false,
       child: AnimatedBuilder(
         animation: secondaryAnimation,
@@ -218,12 +209,13 @@ class WallpaperPageRoute<T> extends PageRoute<T> {
         fit: StackFit.expand,
         children: [
           SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(1, 0),
-              end: Offset.zero,
-            ).animate(
-              CurvedAnimation(parent: animation, curve: Curves.linearToEaseOut),
-            ),
+            position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+                .animate(
+                  CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.linearToEaseOut,
+                  ),
+                ),
             child: child,
           ),
           Positioned(
@@ -243,18 +235,17 @@ class WallpaperPageRoute<T> extends PageRoute<T> {
     }
 
     final Size screen = MediaQuery.sizeOf(context);
-    // 容器霜化层：与账号页 ContainerTransformRoute 同配方，跟随用户的卡片
-    // 模糊设置。展开前段窗口是一块「逐渐结霜的玻璃面板」（实时模糊旧页面），
-    // 配合壁纸渐显，模糊全程连续过渡，不会清晰→模糊硬切。
-    final double frostSigma =
-        sourceBlurSigma > 0.01
-            ? sourceBlurSigma
-            : SpUtil.getDouble(spCardBlurSigma, defValue: 10);
     // pageBackground：收回完成帧（animation=0）的容器底色。路由移除后该帧
     // 因合成层清理延迟还会显示 ~0.3s——垫上 scaffoldBackgroundColor 后完成帧
     // 与首页卡片视觉一致，残留不可见（主题版同款参数，壁纸版此前漏传导致
     // 二级页内容透在壁纸上显形 = "卡片闪烁/残留"）。
     final Color pageBackground = Theme.of(context).scaffoldBackgroundColor;
+    // 描边和结霜模糊按当前外观取：在二级页上关掉壁纸模式后，收回动画按主题版的样子走
+    final (:stroke, :frostSigma) = routeContainerMaterial(
+      context,
+      sourceBorderColor: sourceBorderColor,
+      sourceBlurSigma: sourceBlurSigma,
+    );
     // 收回阶段整页 IgnorePointer：正在溶解的面板不应再吃输入，否则收回
     // 期间点下层页面无响应（表现=收回不支持打断）。展开与静止阶段保持
     // 可交互（展开中可打断返回）。
@@ -263,16 +254,16 @@ class WallpaperPageRoute<T> extends PageRoute<T> {
       child: ContainerReveal(
         animation: animation,
         originRect: _resolveOrigin(screen),
-        background: WallpaperBackground(
-          overrideBlurSigma: blurSigma,
-          overrideBlurTint: blurTintColor,
-          cacheBlur: true,
+        // 容器里的壁纸层：壁纸模式才垫（按当前外观取）
+        background: routeContainerBackground(
+          blurSigma: blurSigma,
+          blurTint: blurTintColor,
         ),
         sourceChild: sourceChild,
         sourceRadius: sourceRadius,
         sourceBlurSigma: frostSigma,
         sourceHighlightOpacity: sourceHighlightOpacity,
-        sourceBorderColor: sourceBorderColor,
+        sourceBorderColor: stroke,
         pageBackground: pageBackground,
         // pageFade 保持 null：页面层透明度会破坏卡片实时模糊（见 buildPage 注释），
         // 内容在展开窗口内以全透明度直接呈现。

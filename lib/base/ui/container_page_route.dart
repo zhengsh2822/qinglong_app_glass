@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/ui/container_reveal.dart';
 import 'package:qinglong_app/base/ui/container_transform_route.dart';
 import 'package:qinglong_app/base/ui/page_tap_origin.dart';
+import 'package:qinglong_app/base/ui/route_page_backdrop.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 
 /// 主题版全局容器展开转场路由（同步自壁纸版 WallpaperPageRoute，剔除
@@ -153,15 +153,14 @@ class ContainerPageRoute<T> extends PageRoute<T> {
     // 经典模式没有 ContainerReveal 壳（无整页底色），而本 App 有透明
     // Scaffold 页面（文件备份 / WebDAV备份 / 备份与恢复），滑入完成后下层
     // 路由的卡片与文字仍会从透明区域透出 = Issue #4「非赛博模式菜单叠影」。
-    // 与壁纸版 WallpaperPageRoute 同款做法：页面自身下垫整页背景（壁纸版
-    // 垫壁纸层，主题版垫主题页面底色，与 ContainerReveal 的 pageBackground
-    // 同源，浅色/暗色/赛博自动跟随）。
+    // 所以页面自身下垫整页背景，按**当前外观**取（见 RoutePageBackdrop）：在二级页上
+    // 把壁纸模式打开时路由不会换成本路由的壁纸版同类，底色一透明下层页面就会透出来。
     // ⚠️ 不能改用 opaque=true 来遮下层：Android 预测性返回手势直接改
     // controller.value、动画状态不变，opaque 路由在手势期间仍会跳过下层
     // 绘制，导致「关闭打断/侧滑取消」动画失效（release_211 实测回归）。
-    return ColoredBox(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: page,
+    return Stack(
+      fit: StackFit.expand,
+      children: [const RoutePageBackdrop(), page],
     );
   }
 
@@ -178,22 +177,21 @@ class ContainerPageRoute<T> extends PageRoute<T> {
   /// 视差/压暗完全不生效（壁纸版用闭包写法正是为此）。容器展开模式返回
   /// null，下层保持原行为。
   @override
-  DelegatedTransitionBuilder? get delegatedTransition =>
-      _classic
-          ? (
-              BuildContext context,
-              Animation<double> animation,
-              Animation<double> secondaryAnimation,
-              bool allowSnapshotting,
-              Widget? child,
-            ) => _classicDelegatedTransition(
-              context,
-              animation,
-              secondaryAnimation,
-              allowSnapshotting,
-              child,
-            )
-          : null;
+  DelegatedTransitionBuilder? get delegatedTransition => _classic
+      ? (
+          BuildContext context,
+          Animation<double> animation,
+          Animation<double> secondaryAnimation,
+          bool allowSnapshotting,
+          Widget? child,
+        ) => _classicDelegatedTransition(
+          context,
+          animation,
+          secondaryAnimation,
+          allowSnapshotting,
+          child,
+        )
+      : null;
 
   static Widget? _classicDelegatedTransition(
     BuildContext context,
@@ -203,14 +201,14 @@ class ContainerPageRoute<T> extends PageRoute<T> {
     Widget? child,
   ) {
     return SlideTransition(
-      position: Tween<Offset>(
-        begin: Offset.zero,
-        end: const Offset(-0.30, 0),
-      ).animate(CurvedAnimation(
-        parent: secondaryAnimation,
-        curve: Curves.linearToEaseOut,
-        reverseCurve: Curves.easeInToLinear,
-      )),
+      position: Tween<Offset>(begin: Offset.zero, end: const Offset(-0.30, 0))
+          .animate(
+            CurvedAnimation(
+              parent: secondaryAnimation,
+              curve: Curves.linearToEaseOut,
+              reverseCurve: Curves.easeInToLinear,
+            ),
+          ),
       transformHitTests: false,
       child: AnimatedBuilder(
         animation: secondaryAnimation,
@@ -246,24 +244,23 @@ class ContainerPageRoute<T> extends PageRoute<T> {
     // 随动画反向自动滑回右侧，无需单独处理 pop
     if (_classic) {
       return SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(1, 0),
-          end: Offset.zero,
-        ).animate(
-          CurvedAnimation(parent: animation, curve: Curves.linearToEaseOut),
-        ),
+        position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+            .animate(
+              CurvedAnimation(parent: animation, curve: Curves.linearToEaseOut),
+            ),
         child: child,
       );
     }
 
     final Size screen = MediaQuery.sizeOf(context);
-    final ThemeData theme = Theme.of(context);
-    final Color pageBackground = theme.scaffoldBackgroundColor;
-    // 与 CapsuleGlowCard 同款描边：深色背景（赛博）→ 青色，浅色 → 白色。
-    // scaffoldBackgroundColor 亮度是可靠的主题模式信号（避免引入 Consumer）。
-    final Color stroke = theme.scaffoldBackgroundColor.computeLuminance() < 0.2
-        ? CyberColors.cyan.withValues(alpha: 0.2)
-        : Colors.white;
+    // 收回完成帧（animation=0）的容器底色，和页面底色同源（壁纸模式下是透明，
+    // 所以壁纸模式还要在容器里垫壁纸层，见下面的 background）
+    final Color pageBackground = Theme.of(context).scaffoldBackgroundColor;
+    // 描边和结霜模糊按当前外观取：在二级页上切到壁纸模式后，收回动画也按壁纸版的样子走
+    final (:stroke, :frostSigma) = routeContainerMaterial(
+      context,
+      sourceBorderColor: sourceBorderColor,
+    );
 
     // 收回阶段整页 IgnorePointer：正在溶解的面板不应再吃输入，否则收回
     // 期间点下层页面无响应（表现=收回不支持打断）。展开与静止阶段保持
@@ -277,12 +274,14 @@ class ContainerPageRoute<T> extends PageRoute<T> {
         sourceRadius: sourceRadius,
         // 材质复刻（同步壁纸版配方，2026-11-06）：窗口前段为实时毛玻璃，
         // 采样旧页面（含卡片本体）→ 窗口首帧读作「糊化的卡片」=卡片直接
-        // 展开，而非不透明面板叠加展开。sigma 取壁纸版默认 10（主题版无
-        // 卡片模糊设置项，用常量）。
-        sourceBlurSigma: 10,
+        // 展开，而非不透明面板叠加展开。
+        sourceBlurSigma: frostSigma,
         sourceHighlightOpacity: sourceHighlightOpacity,
-        sourceBorderColor: sourceBorderColor ?? stroke,
+        sourceBorderColor: stroke,
         pageBackground: pageBackground,
+        // 壁纸模式下容器里垫壁纸层（和 WallpaperPageRoute 同配方）：页面底色透明，
+        // 不垫的话在二级页上开启壁纸模式后下层页面会从容器里透出来
+        background: routeContainerBackground(),
         // reverseFade：收回方向内容随窗口收缩逐渐溶解，避免路由移除瞬间
         // 内容才消失产生闪烁（页面无自带入场动画，由容器代管收回淡出）。
         reverseFade: true,
