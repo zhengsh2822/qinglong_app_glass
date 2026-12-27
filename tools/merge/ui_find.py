@@ -16,12 +16,14 @@ REMOTE = "/sdcard/uidump.xml"
 
 
 def dump(retries: int = 2) -> str:
+    """导出当前界面的节点树。每次先删掉上一次的文件：导出失败时读回旧文件会把过期状态当成现状。"""
     last = ""
     for _ in range(retries + 1):
+        subprocess.run(["adb", "-s", SERIAL, "shell", "rm", "-f", REMOTE], capture_output=True, timeout=15)
         subprocess.run(["adb", "-s", SERIAL, "shell", "uiautomator", "dump", REMOTE], capture_output=True, timeout=40)
         raw = subprocess.run(["adb", "-s", SERIAL, "shell", "cat", REMOTE], capture_output=True, timeout=30).stdout
-        last = raw.decode("utf-8", "replace")
-        if "<node" in last:
+        last = raw.decode("utf-8", "replace") if "<node" in raw.decode("utf-8", "replace") else ""
+        if last:
             break
         time.sleep(1.0)
     return last

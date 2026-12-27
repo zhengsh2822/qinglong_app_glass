@@ -132,10 +132,21 @@ def shot(name):
     print("截图", name)
 
 
+MINE_MARKERS = ("仪表盘", "关于软件", "系统设置")
+
+
 def go_mine(scroll_top: bool = False):
     """进「我的」。要可靠点入口请用 ui_find.py 按文字取坐标；
-    scroll_top=True 时再往下滑一下把页面往顶部带（头部有随滚动伸缩的动画，不保证归位）。"""
-    tap_tab("我的", wait=1.5)
+    scroll_top=True 时再往下滑一下把页面往顶部带（头部有随滚动伸缩的动画，不保证归位）。
+    点完标签要确认页面真的换过去了（页面里有「我的」页的标志性文字）：页面刚停下时第一下可能不生效。"""
+    for _ in range(3):
+        tap_tab("我的", wait=1.5)
+        labels = " ".join(label for label, _ in _nodes())
+        if any(m in labels for m in MINE_MARKERS):
+            break
+        time.sleep(1.0)
+    else:
+        sys.exit("停：点了三次「我的」都没切过去")
     if scroll_top:
         ensure_app("我的页滚回顶部")
         adb("shell", "input", "swipe", "540", "600", "540", "2000", "400")
