@@ -92,9 +92,13 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
+    final double contentEntranceOffsetY = ref
+        .watch(themeProvider)
+        .themeColor
+        .contentEntranceOffsetY();
     Widget scaffold = Scaffold(
-      // 壁纸包：透明，让全局壁纸透出；
-      // 主题包：赛博模式下透明让 CyberBackground 的渐变背景透出，苹果模式用主题默认背景
+      // 壁纸模式：透明，让全局壁纸透出；
+      // 其它外观：赛博模式下透明让 CyberBackground 的渐变背景透出，苹果模式用主题默认背景
       backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       floatingActionButton: Visibility(
         visible: buttonshow,
@@ -143,11 +147,12 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
       body: BaseStateWidget<SubscribeViewModel>(
         builder: (ref, model, child) {
           // LOADING→CONTENT 切换时内容柔和进场（首次挂载播放一次）。
-          // 纯淡入：列表为毛玻璃卡片，整体位移会迫使 BackdropFilter 逐帧
+          // 壁纸模式纯淡入：列表为毛玻璃卡片，整体位移会迫使 BackdropFilter 逐帧
           // 重采样模糊（进场掉帧、观感生硬），位置保持不动只做透明度过渡。
-          // 主题包保持主题版的淡入 + 轻微上移归位（offsetY 14，默认值）。
+          // 其它外观保持主题版的淡入 + 轻微上移归位（offsetY 14）。
+          // 位移按外观取令牌 contentEntranceOffsetY。
           return ContentEntrance(
-            offsetY: wallpaperMode ? 0 : 14,
+            offsetY: contentEntranceOffsetY,
             child: body(model, getListByType(model), ref),
           );
         },
@@ -410,9 +415,9 @@ class TaskItemCell extends StatelessWidget {
 
   /// 订阅卡片内容列（真实卡片与共享转场源共用，两处布局必须一致）
   Widget _buildSubscribeContent(BuildContext context) {
-    // 取色（两包共用，按包分流）：壁纸包用壁纸版原来的表达式——CyberColors.titleWhite /
-    // descColor 在壁纸包里读壁纸版的自定义字色，定时规则行是 CyberColors.cyan@0.7；
-    // 主题包保持主题版写法（themeColor.xxx()），赛博下也跟随用户自定义字色。
+    // 取色（四种外观共用，按外观分流）：壁纸模式用壁纸版原来的表达式——CyberColors.titleWhite /
+    // descColor 在壁纸模式里读壁纸版的自定义字色，定时规则行是 CyberColors.cyan@0.7；
+    // 其它外观保持主题版写法（themeColor.xxx()），赛博下也跟随用户自定义字色。
     // 字体：壁纸版三处写死 MiSans，主题版不写（全局主题已设）。
     final Color titleColor = ref
         .watch(themeProvider)

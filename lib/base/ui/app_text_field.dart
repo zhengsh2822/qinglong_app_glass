@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qinglong_app/base/theme.dart';
@@ -10,8 +11,9 @@ import 'package:qinglong_app/base/ui/glass_text_field.dart';
 /// - 壁纸模式：毛玻璃 [GlassTextField]（透过输入框能看到壁纸，模糊值跟随卡片模糊设置）；
 /// - 其它外观：主题版的 [TextField]——可复制的选中菜单 + [InputDecoration] 占位文字。
 ///
-/// 参数取两种壳的公共部分；[padding] / [fontWeight] 只有毛玻璃壳用得上，其它外观沿用
-/// 主题版输入框的默认内边距和字重（和原来各页写的一致）。
+/// 参数取两种壳的公共部分；[padding] 只有毛玻璃壳用得上（其它外观沿用主题版输入框的默认内边距），
+/// [decoration] 只对主题版 TextField 生效（不给就是只带占位文字的默认装饰），
+/// [style] 两个壳都用（字体 / 颜色按外观有差别时由页面传令牌取到的样式）。
 /// 回调：两个壳都接 [onChanged] / [onSubmitted]；毛玻璃壳没有 onSubmitted，
 /// 页面给了 [onSubmitted] 时转成它的 onEditingComplete（原页面就是这么成对写的）。
 class AppTextField extends ConsumerWidget {
@@ -29,7 +31,10 @@ class AppTextField extends ConsumerWidget {
     this.onChanged,
     this.onSubmitted,
     this.textInputAction,
+    this.inputFormatters,
     this.padding,
+    this.style,
+    this.decoration,
   });
 
   final TextEditingController? controller;
@@ -47,8 +52,17 @@ class AppTextField extends ConsumerWidget {
   final ValueChanged<String>? onSubmitted;
   final TextInputAction? textInputAction;
 
+  /// 输入格式限制（两个壳都生效）
+  final List<TextInputFormatter>? inputFormatters;
+
   /// 只对毛玻璃壳生效的内边距
   final EdgeInsets? padding;
+
+  /// 输入文字样式（两个壳都生效）
+  final TextStyle? style;
+
+  /// 只对主题版 TextField 生效的装饰
+  final InputDecoration? decoration;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -72,6 +86,8 @@ class AppTextField extends ConsumerWidget {
             ? null
             : () => submitted(controller?.text ?? ''),
         textInputAction: textInputAction,
+        inputFormatters: inputFormatters,
+        style: style,
         padding:
             padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       );
@@ -87,7 +103,9 @@ class AppTextField extends ConsumerWidget {
       onChanged: onChanged,
       onSubmitted: onSubmitted,
       textInputAction: textInputAction,
-      decoration: InputDecoration(hintText: hintText),
+      inputFormatters: inputFormatters,
+      style: style,
+      decoration: decoration ?? InputDecoration(hintText: hintText),
       autofocus: autofocus,
       obscureText: obscureText,
     );

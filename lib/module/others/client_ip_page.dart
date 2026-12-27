@@ -5,13 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/utils/extension.dart';
@@ -206,7 +204,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.only(
-            // 壁纸版列表带左右边距，跟卡片外壳一起按包分流
+            // 壁纸版列表带左右边距，跟卡片外壳一起按外观分流
             left: ref.watch(themeProvider).themeColor.wallpaperOnlyGap(),
             right: ref.watch(themeProvider).themeColor.wallpaperOnlyGap(),
             top: AppleColors.spaceMd,
@@ -227,13 +225,13 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
     body = AppPage(child: body);
 
     return Scaffold(
-      // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
+      // 壁纸模式底色透明（由主题层统一给）；其它外观保持主题版写法
       backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
-      // 标题用「IP 与代理」（主题版写法，已拍板两包统一）
+      // 标题用「IP 与代理」（主题版写法，已拍板各外观统一）
       appBar: QlAppBar(title: 'IP 与代理', canBack: true),
       body: KeyboardAvoidingView(
-        // 壁纸包：壁纸版的 GlassPageBackground；主题包：主题版原样
-        child: wallpaperMode ? GlassPageBackground(child: body) : body,
+        // 壁纸模式垫 GlassPageBackground；其它外观原样（统一入口 AppPageBackground）
+        child: AppPageBackground(child: body),
       ),
     );
   }
@@ -287,7 +285,7 @@ class ClientIpPageState extends ConsumerState<ClientIpPage> {
             style: TextStyle(fontSize: 12, color: desc),
           ),
           const SizedBox(height: 12),
-          // 可编辑 / 锁定二态（取壁纸版，两包统一）：锁定时不显示禁用的输入框，改显示纯文本；
+          // 可编辑 / 锁定二态（取壁纸版，各外观统一）：锁定时不显示禁用的输入框，改显示纯文本；
           // 可编辑时用 GlassTextField（内置统一文本选择菜单），并把原来的全局字重传进去
           if (_editable)
             GlassTextField(

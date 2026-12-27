@@ -47,13 +47,13 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 ///    手柄与从底部往上拖终点手柄同样是"反向"，猜错就会把另一端改掉）。
 ///
 /// 功能：选区滚动跟随多行文本框（复制选中体验，同步自壁纸版选区跟随 A 方案）。
-/// 视觉（【合并实验】按包分流）：主题包是主项目默认 TextField，decoration 原样透传；
-/// 壁纸包外包毛玻璃壳（OptimizedFrostedGlass + 卡片模糊 sigma + 0.5 描边），
+/// 视觉按外观分流：其它外观（浅色 / 白色 / 赛博）是主题版默认 TextField，decoration 原样透传；
+/// 壁纸模式外包毛玻璃壳（OptimizedFrostedGlass + 卡片模糊 sigma + 0.5 描边），
 /// 与 GlassTextField 风格一致，decoration 只取 hintText。
 /// 诊断：debugPrint("[SelFollow] ...") 输出挂载、滚动层链、selection 变化、
 /// 边缘拖拽/滑动查看接管、ticker 每步位移；kDebugMode 下默认显示屏幕角标。
-// 壁纸包的毛玻璃壳要读主题（themeMode），所以是 ConsumerStatefulWidget；
-// 主题包不读 ref，行为与原来的 StatefulWidget 相同。
+// 毛玻璃壳要读主题（themeMode），所以是 ConsumerStatefulWidget；
+// 非壁纸外观不读 ref，行为与原来的 StatefulWidget 相同。
 class SelectionFollowTextField extends ConsumerStatefulWidget {
   final TextEditingController controller;
   final FocusNode? focusNode;
@@ -366,14 +366,31 @@ class _SelectionFollowTextFieldState
     }
   }
 
-  // ── UI（保留选区跟随滚动参数；【合并实验】视觉按包分流）──────
-  // 主题包：沿用主项目默认 TextField（与名称/备注输入框一致，白/正常底色），
+  // ── UI（保留选区跟随滚动参数；视觉按外观分流，外观只在 build 里读一次）──────
+  // 壁纸模式：毛玻璃壳（OptimizedFrostedGlass + 卡片模糊 sigma + 0.5 描边），
+  // 与 GlassTextField 风格一致，输入框 decoration 只取 hintText。
+  // 其它外观（浅色 / 白色 / 赛博）：沿用主题版默认 TextField（与名称/备注输入框一致），
   // 仅保留选区跟随所需的 scrollController/scrollPhysics 与复制选中体验逻辑，
   // decoration 原样透传。
-  // 壁纸包：毛玻璃壳（OptimizedFrostedGlass + 卡片模糊 sigma + 0.5 描边），
-  // 与 GlassTextField 风格一致，decoration 只取 hintText。
   @override
   Widget build(BuildContext context) {
+    final bool wallpaper = wallpaperMode;
+    // 输入框装饰：壁纸模式只保留 hintText（边框、内边距交给外层毛玻璃壳）；
+    // 其它外观原样透传
+    final InputDecoration? decoration;
+    if (wallpaper) {
+      decoration = InputDecoration(
+        hintText: widget.decoration?.hintText,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        contentPadding: EdgeInsets.zero,
+        isDense: true,
+      );
+    } else {
+      decoration = widget.decoration;
+    }
+
     final Widget field = TextField(
       contextMenuBuilder: copyableEditableTextMenu,
       key: _fieldKey,
@@ -386,31 +403,22 @@ class _SelectionFollowTextFieldState
       scrollPhysics: const _NoImplicitScrollPhysics(),
       maxLines: widget.maxLines,
       minLines: widget.minLines,
-      // 主题包原样透传；壁纸包只保留 hintText（边框、内边距交给外层毛玻璃壳）
-      decoration: wallpaperMode
-          ? InputDecoration(
-              hintText: widget.decoration?.hintText,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              contentPadding: EdgeInsets.zero,
-              isDense: true,
-            )
-          : widget.decoration,
+      decoration: decoration,
       autofocus: widget.autofocus,
       enabled: widget.enabled,
     );
 
-    if (!wallpaperMode) return field;
+    if (!wallpaper) return field;
 
-    // 壁纸包：与 GlassTextField 一致的毛玻璃壳
+    // 壁纸模式：与 GlassTextField 一致的毛玻璃壳
     final themeMode = ref.watch(themeProvider).themeMode;
     // 壁纸模式恒为深色配色（ADR-0002），和赛博一样按深色取值
     final isDark =
         themeMode == modeDark || ref.watch(themeProvider).usesCyberPalette;
     // 与卡片同色系描边，宽度 0.5（与 GlassTextField 一致）
-    final borderColor =
-        isDark ? CyberColors.borderGlow : AppleColors.cardBorder;
+    final borderColor = isDark
+        ? CyberColors.borderGlow
+        : AppleColors.cardBorder;
     // 与 GlassTextField 一致：14 的 G2 连续曲率圆角矩形（非胶囊）
     const radius = 14.0;
     final BorderRadius br = BorderRadius.circular(radius);
@@ -693,12 +701,11 @@ class _SelectionFollowTextFieldState
       //    布局完整文本，算出 caret 在文本中的真实行位置（文本坐标，未滚动）。
       double oldDy;
       try {
-        oldDy =
-            re
-                .getLocalRectForCaret(
-                  TextPosition(offset: offset, affinity: sel.affinity),
-                )
-                .top;
+        oldDy = re
+            .getLocalRectForCaret(
+              TextPosition(offset: offset, affinity: sel.affinity),
+            )
+            .top;
       } catch (e) {
         oldDy = double.nan;
       }
@@ -863,19 +870,17 @@ class _SelectionFollowTextFieldState
     // 改的是"被拖的那一端"，并钳在"不越过另一端"的区间里
     // （选区可能反向 base>extent，所以区间要按方向给）
     final bool normalized = sel.baseOffset <= sel.extentOffset;
-    final int off =
-        _pdSideBase
-            ? (normalized
-                ? edgeOff.clamp(0, sel.extentOffset)
-                : edgeOff.clamp(sel.extentOffset, len))
-            : (normalized
-                ? edgeOff.clamp(sel.baseOffset, len)
-                : edgeOff.clamp(0, sel.baseOffset));
+    final int off = _pdSideBase
+        ? (normalized
+              ? edgeOff.clamp(0, sel.extentOffset)
+              : edgeOff.clamp(sel.extentOffset, len))
+        : (normalized
+              ? edgeOff.clamp(sel.baseOffset, len)
+              : edgeOff.clamp(0, sel.baseOffset));
 
-    final TextSelection next =
-        _pdSideBase
-            ? TextSelection(baseOffset: off, extentOffset: sel.extentOffset)
-            : TextSelection(baseOffset: sel.baseOffset, extentOffset: off);
+    final TextSelection next = _pdSideBase
+        ? TextSelection(baseOffset: off, extentOffset: sel.extentOffset)
+        : TextSelection(baseOffset: sel.baseOffset, extentOffset: off);
     if (next.baseOffset == sel.baseOffset &&
         next.extentOffset == sel.extentOffset) {
       return false;
@@ -929,10 +934,9 @@ class _SelectionFollowTextFieldState
 
   void _tick() {
     final int now = DateTime.now().millisecondsSinceEpoch;
-    final double dt =
-        _lastTickMs == 0
-            ? 0.016
-            : ((now - _lastTickMs) / 1000).clamp(0.004, 0.05);
+    final double dt = _lastTickMs == 0
+        ? 0.016
+        : ((now - _lastTickMs) / 1000).clamp(0.004, 0.05);
     _lastTickMs = now;
 
     if (!_pointerDown) {
@@ -1188,32 +1192,24 @@ class _SelectionFollowTextFieldState
       final OverlayState? overlay = Overlay.maybeOf(context, rootOverlay: true);
       if (overlay == null) return;
       _badgeEntry = OverlayEntry(
-        builder:
-            (_) => Positioned(
-              top: MediaQuery.of(context).padding.top + 8,
-              left: 8,
-              child: ValueListenableBuilder<String>(
-                valueListenable: _badgeText,
-                builder:
-                    (_, v, __) => Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xCC000000),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        'SelFollow: $v',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
+        builder: (_) => Positioned(
+          top: MediaQuery.of(context).padding.top + 8,
+          left: 8,
+          child: ValueListenableBuilder<String>(
+            valueListenable: _badgeText,
+            builder: (_, v, __) => Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xCC000000),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                'SelFollow: $v',
+                style: const TextStyle(color: Colors.white, fontSize: 12),
               ),
             ),
+          ),
+        ),
       );
       overlay.insert(_badgeEntry!);
       _log('badge mounted');
@@ -1221,9 +1217,8 @@ class _SelectionFollowTextFieldState
   }
 }
 
-typedef _Probe =
-    ({
-      EditableTextState editable,
-      RenderEditable re,
-      List<ScrollableState> layers,
-    });
+typedef _Probe = ({
+  EditableTextState editable,
+  RenderEditable re,
+  List<ScrollableState> layers,
+});

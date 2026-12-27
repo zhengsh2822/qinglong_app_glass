@@ -19,7 +19,7 @@ class AppConfigBackup {
   static const String kind = "qinglong_app_config";
   static const int version = 1;
 
-  /// 壁纸配置在 SharedPreferences 中的键（与 WallpaperService 保持一致，只在壁纸包用）
+  /// 壁纸配置在 SharedPreferences 中的键（与 WallpaperService 保持一致，只在壁纸模式用）
   static const String wallpaperPrefKey = "wallpaper_config_v1";
 
   /// 备份里的壁纸相对路径是否安全：只接受 documents 目录下的普通相对路径（如 `wallpapers/xxx`）。
@@ -157,7 +157,7 @@ class AppConfigBackup {
     }
   }
 
-  /// 汇总当前 App 配置（账号 + 设置；壁纸包另含本地壁纸文件）。
+  /// 汇总当前 App 配置（账号 + 设置；壁纸模式另含本地壁纸文件）。
   static Future<Map<String, dynamic>> collect() async {
     final settings = <String, Map<String, dynamic>>{};
     final keys = SpUtil.getKeys() ?? <String>{};

@@ -460,7 +460,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
           ),
         ],
       ),
-      // 壁纸包：壁纸版的 GlassPageBackground；主题包：主题版原样
+      // 壁纸模式：壁纸版的 GlassPageBackground；其它外观：主题版原样
       body: AppPageBackground(child: body),
     );
   }

@@ -414,8 +414,8 @@ class _SettingPageState extends ConsumerState<SettingPage>
       },
     );
 
-    // 主题包：赛博模式下背景透明，让 CyberBackground 的渐变透出，否则用主题底色；
-    // 壁纸包：恒透明，让全局壁纸层透过（壁纸版写法）
+    // 其它外观：赛博模式下背景透明，让 CyberBackground 的渐变透出，否则用主题底色；
+    // 壁纸模式：恒透明，让全局壁纸层透过（壁纸版写法）
     final scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: ref.watch(themeProvider).themeColor.pageBgClear(),

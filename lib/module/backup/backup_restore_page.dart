@@ -716,7 +716,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage>
         return;
       }
 
-      // 主题包：重载期间挡住整页（主题版原来是全页柱状条的 LoadingWidget，改走进度浮层）
+      // 其它外观：重载期间挡住整页（主题版原来是全页柱状条的 LoadingWidget，改走进度浮层）
       _showBusyOverlay('正在重载系统');
       setState(() => _statusText = '正在重载系统...');
       final reloadResult = await api.reloadSystem('data');

@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animator/flutter_animator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/routes.dart';
@@ -12,16 +11,13 @@ import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
-import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/base/ui/account_page_transition.dart';
 import 'package:qinglong_app/base/ui/container_transform_route.dart';
-import 'package:qinglong_app/base/ui/wallpaper_background.dart';
 import 'package:qinglong_app/module/home/home_page.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/g2_text_field.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/glow_sheet.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
@@ -33,6 +29,7 @@ import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/login_helper.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/utils/utils.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 import 'package:flip_card/flip_card.dart';
 
 import '../others/change_account_page.dart';
@@ -147,15 +144,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   GlobalKey<AnimatorWidgetState> loginKey = GlobalKey<AnimatorWidgetState>();
 
-  bool _isCyber() {
-    final mode = ref.read(themeProvider).themeMode;
-    // 旧深色值、赛博、壁纸模式都是深色配色
-    return mode == modeDark || mode == modeCyber || mode == modeWallpaper;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = _isCyber();
     Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
@@ -185,35 +175,22 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         SizedBox(
                           height: MediaQuery.of(context).size.height / 18,
                         ),
-                        // 表单卡片：壁纸包用 GlassCard（模糊由 SP spCardBlurSigma 调节）；
-                        // 主题包用高光内发光设计
-                        wallpaperMode
-                            ? GlassCard(
-                                sigma: 10,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 24,
-                                ),
-                                child: _buildFormFields(),
-                              )
-                            : CapsuleGlowCard.continuous(
-                                isPinned: false,
-                                glowIntensity: 0.5,
-                                borderRadius: const BorderRadius.all(
-                                  Radius.circular(AppleColors.radiusCard),
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 24,
-                                ),
-                                child: _buildFormFields(),
-                              ),
+                        // 表单卡片：壁纸模式毛玻璃（模糊跟卡片模糊设置），其它外观高光内发光
+                        AppCard(
+                          margin: EdgeInsets.zero,
+                          sigma: 10,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 24,
+                          ),
+                          child: _buildFormFields(),
+                        ),
                         const SizedBox(height: 12),
                       ],
                     ),
                   ),
                   // 记住密码
-                  _buildRememberPassword(isCyber),
+                  _buildRememberPassword(),
                   const SizedBox(height: 30),
                   // 登录按钮
                   _buildLoginButton(),
@@ -260,8 +237,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           Navigator.of(context).pushReplacement(
             ContainerTransformRoute(
               sourceRect: Rect.fromLTWH(0, 0, screen.width, screen.height),
-              background: const WallpaperBackground(cacheBlur: true),
-              pageBackground: const Color(0xFF080A0D),
+              followAppearance: true,
               pageBuilder: (context, animation) => const HomePage(),
             ),
           );
@@ -458,7 +434,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   /// 记住密码；面板是 https 时额外提供「允许自签证书」开关。
-  Widget _buildRememberPassword(bool isCyber) {
+  Widget _buildRememberPassword() {
     // 按规范化后的地址判断：中文输入法打出的全角「：」「。」或大写协议头也是 https
     final bool https = Utils.normalizeHost(_hostController.text)
         .startsWith("https://");
@@ -470,7 +446,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         children: [
           _buildCheckbox(
             value: rememberPassword,
-            isCyber: isCyber,
             onChanged: (checked) {
               rememberPassword = checked ?? false;
               setState(() {});
@@ -482,7 +457,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             const Spacer(),
             _buildCheckbox(
               value: _allowSelfSigned,
-              isCyber: isCyber,
               onChanged: (checked) {
                 _allowSelfSigned = checked ?? false;
                 // 取消勾选立即收回该账号已保存的信任（勾选仍要登录成功才保存，
@@ -507,7 +481,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Widget _buildCheckbox({
     required bool value,
     required ValueChanged<bool?> onChanged,
-    required bool isCyber,
   }) {
     final Color primaryColor = ref.watch(themeProvider).primaryColor;
     return Checkbox(
@@ -536,45 +509,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           alignment: Alignment.center,
           width: MediaQuery.of(context).size.width * 0.8,
           padding: const EdgeInsets.symmetric(horizontal: 40),
-          decoration: wallpaperMode
-              // 壁纸包：G2 连续曲率，统一走 primaryColor
-              ? ShapeDecoration(
-                  gradient: LinearGradient(
-                    colors: canClick
-                        ? [
-                            ref.watch(themeProvider).primaryColor,
-                            ref.watch(themeProvider).primaryColor,
-                          ]
-                        : [
-                            ref
-                                .watch(themeProvider)
-                                .primaryColor
-                                .withValues(alpha: 0.6),
-                            ref
-                                .watch(themeProvider)
-                                .primaryColor
-                                .withValues(alpha: 0.6),
-                          ],
-                  ),
-                  shape: appCornerBorder(radius: AppleColors.radiusButton),
-                )
-              // 主题包：主题版圆角写法；非赛博外观主色 AppleColors.accent
-              : BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: canClick
-                        ? (ref
-                              .watch(themeProvider)
-                              .themeColor
-                              .loginButtonColors())
-                        : (ref
-                              .watch(themeProvider)
-                              .themeColor
-                              .loginButtonColorsSoft()),
-                  ),
-                  borderRadius: BorderRadius.all(
-                    Radius.circular(AppleColors.radiusButton),
-                  ),
-                ),
+          decoration: ref
+              .watch(themeProvider)
+              .themeColor
+              .loginButtonDecoration(canClick),
           child: SizedBox(
             width: MediaQuery.of(context).size.width - 80,
             child: IgnorePointer(
@@ -772,17 +710,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  /// 历史账号卡片：壁纸包统一使用 GlassListItemCard（模糊由 SP spCardBlurSigma 调节）；
-  /// 主题包为统一高光内发光设计
+  /// 历史账号卡片：壁纸模式毛玻璃 GlassListItemCard（模糊由 SP spCardBlurSigma 调节），
+  /// 其它外观高光内发光设计
   Widget _buildHistoryAccountCard(UserInfoBean bean) {
+    // 旧深色值（modeDark）的外观下编辑图标用另一组颜色，所以这里还要看一次
     final isDark = ref.read(themeProvider).themeMode == modeDark;
-    // 取色：壁纸分支用壁纸版原来的表达式（其中的非赛博分支在壁纸包里是死代码）；
-    // 主题分支保持主题版写法，不引入写死的 CyberColors
     final Color hostColor = ref.read(themeProvider).themeColor.titleColor();
     final Color descColor = ref.read(themeProvider).themeColor.descColor();
-    final Color iconColor = wallpaperMode
-        ? (ref.watch(themeProvider).themeColor.loginAgreementText(isDark))
-        : ref.read(themeProvider).themeColor.descColor();
+    final Color iconColor = ref
+        .watch(themeProvider)
+        .themeColor
+        .loginAgreementText(isDark);
     void onTap() {
       Navigator.of(context).pop();
       selected(bean);
@@ -848,32 +786,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       ],
     );
 
-    if (wallpaperMode) {
-      return GlassListItemCard(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        onTap: onTap,
-        child: row,
-      );
-    }
-    return CapsuleGlowCard.continuous(
-      isPinned: false,
-      glowIntensity: 0.5,
+    return AppCard.listItem(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      borderRadius: const BorderRadius.all(Radius.circular(18)),
-      child: ClipPath(
-        clipper: ShapeBorderClipper(shape: appCornerBorder(radius: 18)),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: row,
-            ),
-          ),
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      onTap: onTap,
+      child: row,
     );
   }
 
@@ -976,12 +893,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       if (widget.targetAccountIndex != null) {
         _finishAddAccount(widget.targetAccountIndex!);
       } else if (wallpaperMode) {
+        // 壁纸模式登录成功用容器转场进首页（壁纸版原样）；其它外观走命名路由（主题版原样）
         final Size screen = MediaQuery.of(context).size;
         Navigator.of(context).pushReplacement(
           ContainerTransformRoute(
             sourceRect: Rect.fromLTWH(0, 0, screen.width, screen.height),
-            background: const WallpaperBackground(cacheBlur: true),
-            pageBackground: const Color(0xFF080A0D),
+            followAppearance: true,
             pageBuilder: (context, animation) => const HomePage(),
           ),
         );
@@ -1003,6 +920,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final String name = targetIndex.toString();
     if (getIt.isRegistered<GlobalKey<NavigatorState>>(instanceName: name)) {
       if (wallpaperMode) {
+        // 同 dealLoginResponse：壁纸模式容器转场进首页，其它外观命名路由
         getIt<GlobalKey<NavigatorState>>(instanceName: name).currentState
             ?.pushReplacement(
               ContainerTransformRoute(
@@ -1012,8 +930,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   MediaQuery.of(context).size.width,
                   MediaQuery.of(context).size.height,
                 ),
-                background: const WallpaperBackground(cacheBlur: true),
-                pageBackground: const Color(0xFF080A0D),
+                followAppearance: true,
                 pageBuilder: (context, animation) => const HomePage(),
               ),
             );

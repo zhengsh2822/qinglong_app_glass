@@ -21,6 +21,15 @@ import 'package:qinglong_app/module/subscribe/add_subscribe_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
+/// 两步验证按钮宽度（页面私有令牌，ADR-0009）：壁纸模式撑满卡片（壁纸版写法），
+/// 其它外观按内容自适应（主题版写法）
+final AppToken<double?> _twoFactorButtonWidth = AppToken(
+  light: (c) => null,
+  white: (c) => null,
+  cyber: (c) => null,
+  wallpaper: (c) => double.infinity,
+);
+
 class UpdatePasswordPage extends ConsumerStatefulWidget {
   const UpdatePasswordPage({super.key});
 
@@ -53,7 +62,7 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
 
   @override
   Widget build(BuildContext context) {
-    // 表单内容（两个包共用；卡片外壳按版本分流：壁纸包 GlassCard，主题包 OtherPageCard）
+    // 表单内容（四种外观共用；卡片外壳按外观分流：壁纸模式 GlassCard，其它外观 OtherPageCard）
     final Widget formColumn = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,7 +105,7 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
     );
 
     final Widget scaffold = Scaffold(
-      // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
+      // 壁纸模式页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
       backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
@@ -278,8 +287,8 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         ? "无法读取状态"
         : (activated ? "已启用" : "未启用");
 
-    // 两步验证卡片：内容两个包共用，外壳按版本分流
-    // （壁纸包 GlassCard(margin) + Padding，上下各 15 留白；主题包 OtherPageCard）
+    // 两步验证卡片：内容四种外观共用，外壳按外观分流
+    // （壁纸模式 GlassCard(margin) + Padding，上下各 15 留白；其它外观 OtherPageCard）
     final Widget content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,7 +315,8 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         // 按钮常驻（加载中显示“读取中…”置灰），保证卡片高度稳定，
         // 不会出现状态读完后按钮才出现、卡片突然变高的跳变。
         SizedBox(
-          width: wallpaperMode ? double.infinity : null,
+          // 宽度按外观取页面私有令牌 _twoFactorButtonWidth
+          width: theme.themeColor.resolve(_twoFactorButtonWidth),
           child: ButtonWidget(
             title: _loadingTwoFactor
                 ? "读取中…"

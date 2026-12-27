@@ -46,6 +46,10 @@ class GlassCard extends ConsumerWidget {
   /// 圆角曲线类型（默认连续曲率 G2）
   final AppCornerStyle cornerStyle;
 
+  /// 顶部高光的强度（深色配色 / 浅色配色），列表项版略淡，见 [GlassListItemCard]
+  final double highlightAlphaDark;
+  final double highlightAlphaLight;
+
   const GlassCard({
     super.key,
     required this.child,
@@ -62,6 +66,8 @@ class GlassCard extends ConsumerWidget {
     this.enableScrollCache = false,
     this.forceOpaqueSolid = false,
     this.cornerStyle = AppCornerStyle.continuous,
+    this.highlightAlphaDark = 0.06,
+    this.highlightAlphaLight = 0.18,
   });
 
   @override
@@ -105,123 +111,51 @@ class GlassCard extends ConsumerWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Colors.white.withValues(alpha: isDark ? 0.06 : 0.18),
+                Colors.white.withValues(
+                  alpha: isDark ? highlightAlphaDark : highlightAlphaLight,
+                ),
                 Colors.white.withValues(alpha: 0.0),
               ],
               stops: const [0.0, 0.15],
             ),
           ),
           padding: padding,
-          child:
-              onTap != null
-                  ? Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: onTap,
-                      customBorder: shape,
-                      child: child,
-                    ),
-                  )
-                  : child,
+          child: onTap != null
+              ? Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: onTap,
+                    customBorder: shape,
+                    child: child,
+                  ),
+                )
+              : child,
         ),
       ),
     );
   }
 }
 
-/// 列表项毛玻璃卡片。
+/// 列表项毛玻璃卡片：[GlassCard] 的列表版——默认左右边距 15，顶部高光略淡
+/// （深色配色 0.05 / 浅色配色 0.15），其余和 GlassCard 完全一样。
 ///
-/// 专门用于 task/env/config/subscribe/dependency 等列表页面，
-/// 替代原本重复 5 次的「if (isCyber) Container(cardBg+border) else
-/// Container(bgSecondary+boxShadow)」模式。
-///
-/// 特性：
-/// - 圆角 18，水平 margin 15（与原项目一致）
-/// - 默认 sigma 10（适合列表滚动）
-/// - 启用滚动缓存（列表滚动期间用静态缓存图替代实时模糊，提升帧率）
-/// - 支持 [onTap]（自动包 Material+InkWell）
-class GlassListItemCard extends ConsumerWidget {
-  final Widget child;
-  final EdgeInsets? margin;
-  final EdgeInsets? padding;
-  final double radius;
-  final double sigma;
-  final VoidCallback? onTap;
-
-  /// 圆角曲线类型（默认连续曲率 G2）
-  final AppCornerStyle cornerStyle;
-
+/// 用于登录页历史账号、账号排序、脚本历史等列表；壁纸模式下透过卡片能看到壁纸，
+/// 模糊值跟随卡片模糊设置（没设过就是 [sigma]），支持 [onTap]（自动包 Material+InkWell）。
+class GlassListItemCard extends GlassCard {
   const GlassListItemCard({
     super.key,
-    required this.child,
-    this.margin,
-    this.padding,
-    this.radius = AppleColors.radiusCard,
-    this.sigma = 4,
-    this.onTap,
-    this.cornerStyle = AppCornerStyle.continuous,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(themeProvider).themeMode;
-    // 壁纸模式恒为深色配色（ADR-0002），和赛博一样按深色取值
-    final isDark =
-        themeMode == modeDark || ref.watch(themeProvider).usesCyberPalette;
-
-    // 全透明，仅保留 BackdropFilter 高斯模糊
-    final effectiveColor = Colors.transparent;
-
-    final effectiveBorder = CyberColors.cardStroke;
-
-    // 卡片模糊：SP 有设置时覆盖默认 sigma（用户在设置页调节）
-    final effectiveSigma = SpUtil.getDouble(spCardBlurSigma, defValue: sigma);
-    final BorderRadius br = BorderRadius.circular(radius);
-    final ShapeBorder shape = appCornerBorder(
-      borderRadius: br,
-      style: cornerStyle,
-      side: BorderSide(color: effectiveBorder, width: 1),
-    );
-
-    return Container(
-      margin: margin ?? const EdgeInsets.symmetric(horizontal: 15),
-      child: OptimizedFrostedGlass(
-        sigma: effectiveSigma,
-        tintColor: Colors.transparent,
-        borderRadius: br,
-        cornerStyle: cornerStyle,
-        // 关闭滚动缓存：滚动/下拉刷新时保持实时毛玻璃，避免缓存图导致卡片样式变化
-        enableScrollCache: false,
-        child: Container(
-          decoration: ShapeDecoration(
-            shape: shape,
-            color: effectiveColor,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.white.withValues(alpha: isDark ? 0.05 : 0.15),
-                Colors.white.withValues(alpha: 0.0),
-              ],
-              stops: const [0.0, 0.15],
-            ),
-          ),
-          padding: padding,
-          child:
-              onTap != null
-                  ? Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: onTap,
-                      customBorder: shape,
-                      child: child,
-                    ),
-                  )
-                  : child,
-        ),
-      ),
-    );
-  }
+    required super.child,
+    EdgeInsets? margin,
+    super.padding,
+    super.radius = AppleColors.radiusCard,
+    super.sigma = 4,
+    super.onTap,
+    super.cornerStyle = AppCornerStyle.continuous,
+  }) : super(
+         margin: margin ?? const EdgeInsets.symmetric(horizontal: 15),
+         highlightAlphaDark: 0.05,
+         highlightAlphaLight: 0.15,
+       );
 }
 
 /// 页面级高斯模糊背景层。

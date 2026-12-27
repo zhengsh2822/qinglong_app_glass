@@ -460,7 +460,7 @@ class EnvPageState extends ConsumerState<EnvPage>
   }
 
   Widget searchCell(BuildContext context, WidgetRef ref, EnvViewModel model) {
-    // 壁纸包：壁纸版写法（Container 自带高度，只留顶部留白）
+    // 壁纸模式：壁纸版写法（Container 自带高度，只留顶部留白）
     if (wallpaperMode) {
       return Container(
         color: Colors.transparent,
@@ -470,7 +470,7 @@ class EnvPageState extends ConsumerState<EnvPage>
         child: SearchCell(controller: searchText),
       );
     }
-    // 主题包：用 SizedBox 强制锁高，与 task_page 一致：搜索框完整 44 高、底部无缝贴合 tab
+    // 其它外观：用 SizedBox 强制锁高，与 task_page 一致：搜索框完整 44 高、底部无缝贴合 tab
     return SizedBox(
       height: searchCellHeight.toDouble(),
       child: Container(

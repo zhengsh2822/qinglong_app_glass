@@ -2,15 +2,24 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
+import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/language_utils.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 
 import '../../code_editor/editor.dart';
+
+/// 「内容未提交就退出」的确认文案（页面私有令牌，ADR-0009）：壁纸模式用壁纸版原文（多一个逗号），
+/// 其它外观用主题版原文
+final AppToken<String> _unsavedExitPrompt = AppToken(
+  light: (c) => '你新增的内容还没有提交确定退出吗?',
+  white: (c) => '你新增的内容还没有提交确定退出吗?',
+  cyber: (c) => '你新增的内容还没有提交确定退出吗?',
+  wallpaper: (c) => "你新增的内容还没有提交,确定退出吗?",
+);
 
 class ScriptAddPage extends ConsumerStatefulWidget {
   final String title;
@@ -62,11 +71,11 @@ class _ScriptAddPageState extends ConsumerState<ScriptAddPage> {
             showConfirmDialog(
               context,
               title: '温馨提示',
-              // 文案：壁纸包多一个逗号（壁纸版原文）；主题包保持主题版原文
-              content:
-                  wallpaperMode
-                      ? "你新增的内容还没有提交,确定退出吗?"
-                      : '你新增的内容还没有提交确定退出吗?',
+              // 文案按外观取页面私有令牌 _unsavedExitPrompt
+              content: ref
+                  .read(themeProvider)
+                  .themeColor
+                  .resolve(_unsavedExitPrompt),
               danger: false,
             ).then((confirmed) {
               if (confirmed != true) return;
@@ -85,9 +94,8 @@ class _ScriptAddPageState extends ConsumerState<ScriptAddPage> {
                 await EasyLoading.show(status: " 提交中");
                 if (!context.mounted) return;
                 HttpResponse<NullResponse> response =
-                    await SingleAccountPageState.ofApi(
-                      context,
-                    ).addScript(widget.title, widget.path, result);
+                    await SingleAccountPageState.ofApi(context)
+                        .addScript(widget.title, widget.path, result);
                 await EasyLoading.dismiss();
                 if (!context.mounted) return;
                 if (response.success) {

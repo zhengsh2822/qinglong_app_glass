@@ -58,8 +58,8 @@ class DependcyPageState extends ConsumerState<DependencyPage>
   TextEditingController searchText = TextEditingController();
   Timer? _searchDebounce;
 
-  /// 主题包用：给 SlidableAutoCloseBehavior 换 key 重建子树，兜底关闭非赛博侧滑；
-  /// 壁纸包不使用（只靠 SlidableCloseNotifier）
+  /// 其它外观用：给 SlidableAutoCloseBehavior 换 key 重建子树，兜底关闭非赛博侧滑；
+  /// 壁纸模式不使用（只靠 SlidableCloseNotifier）
   int _slidableResetKey = 0;
 
   /// 页面持有的依赖视图模型（dispose 时解除页面级 context 并停止轮询）
@@ -240,11 +240,11 @@ class DependcyPageState extends ConsumerState<DependencyPage>
 
   void _onSlidableClose() {
     if (wallpaperMode) {
-      // 壁纸包（壁纸版写法）：Slidable 关闭只走 SlidableCloseNotifier 信号，不重建子树
+      // 壁纸模式（壁纸版写法）：Slidable 关闭只走 SlidableCloseNotifier 信号，不重建子树
       setState(() {});
       return;
     }
-    // 主题包（主题版写法）：换 key 重建子树，兜底关闭非赛博侧滑
+    // 其它外观（主题版写法）：换 key 重建子树，兜底关闭非赛博侧滑
     setState(() {
       _slidableResetKey = SlidableCloseNotifier.value;
     });
@@ -268,7 +268,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
         FocusManager.instance.primaryFocus?.unfocus();
       },
       child: Scaffold(
-        // 壁纸包：透明；主题包：赛博模式下透明，让 CyberBackground 的渐变背景透出
+        // 壁纸模式：透明；其它外观：赛博模式下透明，让 CyberBackground 的渐变背景透出
         backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
         floatingActionButton: Visibility(
           visible: buttonshow,
@@ -448,7 +448,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
             getProviderName(context),
           ),
           builder: (context1, model, child) {
-            // 壁纸包独有：LOADING→CONTENT 切换时内容柔和进场（首次挂载播放一次）。
+            // 壁纸模式独有：LOADING→CONTENT 切换时内容柔和进场（首次挂载播放一次）。
             // 纯淡入：同订阅管理，毛玻璃列表整体位移会导致 BackdropFilter
             // 逐帧重采样（生硬掉帧），位置不动只做透明度过渡。
             final Widget listContent = NotificationListener<ScrollNotification>(
@@ -501,8 +501,8 @@ class DependcyPageState extends ConsumerState<DependencyPage>
                       ];
                     },
                 body: SlidableAutoCloseBehavior(
-                  // 主题包（主题版写法）：换 key 重建子树，兜底关闭非赛博侧滑；
-                  // 壁纸包（壁纸版写法）不设 key，不重建子树
+                  // 其它外观（主题版写法）：换 key 重建子树，兜底关闭非赛博侧滑；
+                  // 壁纸模式（壁纸版写法）不设 key，不重建子树
                   key: wallpaperMode
                       ? null
                       : ValueKey('dep_slidable_$_slidableResetKey'),
@@ -552,7 +552,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
               ),
             );
 
-            // 主题包（主题版写法）：没有这层进场
+            // 其它外观（主题版写法）：没有这层进场
             if (wallpaperMode) {
               return ContentEntrance(offsetY: 0, child: listContent);
             }
@@ -931,7 +931,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
   /// 本卡片自己的删除中标记：滑动删除确认后本地 setState 立即置位，
   /// 不依赖任何跨组件通知链路（确认后下一帧必显示「删除中」）；
   /// 删除完成列表刷新，元素随卡片消失销毁
-  /// （只有主题包置位；壁纸包靠 viewmodel.del() 的 600ms 最短展示保底）
+  /// （只有其它外观置位；壁纸模式靠 viewmodel.del() 的 600ms 最短展示保底）
   bool _localDeleting = false;
 
   @override
@@ -955,7 +955,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
         )
         .deletingKeys
         .contains(bean.mustId);
-    // 主题包：本地标记 + 视图模型的删除中；壁纸包：只看视图模型
+    // 其它外观：本地标记 + 视图模型的删除中；壁纸模式：只看视图模型
     final bool deleting = wallpaperMode
         ? remoteDeleting
         : (_localDeleting || remoteDeleting);
@@ -1257,9 +1257,9 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
       danger: true,
     ).then((confirmed) async {
       if (confirmed != true || !context1.mounted) return;
-      // 主题包：本地立即置「删除中」（不依赖通知链路，确认后下一帧必显示）；
+      // 其它外观：本地立即置「删除中」（不依赖通知链路，确认后下一帧必显示）；
       // 完成后由 viewmodel 内部静默刷新列表（卡片消失），不再跳转依赖日志页。
-      // 壁纸包不置本地标记，靠 viewmodel.del() 的 600ms 最短展示保底。
+      // 壁纸模式不置本地标记，靠 viewmodel.del() 的 600ms 最短展示保底。
       if (!wallpaperMode && mounted) {
         setState(() {
           _localDeleting = true;
@@ -1272,7 +1272,7 @@ class _DependencyCellState extends ConsumerState<DependencyCell> {
             ).notifier,
           )
           .del(context1, type.apiType, [sId], [id], keys: [bean.mustId]);
-      // 主题包：删除失败时恢复卡片原状态（成功时列表已刷新，卡片消失）
+      // 其它外观：删除失败时恢复卡片原状态（成功时列表已刷新，卡片消失）
       if (!wallpaperMode && !ok && mounted) {
         setState(() {
           _localDeleting = false;

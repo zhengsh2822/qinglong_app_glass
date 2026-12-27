@@ -219,7 +219,7 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
       },
       child: Scaffold(
         // 赛博模式下设为透明，让 CyberBackground 的渐变背景透出；苹果模式用主题默认背景；
-        // 壁纸包恒透明（背景由路由级 WallpaperBackground 提供）
+        // 壁纸模式恒透明（背景由路由级 WallpaperBackground 提供）
         backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
         floatingActionButton: Visibility(
           visible: buttonshow,

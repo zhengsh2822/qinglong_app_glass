@@ -158,7 +158,7 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
 
     // 【CyberBackground套用位置】赛博模式下，CyberBackground作为根布局包裹Scaffold
     // Scaffold的backgroundColor：赛博下设为Colors.transparent，让底层光影渐变透出来；
-    // 壁纸包恒为透明（透出全局壁纸，壁纸版写法）；主题包非赛博跟随主题色（主题版写法）
+    // 壁纸模式恒为透明（透出全局壁纸，壁纸版写法）；其它外观非赛博跟随主题色（主题版写法）
     final Widget scaffold = Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: ref.watch(themeProvider).themeColor.codePageBg(),
@@ -379,7 +379,7 @@ class _ScriptEditPageState extends ConsumerState<ScriptEditPage> {
           path: widget.path,
           hasUnsavedChanges: preResult != result,
         ),
-        // 壁纸包：二级页背景模糊加深（壁纸版写法 blurSigma: 6）；主题包不生效
+        // 壁纸模式：二级页背景模糊加深（壁纸版写法 blurSigma: 6）；其它外观不生效
         blurred: true,
       ),
     );

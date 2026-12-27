@@ -23,7 +23,18 @@ class AppCard extends ConsumerWidget {
     this.sigma = 4,
     this.radius = AppleColors.radiusCard,
     this.onTap,
-  });
+  }) : listItem = false;
+
+  /// 列表项版：壁纸模式用 [GlassListItemCard]（和 [GlassCard] 只差顶部高光略淡，默认左右边距 15）
+  const AppCard.listItem({
+    super.key,
+    required this.child,
+    this.margin,
+    this.padding,
+    this.sigma = 4,
+    this.radius = AppleColors.radiusCard,
+    this.onTap,
+  }) : listItem = true;
 
   final Widget child;
   final EdgeInsets? margin;
@@ -36,12 +47,25 @@ class AppCard extends ConsumerWidget {
   final double radius;
   final VoidCallback? onTap;
 
+  /// 是否列表项版（见 [AppCard.listItem]）
+  final bool listItem;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bool wallpaper = ref.watch(
       themeProvider.select((ThemeViewModel t) => t.isWallpaper),
     );
     if (wallpaper) {
+      if (listItem) {
+        return GlassListItemCard(
+          margin: margin,
+          padding: padding,
+          sigma: sigma,
+          radius: radius,
+          onTap: onTap,
+          child: child,
+        );
+      }
       return GlassCard(
         margin: margin,
         padding: padding,

@@ -111,8 +111,8 @@ class DashboardTaskResultPageState
     body = AppPage(child: body);
 
     return Scaffold(
-      // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
-      // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
+      // 壁纸模式：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
+      // 其它外观：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
       backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(
         title: widget.isSuccess ? '今日成功' : '今日失败',
@@ -195,7 +195,7 @@ class DashboardTaskResultPageState
         ? CyberColors.neonGreen
         : CyberColors.neonRed;
 
-    // 卡片外壳按包分流：壁纸包 GlassCard；主题包 CapsuleGlowCard（高光内发光，主题版原写法）
+    // 卡片外壳按外观分流：壁纸模式 GlassCard；其它外观 CapsuleGlowCard（高光内发光，主题版原写法）
     final Widget content = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

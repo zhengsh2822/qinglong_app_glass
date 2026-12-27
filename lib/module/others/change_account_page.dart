@@ -27,7 +27,7 @@ import '../login/login_page.dart';
 
 class ChangeAccountPage extends ConsumerStatefulWidget {
   /// 共享容器转场传入的动画（主题版：标题点击进入时传入）；
-  /// 为 null 时保持原行为、不做分段入场（壁纸包：零时长整页打开）。
+  /// 为 null 时保持原行为、不做分段入场（壁纸模式：零时长整页打开）。
   /// 非空时页面不再自绘 CyberBackground，背景由转场容器提供。
   final Animation<double>? animation;
 
@@ -56,8 +56,6 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
     });
   }
 
-  bool get _isCyber => ref.watch(themeProvider).usesCyberPalette;
-
   @override
   Widget build(BuildContext context) {
     final viewModel = getIt<MultiAccountUserInfoViewModel>();
@@ -81,7 +79,6 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
       }
     }
     final int itemCount = usedSlots.length + (freeSlot == null ? 0 : 1);
-    final bool isCyber = _isCyber;
     final Animation<double>? entrance = widget.animation;
 
     /// 共享转场时按区间做透明度 + 轻微位移的错峰入场；
@@ -103,15 +100,15 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
     }
 
     final Widget scaffold = Scaffold(
-      // 壁纸包：页面底色恒透明（背景由 WallpaperBackground 提供）；
-      // 主题版：共享容器转场自带整页底色时透明，否则赛博底色 / 主题默认底色
-      backgroundColor: wallpaperMode
+      // 页面底色：壁纸模式恒透明（背景由壁纸层提供）；共享容器转场自带整页底色时也透明
+      backgroundColor: entrance != null
           ? Colors.transparent
-          : entrance != null
-          ? Colors.transparent
-          : (ref.watch(themeProvider).themeColor.pageBgOrNull()),
+          : ref.watch(themeProvider).themeColor.pageBgWallpaperClear(),
       body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: (ref.watch(themeProvider).themeMode == modeDark || isCyber)
+        // 系统栏图标明暗：旧深色值 / 赛博 / 壁纸模式用浅色图标
+        value:
+            (ref.watch(themeProvider).themeMode == modeDark ||
+                ref.watch(themeProvider).usesCyberPalette)
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
         child: SingleChildScrollView(
@@ -421,12 +418,11 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
         });
   }
 
-  /// 添加账号按钮（赛博/非赛博统一布局）
+  /// 添加账号按钮（各外观统一布局）
   ///
-  /// 壁纸包（if (wallpaperMode) 内）：从卡片共享展开到登录页
-  /// （ContainerTransformRoute，见 _openAddAccountPage），展开期间隐藏源卡。
+  /// 壁纸模式（if (wallpaperMode) 内）：从卡片共享展开到登录页，展开期间隐藏源卡。
   ///
-  /// 主题版（其后的代码）：
+  /// 其它外观（其后的代码）：
   /// 结构与列表页 CardTransitionSource 同款（真机验证过的模式）：
   /// 卡片壳（CapsuleGlowCard）保持可见，只隐藏/恢复**卡内内容**；
   /// _addAccountKey 压在内容盒上（不含壳的 margin）——捕获矩形与源内容
@@ -434,65 +430,40 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
   /// 左偏 16/上偏 6/宽 32，源内容整体错位、收回时与真卡瞬间同屏重叠
   /// （曾出现的「文案图标重复错位」根因）。
   Widget addAccount(BuildContext context, int index) {
+    // 壁纸模式：从卡片共享展开到登录页（ContainerTransformRoute，见 _openAddAccountPage），
+    // 展开期间隐藏源卡。毛玻璃壳按壁纸版原样手搭（没有 GlassCard 的顶部高光），
+    // _addAccountKey 压在不含 margin 的内容盒上，捕获矩形才和源内容像素级对齐。
     if (wallpaperMode) {
-      final bool isCyber = _isCyber;
       final accentColor = ref.watch(themeProvider).primaryColor;
       return Opacity(
         opacity: _addAccountOpening ? 0 : 1,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _openAddAccountPage(index, accentColor),
-          child: isCyber
-              ? Container(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
-                  ),
-                  child: KeyedSubtree(
-                    key: _addAccountKey,
-                    child: OptimizedFrostedGlass(
-                      sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
-                      borderRadius: BorderRadius.circular(18),
-                      child: Container(
-                        decoration: ShapeDecoration(
-                          color: Colors.transparent,
-                          shape: appCornerBorder(
-                            radius: 18,
-                            side: BorderSide(color: CyberColors.cardStroke),
-                          ),
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          borderRadius: BorderRadius.circular(18),
-                          child: _buildAddAccountContent(accentColor),
-                        ),
-                      ),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: KeyedSubtree(
+              key: _addAccountKey,
+              child: OptimizedFrostedGlass(
+                sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  decoration: ShapeDecoration(
+                    color: Colors.transparent,
+                    shape: appCornerBorder(
+                      radius: 18,
+                      side: BorderSide(color: CyberColors.cardStroke),
                     ),
                   ),
-                )
-              : Container(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
-                  ),
-                  child: KeyedSubtree(
-                    key: _addAccountKey,
-                    child: OptimizedFrostedGlass(
-                      sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
-                      borderRadius: BorderRadius.circular(18),
-                      child: Container(
-                        decoration: ShapeDecoration(
-                          color: Colors.transparent,
-                          shape: appCornerBorder(
-                            radius: 18,
-                            side: BorderSide(color: CyberColors.cardStroke),
-                          ),
-                        ),
-                        child: _buildAddAccountContent(accentColor),
-                      ),
-                    ),
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(18),
+                    child: _buildAddAccountContent(accentColor),
                   ),
                 ),
+              ),
+            ),
+          ),
         ),
       );
     }

@@ -3,14 +3,10 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/cyber/cyber_dialog.dart';
-import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/selector_card.dart';
@@ -22,6 +18,7 @@ import 'package:qinglong_app/utils/extension.dart';
 import '../base/commit_button.dart';
 
 import 'package:qinglong_app/base/ui/app_card.dart';
+import 'package:qinglong_app/base/ui/app_text_field.dart';
 
 /// 面板侧按网址使用的通知字段。只对这些字段做地址规范化：
 /// token、密钥、账号这类值里冒号前后的字母大小写是有意义的，不能动。
@@ -67,9 +64,8 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCyber = ref.read(themeProvider).usesCyberPalette;
     final Widget scaffold = Scaffold(
-      // 壁纸包底色透明（由主题层统一给）；主题包保持主题版写法
+      // 壁纸模式底色透明（由主题层统一给）；其它外观保持主题版写法
       backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
@@ -98,7 +94,7 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const SizedBox(height: 10),
-                          // 小节标题「通知设置」：主题版有、壁纸版没有，已拍板带进壁纸包（两包都显示）
+                          // 小节标题「通知设置」：主题版有、壁纸版没有，已拍板带进壁纸模式（壁纸模式和其它外观都显示）
                           Text(
                             "通知设置",
                             style: TextStyle(
@@ -189,45 +185,22 @@ class _PushSettingPageState extends ConsumerState<PushSettingPage> {
                                                   .toList(),
                                             )
                                           else
-                                          // 壁纸包：壁纸版的 GlassTextField；主题包：主题版原来的 TextField（赛博用 CyberInputDecoration）
-                                          if (wallpaperMode)
-                                            GlassTextField(
+                                            // 输入框：壁纸模式毛玻璃，其它外观主题版输入框（赛博带填充 + 聚焦描边）
+                                            AppTextField(
                                               controller: e.controller,
                                               hintText: "请输入${e.key}",
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                color: ref
-                                                    .watch(themeProvider)
-                                                    .themeColor
-                                                    .titleOrNull(),
-                                                fontFamily: 'MiSans',
-                                              ),
-                                            )
-                                          else
-                                            TextField(
-                                              contextMenuBuilder:
-                                                  copyableEditableTextMenu,
-                                              controller: e.controller,
                                               textAlignVertical:
                                                   TextAlignVertical.center,
-                                              decoration: isCyber
-                                                  ? CyberInputDecoration
-                                                        .standard
-                                                        .copyWith(
-                                                          hintText:
-                                                              "请输入${e.key}",
-                                                        )
-                                                  : InputDecoration(
-                                                      hintText: "请输入${e.key}",
-                                                    ),
-                                              autofocus: false,
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                color: ref
-                                                    .watch(themeProvider)
-                                                    .themeColor
-                                                    .titleOrNull(),
-                                              ),
+                                              style: ref
+                                                  .watch(themeProvider)
+                                                  .themeColor
+                                                  .pushFieldStyle(),
+                                              decoration: ref
+                                                  .watch(themeProvider)
+                                                  .themeColor
+                                                  .cyberFieldDecoration(
+                                                    "请输入${e.key}",
+                                                  ),
                                             ),
                                           const SizedBox(height: 10),
                                           Text(

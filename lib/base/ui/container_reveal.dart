@@ -125,8 +125,8 @@ class ContainerReveal extends StatelessWidget {
         // 不透明，是因无模糊层时半透明填充清晰透出旧页面（浅色模式出现
         // 「深色药丸残影」）；现模糊层已启用（sourceBlurSigma 10），糊化
         // 遮蔽该问题。模糊关闭（sigma=0）时仍保持首帧不透明，避免清晰透出。
-        // 壁纸包：恒做底色渐入（壁纸版的配方。账号页转场在壁纸包里不带模糊，
-        // 首帧不透明会在标题位置闪出一块深色块）；主题包：模糊关闭时保持首帧不透明
+        // 壁纸模式：恒做底色渐入（壁纸版的配方。账号页转场在壁纸模式里不带模糊，
+        // 首帧不透明会在标题位置闪出一块深色块）；其它外观：模糊关闭时保持首帧不透明
         final Color baseColor =
             (wallpaperMode || withBlur)
                 ? Color.lerp(Colors.transparent, pageBackground, fillT)!

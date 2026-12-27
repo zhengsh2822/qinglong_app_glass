@@ -46,8 +46,7 @@ class SelectableCodeView extends ConsumerStatefulWidget {
   final int chunkSize;
 
   @override
-  ConsumerState<SelectableCodeView> createState() =>
-      _SelectableCodeViewState();
+  ConsumerState<SelectableCodeView> createState() => _SelectableCodeViewState();
 }
 
 class _SelectableCodeViewState extends ConsumerState<SelectableCodeView> {
@@ -65,7 +64,6 @@ class _SelectableCodeViewState extends ConsumerState<SelectableCodeView> {
   /// 主题相关缓存
   Map<String, TextStyle>? _theme;
   TextStyle? _baseStyle;
-  Color? _cachedBgColor;
   int? _cachedMode;
 
   /// 异步解析任务的去重表，避免对同一块重复发起解析
@@ -155,7 +153,6 @@ class _SelectableCodeViewState extends ConsumerState<SelectableCodeView> {
     _theme = (mode == modeDark || mode == modeCyber || mode == modeWallpaper)
         ? atomOneDarkTheme
         : githubTheme;
-    _cachedBgColor = ref.read(themeProvider).themeColor.codeBgColor();
     _baseStyle = TextStyle(
       fontFamily: _defaultFontFamily,
       fontSize: 13,
@@ -168,8 +165,9 @@ class _SelectableCodeViewState extends ConsumerState<SelectableCodeView> {
   void _parseChunkSync(int index) {
     if (_spanCache.containsKey(index)) return;
     if (index >= _chunkStarts.length) return;
-    final nodes =
-        highlight.parse(_chunkText(index), language: widget.language).nodes!;
+    final nodes = highlight
+        .parse(_chunkText(index), language: widget.language)
+        .nodes!;
     _spanCache[index] = TextSpan(
       style: _baseStyle,
       children: _convert(nodes, _theme!),
@@ -183,21 +181,23 @@ class _SelectableCodeViewState extends ConsumerState<SelectableCodeView> {
     if (index >= _chunkStarts.length) return;
 
     // 用 microtask 分片执行，避免阻塞 UI 线程
-    _pendingParses[index] = Future(() {
-      final nodes =
-          highlight.parse(_chunkText(index), language: widget.language).nodes!;
-      return TextSpan(
-        style: _baseStyle,
-        children: _convert(nodes, _theme!),
-      );
-    }).then((span) {
-      if (mounted) {
-        _spanCache[index] = span;
-        _pendingParses.remove(index);
-        // 触发局部刷新，让该块显示高亮
-        setState(() {});
-      }
-    });
+    _pendingParses[index] =
+        Future(() {
+          final nodes = highlight
+              .parse(_chunkText(index), language: widget.language)
+              .nodes!;
+          return TextSpan(
+            style: _baseStyle,
+            children: _convert(nodes, _theme!),
+          );
+        }).then((span) {
+          if (mounted) {
+            _spanCache[index] = span;
+            _pendingParses.remove(index);
+            // 触发局部刷新，让该块显示高亮
+            setState(() {});
+          }
+        });
   }
 
   /// 将 highlight 的 [Node] 树转换为 [TextSpan] 树
@@ -246,11 +246,10 @@ class _SelectableCodeViewState extends ConsumerState<SelectableCodeView> {
     // 自由框选复制，菜单统一为深色玻璃胶囊（复制 / 全选 + 已复制提示）；
     // 底层仍保留分块懒加载（ListView.builder），超长脚本性能不受影响。
     return CopyableSelectionArea(
-      // 主题包：跟随主题色的实色底（主题版写法）；壁纸包：透明，不能在壁纸上盖一块实色底
+      // 底色按外观取令牌 codeBgWallpaperClear：其它外观跟随主题色的实色底（主题版写法）；
+      // 壁纸模式透明，不能在壁纸上盖一块实色底
       child: ColoredBox(
-        color: wallpaperMode
-            ? Colors.transparent
-            : (_cachedBgColor ?? Colors.transparent),
+        color: ref.watch(themeProvider).themeColor.codeBgWallpaperClear(),
         child: ListView.builder(
           itemCount: _chunkStarts.length,
           padding: EdgeInsets.zero,
@@ -295,7 +294,6 @@ class _SelectableCodeViewState extends ConsumerState<SelectableCodeView> {
       ),
     );
   }
-
 }
 
 /// 占位文本：块尚未解析时显示纯文本（无高亮），解析完成后被 SelectableText 替换
@@ -303,16 +301,10 @@ class _PlaceholderText extends StatelessWidget {
   final String source;
   final TextStyle baseStyle;
 
-  const _PlaceholderText({
-    required this.source,
-    required this.baseStyle,
-  });
+  const _PlaceholderText({required this.source, required this.baseStyle});
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      source,
-      style: baseStyle,
-    );
+    return Text(source, style: baseStyle);
   }
 }

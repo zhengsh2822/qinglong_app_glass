@@ -3,12 +3,11 @@ import 'dart:convert';
 import 'package:qinglong_app/utils/share_utils.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/log_scroll_button.dart';
@@ -52,9 +51,8 @@ class _InTimeDepLogPageState extends State<InTimeDepLogPage>
     if (!canRequest) return;
     if (isRequest) return;
     isRequest = true;
-    HttpResponse<String> response = await SingleAccountPageState.ofApi(
-      context,
-    ).inTimeDepLog(widget.id);
+    HttpResponse<String> response = await SingleAccountPageState.ofApi(context)
+        .inTimeDepLog(widget.id);
     if (response.success) {
       try {
         if (response.bean == null) {
@@ -125,10 +123,7 @@ class _InTimeDepLogPageState extends State<InTimeDepLogPage>
             ],
             title: widget.title,
           ),
-          body:
-              wallpaperMode
-                  ? GlassPageBackground(child: _buildBody(context))
-                  : _buildBody(context),
+          body: AppPageBackground(child: _buildBody(context)),
         );
       },
     );
@@ -138,19 +133,16 @@ class _InTimeDepLogPageState extends State<InTimeDepLogPage>
     return (content == null)
         ? const Center(child: LoadingWidget())
         : CupertinoScrollbar(
-          child: SingleChildScrollView(
-            controller: controller,
-            padding: EdgeInsets.only(
-              left: 15,
-              right: 15,
-              bottom: MediaQuery.of(context).viewPadding.bottom + 20,
+            child: SingleChildScrollView(
+              controller: controller,
+              padding: EdgeInsets.only(
+                left: 15,
+                right: 15,
+                bottom: MediaQuery.of(context).viewPadding.bottom + 20,
+              ),
+              child: Text(content!, style: const TextStyle(fontSize: 12)),
             ),
-            child: Text(
-              content!,
-              style: const TextStyle(fontSize: 12),
-            ),
-          ),
-        );
+          );
   }
 
   @override

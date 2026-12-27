@@ -76,9 +76,13 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
   @override
   Widget build(BuildContext context) {
     final _ = ref.watch(themeProvider);
+    final double contentEntranceOffsetY = ref
+        .watch(themeProvider)
+        .themeColor
+        .contentEntranceOffsetY();
     Widget scaffold = Scaffold(
-      // 壁纸包：透明，让全局壁纸透出；
-      // 主题包：赛博模式下透明让 CyberBackground 的渐变背景透出，苹果模式用主题默认背景
+      // 壁纸模式：透明，让全局壁纸透出；
+      // 其它外观：赛博模式下透明让 CyberBackground 的渐变背景透出，苹果模式用主题默认背景
       backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       floatingActionButton: Visibility(
         visible: buttonshow,
@@ -126,11 +130,12 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
       body: BaseStateWidget<AppKeyViewModel>(
         builder: (ref, model, child) {
           // LOADING → CONTENT 切换时内容柔和进场（首次挂载播放一次）。
-          // 纯淡入：列表为毛玻璃卡片，整体位移会迫使 BackdropFilter 逐帧
+          // 壁纸模式纯淡入：列表为毛玻璃卡片，整体位移会迫使 BackdropFilter 逐帧
           // 重采样模糊（进场掉帧），与订阅/依赖管理页同配方。
-          // 主题包保持主题版的淡入 + 轻微上移归位（offsetY 14，默认值）。
+          // 其它外观保持主题版的淡入 + 轻微上移归位（offsetY 14）。
+          // 位移按外观取令牌 contentEntranceOffsetY。
           return ContentEntrance(
-            offsetY: wallpaperMode ? 0 : 14,
+            offsetY: contentEntranceOffsetY,
             child: body(model, getListByType(model), ref),
           );
         },

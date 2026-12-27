@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/http/http.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/module/appkey/appkey_viewmodel.dart';
 import 'package:qinglong_app/utils/extension.dart';
@@ -17,6 +16,14 @@ import '../subscribe/add_subscribe_page.dart';
 
 import 'package:qinglong_app/base/ui/app_card.dart';
 import 'package:qinglong_app/base/ui/app_text_field.dart';
+
+/// 表单左右留白（页面私有令牌，ADR-0009）：壁纸模式 16（壁纸版写法），其它外观 15（主题版写法）
+final AppToken<double> _formHPadding = AppToken(
+  light: (c) => 15,
+  white: (c) => 15,
+  cyber: (c) => 15,
+  wallpaper: (c) => 16,
+);
 
 class AddAppKeyPage extends ConsumerStatefulWidget {
   final Map<String, dynamic> bean;
@@ -113,8 +120,9 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
     final theme = ref.watch(themeProvider);
     final Color accentColor = theme.primaryColor;
     final Color titleColor = ref.watch(themeProvider).themeColor.titleText();
+    final double formHPadding = theme.themeColor.resolve(_formHPadding);
 
-    // 页面内容两包共用。壁纸包在 body 里垫 GlassPageBackground（壁纸版写法），主题包不垫（主题版写法）
+    // 页面内容四种外观共用。壁纸模式在 body 里垫 GlassPageBackground（壁纸版写法），其它外观不垫（主题版写法）
     final Widget content = SingleChildScrollView(
       primary: true,
       child: Column(
@@ -123,8 +131,8 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
           Padding(
-            // 左右留白：壁纸包 16（壁纸版写法）；主题包 15（主题版写法）
-            padding: EdgeInsets.symmetric(horizontal: wallpaperMode ? 16 : 15),
+            // 左右留白按外观取页面私有令牌 _formHPadding（壁纸模式 16，其它外观 15）
+            padding: EdgeInsets.symmetric(horizontal: formHPadding),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,7 +140,7 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
                 const SizedBox(height: 15),
                 const TitleWidget("名称", required: true),
                 const SizedBox(height: 10),
-                // 壁纸包：GlassTextField（内置可复制菜单）；主题包：主题版的裸 TextField
+                // 壁纸模式：GlassTextField（内置可复制菜单）；其它外观：主题版的裸 TextField
                 AppTextField(
                   controller: _nameController,
                   hintText: "请输入名称",
@@ -144,8 +152,8 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
             ),
           ),
           Padding(
-            // 左右留白：壁纸包 16（壁纸版写法）；主题包 15（主题版写法）
-            padding: EdgeInsets.symmetric(horizontal: wallpaperMode ? 16 : 15),
+            // 左右留白按外观取页面私有令牌 _formHPadding（壁纸模式 16，其它外观 15）
+            padding: EdgeInsets.symmetric(horizontal: formHPadding),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,8 +189,8 @@ class _AddAppKeyPageState extends ConsumerState<AddAppKeyPage> {
                 Row(
                   children: [
                     Expanded(
-                      // 壁纸包：GlassTextField（内置可复制菜单），壁纸版写法；
-                      // 主题包：主题版的裸 TextField
+                      // 壁纸模式：GlassTextField（内置可复制菜单），壁纸版写法；
+                      // 其它外观：主题版的裸 TextField
                       child: AppTextField(
                         controller: _customScopeController,
                         hintText: "青龙新增的 scope key，如 subscriptions",

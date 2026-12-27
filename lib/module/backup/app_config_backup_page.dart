@@ -1,14 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 import 'package:qinglong_app/base/ui/button.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/ui/settings_widgets.dart';
 import 'package:qinglong_app/base/ui/spring_scroll_view.dart';
 import 'package:qinglong_app/utils/app_config_backup.dart';
@@ -61,19 +59,11 @@ class _AppConfigBackupPageState extends ConsumerState<AppConfigBackupPage>
                 padding: EdgeInsets.symmetric(horizontal: 15),
               ),
               const SizedBox(height: 5),
-              wallpaperMode
-                  ? GlassCard(
-                      margin: EdgeInsets.zero,
-                      padding: const EdgeInsets.all(15),
-                      child: descText,
-                    )
-                  : OtherPageCard.continuous(
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.all(15),
-                        child: descText,
-                      ),
-                    ),
+              AppCard(
+                margin: EdgeInsets.zero,
+                padding: const EdgeInsets.all(15),
+                child: descText,
+              ),
               const SizedBox(height: 25),
               ButtonWidget(
                 title: _busy ? "处理中…" : "导出 App 配置",

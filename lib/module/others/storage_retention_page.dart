@@ -220,7 +220,7 @@ class StorageRetentionPageState extends ConsumerState<StorageRetentionPage> {
     body = AppPage(child: body);
 
     return Scaffold(
-      // 壁纸包的页面底色由主题层统一给成透明；主题包保持主题版原来的实色背景
+      // 壁纸模式的页面底色由主题层统一给成透明；其它外观保持主题版原来的实色背景
       backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(title: '存储清理', canBack: true),
       body: KeyboardAvoidingView(child: AppPageBackground(child: body)),

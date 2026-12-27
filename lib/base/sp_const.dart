@@ -34,7 +34,7 @@ const String spCyberSecondaryTextColor = "spCyberSecondaryTextColor";
 const String spThemePrimaryTextColor = "spThemePrimaryTextColor";
 const String spThemeSecondaryTextColor = "spThemeSecondaryTextColor";
 
-// 【合并实验】以下是壁纸版独有的存储键：只有壁纸包读写，主题包不读。
+// 【合并实验】以下是壁纸版独有的存储键：只有壁纸模式读写，其它外观不读。
 // 壁纸版升级上来的用户靠它们保留模糊设置和自定义字色（ADR-0007）；备份恢复按键名写回，两版互相认得。
 const String spPrimaryTextColor = "spPrimaryTextColor"; // 壁纸版的主字体颜色（壁纸模式沿用这个键，不改名、不迁移）
 const String spSecondaryTextColor = "spSecondaryTextColor"; // 壁纸版的次字体颜色

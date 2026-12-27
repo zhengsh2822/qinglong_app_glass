@@ -1,13 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/api.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/radar_scan_view.dart';
 import 'package:qinglong_app/module/home/system_bean.dart';
 import 'package:qinglong_app/module/others/dependencies/dependency_bean.dart';
@@ -69,9 +68,7 @@ class ScanPageState extends ConsumerState<ScanPage> {
           }
         },
       ),
-      body: wallpaperMode
-          ? GlassPageBackground(child: scanWidget())
-          : scanWidget(),
+      body: AppPageBackground(child: scanWidget()),
     );
     return AppPage(child: scaffold);
   }
@@ -559,7 +556,7 @@ class ScanPageState extends ConsumerState<ScanPage> {
     return false;
   }
 
-  /// 壁纸包专用：从单个任务的运行日志里找出第一个缺失的模块名（壁纸版算法）
+  /// 壁纸模式专用：从单个任务的运行日志里找出第一个缺失的模块名（壁纸版算法）
   static String? foundReg(String command, String text) {
     if (text.isEmpty) return null;
 

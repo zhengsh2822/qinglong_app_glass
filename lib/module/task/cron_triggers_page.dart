@@ -4,13 +4,11 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
-import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
@@ -506,17 +504,11 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
         ],
       ],
     );
-    return wallpaperMode
-        ? GlassCard(
-            margin: EdgeInsets.zero,
-            padding: const EdgeInsets.all(14),
-            child: cardChild,
-          )
-        : CapsuleGlowCard.continuous(
-            isPinned: false,
-            padding: const EdgeInsets.all(14),
-            child: cardChild,
-          );
+    return AppCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(14),
+      child: cardChild,
+    );
   }
 
   void _openTriggerLog(Map<String, dynamic> row) {
@@ -652,17 +644,11 @@ class CronTriggersPageState extends ConsumerState<CronTriggersPage>
         ),
       ],
     );
-    return wallpaperMode
-        ? GlassCard(
-            margin: EdgeInsets.zero,
-            padding: const EdgeInsets.all(14),
-            child: cardChild,
-          )
-        : CapsuleGlowCard.continuous(
-            isPinned: false,
-            padding: const EdgeInsets.all(14),
-            child: cardChild,
-          );
+    return AppCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(14),
+      child: cardChild,
+    );
   }
 
   Widget _buildInfoLine(String label, String value) {

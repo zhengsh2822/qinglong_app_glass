@@ -36,6 +36,31 @@ import '../../base/userinfo_viewmodel.dart';
 
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
+// 底部导航液态玻璃的材质：深色配色（赛博 / 壁纸模式）和浅色配色两套，
+// 数值见 liquid_glass_shapes.dart；赛博和壁纸模式取值相同，用 sameWallpaper。
+final AppToken<LiquidGlassShape> _navGlassShape = AppToken.sameWallpaper(
+  light: (c) => glassShape(30),
+  white: (c) => glassShape(30),
+  cyber: (c) => cyberShape(30),
+);
+final AppToken<LiquidGlassLight> _navGlassSpecular = AppToken.sameWallpaper(
+  light: (c) => glassSpecular,
+  white: (c) => glassSpecular,
+  cyber: (c) => cyberSpecular,
+);
+final AppToken<LiquidGlassLight> _navGlassGlow = AppToken.sameWallpaper(
+  light: (c) => glassGlow,
+  white: (c) => glassGlow,
+  cyber: (c) => cyberGlow,
+);
+
+/// 浅色背景阴影加深，避免大胶囊与背景融为一体；深色配色略浅
+final AppToken<LiquidGlassShadow> _navGlassShadow = AppToken.sameWallpaper(
+  light: (c) => const LiquidGlassShadow(blur: 9, opacity: 0.22),
+  white: (c) => const LiquidGlassShadow(blur: 9, opacity: 0.22),
+  cyber: (c) => const LiquidGlassShadow(blur: 9, opacity: 0.2),
+);
+
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -495,8 +520,8 @@ class HomePageState extends ConsumerState<HomePage> {
   /// 官方液态玻璃底部导航（withImpeller 双管道：实时采样页面背景，
   /// morph pill 滑动 + 长按拖拽抓取 + 变形，对齐 demo 效果）
   Widget _buildLiquidGlassNav(BuildContext context, int homeIndex) {
-    final isCyber = ref.watch(themeProvider).usesCyberPalette;
     final theme = ref.watch(themeProvider);
+    final ThemeColors navColors = theme.themeColor;
     final double screenW = MediaQuery.of(context).size.width;
     final double barWidth = (screenW - 16 * 2).clamp(280.0, 560.0);
     final activeColor = theme.primaryColor;
@@ -548,9 +573,9 @@ class HomePageState extends ConsumerState<HomePage> {
       // 5.2: LiquidGlassStyle 扁平化（Appearance/Refraction 移除）；形状只保留
       // 轮廓，边框光由 specular/glow 承担（数值见 liquid_glass_shapes.dart）。
       style: LiquidGlassStyle(
-        shape: isCyber ? cyberShape(30) : glassShape(30),
-        specular: isCyber ? cyberSpecular : glassSpecular,
-        glow: isCyber ? cyberGlow : glassGlow,
+        shape: navColors.resolve(_navGlassShape),
+        specular: navColors.resolve(_navGlassSpecular),
+        glow: navColors.resolve(_navGlassGlow),
         // 赛博：半透明深色 60%（调参 2026-11-23：40% 太透看不清文案，70%→60%）
         // 色值 = CyberColors.cardBg 的 60%
         // 苹果：浅色背景 60%（调参 2026-11-23：40% 太透，70%→60%）
@@ -558,10 +583,7 @@ class HomePageState extends ConsumerState<HomePage> {
         // 旧 OpticalBorder.borderSaturation：苹果 1.4 / 赛博 1.2
         saturation: ref.watch(themeProvider).themeColor.navGlassSaturation(),
         blur: 1, // 旧 LiquidGlassBlur(sigmaX: 1, sigmaY: 1)
-        // 苹果浅色背景：阴影加深，避免大胶囊与背景融为一体；赛博略浅
-        shadow: isCyber
-            ? const LiquidGlassShadow(blur: 9, opacity: 0.2)
-            : const LiquidGlassShadow(blur: 9, opacity: 0.22),
+        shadow: navColors.resolve(_navGlassShadow),
         // 旧 LiquidGlassRefraction(distortion: 0.06, distortionWidth: 26)
         // 4.x→5.x 迁移表：distortion 0.05–0.14 ≈ 1.02–1.025；0.06 → 1.021
         // （2026-12-22 曾微调为 1.04/24，实机放大镜大胶囊缩小异常，已回退 302 参数）
@@ -647,7 +669,7 @@ class HomePageState extends ConsumerState<HomePage> {
     });
   }
 
-  /// 两步验证（壁纸包）：壁纸版写法，公共 showInputDialog + mounted 守卫
+  /// 两步验证（壁纸模式）：壁纸版写法，公共 showInputDialog + mounted 守卫
   Future<void> _twoFactInputDialog(LoginHelper helper) async {
     final String? code = await showInputDialog(
       context,
@@ -661,7 +683,7 @@ class HomePageState extends ConsumerState<HomePage> {
     dealLoginResponse(helper, response);
   }
 
-  /// 两步验证：壁纸包走公共 showInputDialog（壁纸版写法）；主题包保留主题版的
+  /// 两步验证：壁纸模式走公共 showInputDialog（壁纸版写法）；其它外观保留主题版的
   /// CupertinoAlertDialog——它的输入框带可复制菜单，两版的 showInputDialog 都没有，
   /// 换掉会丢功能（票 01 疑点）。两边都带 mounted 守卫。
   void twoFact(LoginHelper helper) {

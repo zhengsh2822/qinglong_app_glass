@@ -3,12 +3,11 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/utils/extension.dart';
@@ -44,9 +43,8 @@ class _InTimeHistoryLogPageState extends State<InTimeHistoryLogPage>
   String? _loadError;
 
   getLogData() async {
-    HttpResponse<String> response = await SingleAccountPageState.ofApi(
-      context,
-    ).taskLogDetail(widget.title, widget.path);
+    HttpResponse<String> response = await SingleAccountPageState.ofApi(context)
+        .taskLogDetail(widget.title, widget.path);
 
     if (response.success) {
       content = response.bean ?? "";
@@ -169,10 +167,7 @@ class _InTimeHistoryLogPageState extends State<InTimeHistoryLogPage>
         ],
         title: widget.title,
       ),
-      body:
-          wallpaperMode
-              ? GlassPageBackground(child: _buildBody(context))
-              : _buildBody(context),
+      body: AppPageBackground(child: _buildBody(context)),
     );
   }
 
@@ -186,8 +181,8 @@ class _InTimeHistoryLogPageState extends State<InTimeHistoryLogPage>
 
     try {
       systemBean = getIt<SystemBean>(
-        instanceName:
-            (SingleAccountPageState.of(context)?.index ?? 0).toString(),
+        instanceName: (SingleAccountPageState.of(context)?.index ?? 0)
+            .toString(),
       );
     } catch (e) {
       systemBean = SystemBean(version: "2.10.13", fromAutoGet: false);
@@ -199,9 +194,8 @@ class _InTimeHistoryLogPageState extends State<InTimeHistoryLogPage>
 
     if (!mounted) return;
     EasyLoading.show(status: "删除中...");
-    var temp = await SingleAccountPageState.ofApi(
-      context,
-    ).deleteLog(title, path);
+    var temp = await SingleAccountPageState.ofApi(context)
+        .deleteLog(title, path);
     EasyLoading.dismiss();
     if (!mounted) return;
     if (temp.success) {

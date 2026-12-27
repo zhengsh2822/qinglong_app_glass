@@ -193,8 +193,8 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
     final String trigger = row['trigger']?.toString() ?? '';
     if (task.isEmpty || trigger.isEmpty) return;
     final String name = row['name']?.toString() ?? '任务 #$task';
-    // 路由按包分流：壁纸包走统一出口（二级页带背景模糊）；
-    // 主题包保持主题版原来的 MaterialPageRoute（转场不变）
+    // 路由按外观分流：壁纸模式走统一出口（二级页带背景模糊）；
+    // 其它外观保持主题版原来的 MaterialPageRoute（转场不变）
     if (wallpaperMode) {
       Navigator.of(context).push(
         appPageRoute(
@@ -220,8 +220,8 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
     body = AppPage(child: body);
 
     return Scaffold(
-      // 壁纸包：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
-      // 主题包：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
+      // 壁纸模式：Scaffold 背景透明，由路由级 WallpaperBackground 提供背景；
+      // 其它外观：赛博模式用 CyberColors.bg，其余外观用主题底色（主题版原写法）
       backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       appBar: QlAppBar(
         title: '$_kindTitle · $_sourceName',
@@ -424,7 +424,7 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
     final String trigger = row['trigger']?.toString() ?? '';
     final bool canViewLog = hasLog && trigger.isNotEmpty;
 
-    // 卡片外壳按包分流：壁纸包 GlassCard；主题包 CapsuleGlowCard（高光内发光，主题版原写法）
+    // 卡片外壳按外观分流：壁纸模式 GlassCard；其它外观 CapsuleGlowCard（高光内发光，主题版原写法）
     final Widget content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

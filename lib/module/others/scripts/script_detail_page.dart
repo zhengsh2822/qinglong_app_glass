@@ -86,7 +86,7 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
           );
         },
       ),
-      // 壁纸包：这里多一条分隔线（壁纸版写法）；主题包没有
+      // 壁纸模式：这里多一条分隔线（壁纸版写法）；其它外观没有
       if (wallpaperMode) addDivider(),
       // 2.23.0+ 面板支持脚本编辑历史（API 密钥方式无该路由，故一并排除）
       if (_supportsHistory()) ...[
@@ -185,7 +185,7 @@ class _ScriptDetailPageState extends ConsumerState<ScriptDetailPage>
       appPageRoute(
         builder: (context) =>
             ScriptHistoryPage(title: widget.title, path: widget.path),
-        // 壁纸包：二级页背景模糊加深（壁纸版写法 blurSigma: 6）；主题包不生效
+        // 壁纸模式：二级页背景模糊加深（壁纸版写法 blurSigma: 6）；其它外观不生效
         blurred: true,
       ),
     );

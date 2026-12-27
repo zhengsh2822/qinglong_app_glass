@@ -14,6 +14,7 @@ import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
@@ -48,6 +49,21 @@ import '../push_setting_page.dart';
 import '../scan_page.dart';
 import '../task/task_page.dart';
 import '../update_max_account_page.dart';
+
+/// 「我的」页顶部卡片的随机诗句字号：深色配色（赛博 / 壁纸模式）12，浅色配色 13
+final AppToken<double> _headerDescSizeToken = AppToken.sameWallpaper(
+  light: (c) => 13,
+  white: (c) => 13,
+  cyber: (c) => 12,
+);
+
+/// 「我的」页各卡片标题字号：赛博 16，其它外观 17
+final AppToken<double> _cardTitleSizeToken = AppToken(
+  light: (c) => 17,
+  white: (c) => 17,
+  cyber: (c) => 16,
+  wallpaper: (c) => 17,
+);
 
 class OtherPage extends ConsumerStatefulWidget {
   const OtherPage({super.key});
@@ -88,11 +104,13 @@ class OtherPageState extends ConsumerState<OtherPage>
   final GlobalKey _userHeaderKey = GlobalKey();
   bool _accountOpening = false;
 
-  /// 顶部卡片当前主题色缓存（壁纸包用）：转场源内容在点击回调里构建，
-  /// 不能在该时机调用 ref.watch，故在 build 中缓存。主题包不读这两个值。
-  bool _headerIsCyber = true;
+  /// 顶部卡片的颜色 / 字号 / 字重缓存：转场源内容在点击回调里构建，
+  /// 那时不能调用 ref.watch，所以在 build 里按令牌取好缓存在这里（两种外壳都读它）。
   Color _headerTitleColor = CyberColors.titleWhite;
   Color _headerDescColor = CyberColors.descColor;
+  double _headerDescSize = 13;
+  double _cardTitleSize = 17;
+  FontWeight _headerFw = FontWeight.w600;
   Color _featurePrimaryColor = CyberColors.cyan;
   Color _featureTitleColor = CyberColors.titleWhite;
 
@@ -170,21 +188,21 @@ class OtherPageState extends ConsumerState<OtherPage>
   Widget build(BuildContext context) {
     super.build(context);
     final themeState = ref.watch(themeProvider);
-    final bool isCyber = themeState.usesCyberPalette;
-    _headerIsCyber = isCyber;
-    // 壁纸包：缓存顶卡颜色（原因见字段注释）。主题包不缓存，顶卡文字用主题版原来的表达式。
-    if (wallpaperMode) {
-      _headerTitleColor = _headerIsCyber
-          ? CyberColors.titleWhite
-          : themeState.themeColor.titleColor();
-      _headerDescColor = _headerIsCyber
-          ? CyberColors.descColor
-          : AppleColors.textSecondary;
-    }
+    // 顶卡的颜色 / 字号 / 字重按令牌取好缓存（原因见字段注释）
+    _headerTitleColor = themeState.themeColor.adaptiveTitle();
+    _headerDescColor = themeState.themeColor.adaptiveDesc();
+    _headerDescSize = themeState.themeColor.resolve(_headerDescSizeToken);
+    _cardTitleSize = themeState.themeColor.resolve(_cardTitleSizeToken);
+    // 全局字重：壁纸模式下顶卡 / 卡片标题用固定 w600，其它外观跟随全局设置
+    final FontWeight globalFw = FontWeight(ref.watch(textWeightProvider));
+    _headerFw = themeState.themeColor.wallpaperFixedWeight(
+      FontWeight.w600,
+      globalFw,
+    )!;
     _featurePrimaryColor = themeState.primaryColor;
     _featureTitleColor = themeState.themeColor.titleColor();
     // 功能按钮字重跟随全局设置（我的页各功能入口统一）
-    _featureFw = FontWeight(ref.watch(textWeightProvider));
+    _featureFw = globalFw;
     Widget body = RefreshIndicator(
       key: refreshKey,
       onRefresh: () async {
@@ -203,9 +221,8 @@ class OtherPageState extends ConsumerState<OtherPage>
             children: [
               // 顶部用户信息区（替代原 250px 图片色块，使用毛玻璃卡片）
               _buildUserHeader(),
-              // 卡片间距对齐列表页标准（12px，此前 spaceLg 明显宽于其他页）。
-              // 主题包的间距写在各卡片的 margin 里，这里不加
-              if (wallpaperMode) const SizedBox(height: 12),
+              // 卡片间距对齐列表页标准（12px，此前 spaceLg 明显宽于其他页）
+              const SizedBox(height: 12),
               // APP功能介绍
               _buildAppIntroCard(),
               const SizedBox(height: 12),
@@ -225,12 +242,12 @@ class OtherPageState extends ConsumerState<OtherPage>
         ),
       ),
     );
-    // 主题包：赛博模式垫 CyberBackground（底部光影）；壁纸包不包，直接透出全局壁纸层（壁纸版写法）
+    // 其它外观：赛博模式垫 CyberBackground（底部光影）；壁纸模式不包，直接透出全局壁纸层（壁纸版写法）
     body = AppPage(child: body);
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      // 壁纸包恒透明（全局壁纸层透出）；主题包按主题版取底色
+      // 壁纸模式恒透明（全局壁纸层透出）；其它外观按主题版取底色
       backgroundColor: ref.watch(themeProvider).themeColor.pageBg(),
       body: body,
     );
@@ -294,11 +311,11 @@ class OtherPageState extends ConsumerState<OtherPage>
         });
   }
 
-  /// 顶部用户信息区。卡壳按包分流：
-  /// - 壁纸包：透明毛玻璃卡片，全卡作为转场视觉源；点击入口只在头像/名称区域。
-  /// - 主题包：主题版卡片，整张卡片包在 CardTransitionSource 里（账号页的转场源）。
+  /// 顶部用户信息区。卡壳按外观分流：
+  /// - 壁纸模式：透明毛玻璃卡片，全卡作为转场视觉源；点击入口只在头像/名称区域。
+  /// - 其它外观：主题版卡片，整张卡片包在 CardTransitionSource 里（账号页的转场源）。
   Widget _buildUserHeader() {
-    // 主题包：主题版写法——点击后卡片内容隐藏、容器从卡片矩形展开账号页，返回时收回原处（与五列表页同款）
+    // 其它外观：主题版写法——点击后卡片内容隐藏、容器从卡片矩形展开账号页，返回时收回原处（与五列表页同款）
     if (!wallpaperMode) {
       return OtherPageCard.continuous(
         margin: const EdgeInsets.fromLTRB(
@@ -333,9 +350,9 @@ class OtherPageState extends ConsumerState<OtherPage>
   /// 顶部账号卡片内容（不含内边距的 Column）。
   ///
   /// 两版对内边距的处理不同，所以拆成两层：
-  /// - 壁纸包：[_buildWallpaperUserHeaderContent] 把内边距（15, 20, 15, 15）放进内容里，
+  /// - 壁纸模式：[_buildWallpaperUserHeaderContent] 把内边距（15, 20, 15, 15）放进内容里，
   ///   可见卡片和共享转场的源内容共用它，两处必须一致；
-  /// - 主题包：内边距由 [OtherPageCard] 的 padding 提供，卡片内容和转场源内容都是这个 Column（主题版写法）。
+  /// - 其它外观：内边距由 [OtherPageCard] 的 padding 提供，卡片内容和转场源内容都是这个 Column（主题版写法）。
   Widget _buildUserHeaderContent() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,8 +360,8 @@ class OtherPageState extends ConsumerState<OtherPage>
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           // 非会员点击推 VIP 页；单实例模式占位消费点击（不进账号页）。
-          // 会员且多账号：主题包置 null，让外层 CardTransitionSource 接管（整张卡片作为转场源）；
-          // 壁纸包走 _openAccountPageFromHeader（仅头像/名称区域作为转场源）
+          // 会员且多账号：其它外观置 null，让外层 CardTransitionSource 接管（整张卡片作为转场源）；
+          // 壁纸模式走 _openAccountPageFromHeader（仅头像/名称区域作为转场源）
           onTap: _userHeaderOnTap(),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,18 +403,10 @@ class OtherPageState extends ConsumerState<OtherPage>
                             : SingleAccountPageState.ofUserInfo(context).alias!,
                         maxLines: 1,
                         style: TextStyle(
-                          // 主题版：跟随自定义字体颜色（赛博走 _customCyberPrimaryOf，非赛博走 _customThemePrimaryOf）
-                          // 和全局字重；壁纸版：build 里缓存的颜色 + 固定 w600
-                          color: wallpaperMode
-                              ? _headerTitleColor
-                              : ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .titleColor(),
+                          // 颜色 / 字重读 build 里的缓存（见字段注释）
+                          color: _headerTitleColor,
                           fontSize: 18,
-                          fontWeight: wallpaperMode
-                              ? FontWeight.w600
-                              : FontWeight(ref.watch(textWeightProvider)),
+                          fontWeight: _headerFw,
                         ),
                       ),
                     ),
@@ -413,14 +422,8 @@ class OtherPageState extends ConsumerState<OtherPage>
                         child: Text(
                           desc.value,
                           style: TextStyle(
-                            // 随机语句：主题版走主题的次字体色（赛博/非赛博都走 descColor）；壁纸版用 build 里缓存的颜色
-                            color: wallpaperMode
-                                ? _headerDescColor
-                                : ref
-                                      .watch(themeProvider)
-                                      .themeColor
-                                      .descColor(),
-                            fontSize: _headerIsCyber ? 12 : 13,
+                            color: _headerDescColor,
+                            fontSize: _headerDescSize,
                           ),
                         ),
                       ),
@@ -505,7 +508,7 @@ class OtherPageState extends ConsumerState<OtherPage>
     );
   }
 
-  /// 壁纸包顶部卡片内容：内边距（15, 20, 15, 15）随内容走。
+  /// 壁纸模式顶部卡片内容：内边距（15, 20, 15, 15）随内容走。
   /// 可见卡片和共享转场的源内容共用它，两处必须一致（壁纸版写法）。
   Widget _buildWallpaperUserHeaderContent() {
     return Padding(
@@ -516,8 +519,8 @@ class OtherPageState extends ConsumerState<OtherPage>
 
   /// 顶部头像/名称区域的点击：
   /// - 非会员 → 推 VIP 页；单实例模式 → 占位消费点击，不进账号页；
-  /// - 会员且多账号：主题包返回 null，让外层 CardTransitionSource 接管（整张卡片展开账号页）；
-  ///   壁纸包返回 [_openAccountPageFromHeader]（仅头像/名称区域作为转场源）。
+  /// - 会员且多账号：其它外观返回 null，让外层 CardTransitionSource 接管（整张卡片展开账号页）；
+  ///   壁纸模式返回 [_openAccountPageFromHeader]（仅头像/名称区域作为转场源）。
   VoidCallback? _userHeaderOnTap() {
     if (SpUtil.getInt(spVIP, defValue: typeNormal) == typeNormal) {
       return () {
@@ -554,10 +557,7 @@ class OtherPageState extends ConsumerState<OtherPage>
         Text(
           "APP功能介绍",
           style: TextStyle(
-            // 主题版标题跟随全局字重（赛博 16 / 非赛博 17）；壁纸版固定 w600、17
-            fontWeight: wallpaperMode
-                ? FontWeight.w600
-                : FontWeight(ref.watch(textWeightProvider)),
+            fontWeight: _headerFw,
             fontSize: _cardTitleSize,
             color: ref.watch(themeProvider).themeColor.titleColor(),
           ),
@@ -565,51 +565,20 @@ class OtherPageState extends ConsumerState<OtherPage>
         const Spacer(),
       ],
     );
-    if (wallpaperMode) {
-      return GlassCard(
-        margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
-        sigma: 10,
-        onTap: openIntro,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-          child: content,
-        ),
-      );
-    }
-    // 主题包：卡片间距写在上边距里（顶卡与这张卡片之间 12）
-    return OtherPageCard.continuous(
-      margin: const EdgeInsets.only(
-        left: AppleColors.spaceMd,
-        right: AppleColors.spaceMd,
-        top: 12,
-      ),
+    return AppCard(
+      margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
+      sigma: 10,
       onTap: openIntro,
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 15),
       child: content,
     );
   }
 
-  /// 卡片标题字号：主题版赛博 16、非赛博 17；壁纸版固定 17。
-  double get _cardTitleSize => wallpaperMode ? 17 : (_headerIsCyber ? 16 : 17);
-
-  /// 「我的」页的卡片外壳按包分流（卡片内容两版共用）：
-  /// - 壁纸包：壁纸版的 GlassCard（sigma 10，左右 margin 16）；
-  /// - 主题包：主题版的 OtherPageCard.continuous（连续曲率胶囊卡片，margin 用它自己的默认值）。
-  Widget _pageCard({required EdgeInsets padding, required Widget child}) {
-    if (wallpaperMode) {
-      return GlassCard(
-        margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
-        sigma: 10,
-        padding: padding,
-        child: child,
-      );
-    }
-    return OtherPageCard.continuous(padding: padding, child: child);
-  }
-
   /// 多帐号设置/第三方功能卡片
   Widget _buildMultiAccountCard() {
-    return _pageCard(
+    return AppCard(
+      margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
+      sigma: 10,
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -687,7 +656,9 @@ class OtherPageState extends ConsumerState<OtherPage>
 
   /// 高级功能卡片
   Widget _buildAdvancedCard() {
-    return _pageCard(
+    return AppCard(
+      margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
+      sigma: 10,
       padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -755,7 +726,9 @@ class OtherPageState extends ConsumerState<OtherPage>
 
   /// 日志管理卡片（主题版新增）：任务/登录/通知日志 + 日志清理频率
   Widget _buildLogCard() {
-    return _pageCard(
+    return AppCard(
+      margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
+      sigma: 10,
       padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -817,7 +790,7 @@ class OtherPageState extends ConsumerState<OtherPage>
   Widget _buildBasicCard() {
     // 这三个入口的有无和位置两版不同，先建成变量再按包摆放：
     // - 「IP 与代理」：主题版排在「修改密码」之前；壁纸版排在「应用设置」之后；
-    // - 「壁纸设置」「模糊调节」：壁纸包专属入口，主题包没有。
+    // - 「壁纸设置」「模糊调节」：壁纸模式专属入口，其它外观没有。
     final Widget ipButton = _buildFeatureButton(
       title: "IP 与代理",
       icon: CupertinoIcons.arrow_left_right_circle,
@@ -841,7 +814,9 @@ class OtherPageState extends ConsumerState<OtherPage>
             .push(appPageRoute(builder: (context) => const BlurSettingsPage()));
       },
     );
-    return _pageCard(
+    return AppCard(
+      margin: const EdgeInsets.symmetric(horizontal: AppleColors.spaceMd),
+      sigma: 10,
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -923,7 +898,7 @@ class OtherPageState extends ConsumerState<OtherPage>
                   );
                 },
               ),
-              // 壁纸包专属入口，壁纸版原来的位置：「IP 与代理」之后、「关于软件」之前
+              // 壁纸模式专属入口，壁纸版原来的位置：「IP 与代理」之后、「关于软件」之前
               if (wallpaperMode) ...[
                 ipButton,
                 wallpaperSettingButton,

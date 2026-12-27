@@ -5,18 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/elastic_reorder_list.dart';
 import 'package:qinglong_app/base/ui/spring_scroll_view.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/userinfo_viewmodel.dart';
 
 import '../../base/commit_button.dart';
 import '../../main.dart';
+
+import 'package:qinglong_app/base/ui/app_card.dart';
 
 class SortAccountPage extends ConsumerStatefulWidget {
   const SortAccountPage({super.key});
@@ -48,7 +47,7 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
   @override
   Widget build(BuildContext context) {
     final Widget scaffold = Scaffold(
-      // 壁纸包页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
+      // 壁纸模式页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
       backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
@@ -82,17 +81,10 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
           physics: const NeverScrollableScrollPhysics(),
           autoScroll: false,
           itemBuilder: (context, e, index) {
-            // 列表卡：壁纸包 GlassListItemCard；主题版 CapsuleGlowCard + Material
-            if (wallpaperMode) {
-              return GlassListItemCard(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                sigma: 10,
-                child: buildCell(e),
-              );
-            }
-            return CapsuleGlowCard.continuous(
-              isPinned: false,
+            // 列表卡：壁纸模式毛玻璃，其它外观胶囊卡片；外面一层透明 Material 给 ListTile 用
+            return AppCard.listItem(
               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              sigma: 10,
               child: Material(
                 color: Colors.transparent,
                 borderRadius: BorderRadius.circular(18),

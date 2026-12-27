@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
@@ -112,6 +111,22 @@ class _InAppPurchasePageState extends ConsumerState<InAppPurchasePage> {
       ),
     );
   }
+
+  /// 功能分组卡的外壳按外观取：壁纸模式用毛玻璃 [GlassCard]，其它外观不包卡片（主题版原样），
+  /// 所以不并进 AppCard。外观只在这一个分支里判断。
+  Widget _sectionShell(Widget child) {
+    final bool wallpaper = ref.watch(
+      themeProvider.select((ThemeViewModel t) => t.isWallpaper),
+    );
+    if (wallpaper) {
+      return GlassCard(
+        margin: EdgeInsets.zero,
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+        child: child,
+      );
+    }
+    return child;
+  }
 }
 
 class BasicFuncWidget extends ConsumerWidget {
@@ -147,13 +162,3 @@ class BasicFuncWidget extends ConsumerWidget {
     );
   }
 }
-
-/// 功能分组卡的外壳按包分流：壁纸包用壁纸版的 GlassCard，主题包是裸 Column（主题版原样）。
-Widget _sectionShell(Widget child) =>
-    wallpaperMode
-        ? GlassCard(
-          margin: EdgeInsets.zero,
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
-          child: child,
-        )
-        : child;

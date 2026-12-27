@@ -8,15 +8,13 @@ import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_card.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import 'package:qinglong_app/base/appearance.dart';
-import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
-import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/utils/address_text.dart';
 import 'package:qinglong_app/utils/extension.dart';
 
@@ -289,7 +287,7 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
     final _ = ref.watch(themeProvider);
     _globalFw = FontWeight(ref.watch(textWeightProvider));
 
-    // 根据主题模式动态选择颜色（壁纸包用壁纸版写死的取色；主题包跟随主题色）
+    // 根据主题模式动态选择颜色（壁纸模式用壁纸版写死的取色；其它外观跟随主题色）
     final Color titleColor = ref.read(themeProvider).themeColor.adaptiveTitle();
     final Color subtitleColor = ref
         .read(themeProvider)
@@ -333,7 +331,7 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
     } else {
       // 左右留白交给 OtherPageCard 自带的 margin(16)，避免与滚动 padding
       // 叠加成 32 导致卡片比其它页面窄一圈
-      // 壁纸包：列表左右留白（壁纸版写法，GlassCard 自身不带 margin）；主题包不留（见上）
+      // 壁纸模式：列表左右留白（壁纸版写法，GlassCard 自身不带 margin）；其它外观不留（见上）
       body = SingleChildScrollView(
         padding: EdgeInsets.only(
           left: ref.watch(themeProvider).themeColor.wallpaperOnlyGap(),
@@ -438,17 +436,12 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
       ],
     );
 
-    // 壁纸包：GlassCard（壁纸版写法，sigma 10）；主题包：OtherPageCard（主题版写法）
-    return wallpaperMode
-        ? GlassCard(
-            sigma: 10,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: content,
-          )
-        : OtherPageCard.continuous(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: content,
-          );
+    // 卡片外壳统一入口 AppCard：壁纸模式毛玻璃（sigma 10），其它外观主题版卡片（自带左右边距）
+    return AppCard(
+      sigma: 10,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: content,
+    );
   }
 
   Widget _buildSaveButton(Color accentColor) {
@@ -462,21 +455,14 @@ class _DependencySettingPageState extends ConsumerState<DependencySettingPage> {
         ),
       ),
     );
-    // 壁纸包：GlassCard（壁纸版写法，sigma 10）；主题包：OtherPageCard（主题版写法）
     return SizedBox(
       width: double.infinity,
-      child: wallpaperMode
-          ? GlassCard(
-              sigma: 10,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              onTap: _saving ? null : _saveAll,
-              child: label,
-            )
-          : OtherPageCard.continuous(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              onTap: _saving ? null : _saveAll,
-              child: label,
-            ),
+      child: AppCard(
+        sigma: 10,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        onTap: _saving ? null : _saveAll,
+        child: label,
+      ),
     );
   }
 }

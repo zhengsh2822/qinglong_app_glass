@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
@@ -16,19 +15,19 @@ import 'package:qinglong_app/base/theme_scope.dart';
 /// - 选择通知方式弹窗（push_setting_page）
 /// - 脚本目录选择弹窗（upload_script_widget）
 ///
-/// 设计规范（两包共用的部分）：
+/// 设计规范（四种外观共用的部分）：
 /// - 顶部 40x4 圆角拖拽条
 /// - 标题栏 + 右上角关闭按钮
 /// - 标题与列表项字重跟随全局粗细调节（spTextFontWeight）
 ///
-/// 外观按包分流（[wallpaperMode]；对外接口两包完全一致）：
-/// - 壁纸包：弹窗容器 OptimizedFrostedGlass + forceOpaqueSolid（100% 纯色，不跟随
+/// 外观分壁纸模式 / 其它外观两种做法（对外接口完全一致；数值差异见下面的私有令牌）：
+/// - 壁纸模式：弹窗容器 OptimizedFrostedGlass + forceOpaqueSolid（100% 纯色，不跟随
 ///   卡片纯色调节），cyber 青色发光边框 / 其他浅灰边框；选项列表最大高度 = 屏幕高 *
 ///   0.55；选中项 = 主色文字 + 右侧对勾 + 行背景微色，无圆点无分隔线；文案读壁纸版
 ///   自定义字色
-/// - 主题包：选项列表最大高度 = 屏幕高 * 0.5；选中项 = 主色圆点标记 + 文字高亮 +
-///   右侧对勾 + 行背景微色；分隔线左右对称居中，只在选项之间显示；文案色走 themeProvider
-///   （跟随自定义字体色），非赛博强调色用主题 primaryColor
+/// - 其它外观（浅色 / 白色 / 赛博，主题版写法）：选项列表最大高度 = 屏幕高 * 0.5；选中项 =
+///   主色圆点标记 + 文字高亮 + 右侧对勾 + 行背景微色；分隔线左右对称居中，只在选项之间
+///   显示；文案色走 themeProvider（跟随自定义字体色），非赛博强调色用主题 primaryColor
 class SelectorOption<T> {
   final T value;
   final String label;
@@ -40,6 +39,22 @@ class SelectorOption<T> {
     this.subtitle,
   });
 }
+
+/// 弹窗标题栏的上下内边距：壁纸模式 12，其它外观 10（本文件私有令牌，ADR-0009）
+final AppToken<double> _titlePadVertical = AppToken(
+  light: (c) => 10,
+  white: (c) => 10,
+  cyber: (c) => 10,
+  wallpaper: (c) => 12,
+);
+
+/// 弹窗选项列表的最大高度占屏幕高的比例：壁纸模式 0.55，其它外观 0.5
+final AppToken<double> _listMaxHeightRatio = AppToken(
+  light: (c) => 0.5,
+  white: (c) => 0.5,
+  cyber: (c) => 0.5,
+  wallpaper: (c) => 0.55,
+);
 
 /// 显示通用底部弹窗选择器
 ///
@@ -61,24 +76,27 @@ Future<void> showSelectorSheet<T>({
   //   - 主标题（label）→ 主字体色；副标题（subtitle）→ 次字体色（令牌按外观取值）
   final Color mainTextColor = themeModel.themeColor.titleTextOrTheme();
   final Color subTextColor = themeModel.themeColor.searchDescOrTheme();
-  // 强调色：赛博青色；非赛博时壁纸包 AppleColors.accent，主题包跟随主题 primaryColor
+  // 强调色：赛博青色；非赛博时壁纸模式 AppleColors.accent，其它外观跟随主题 primaryColor
   final Color accent = themeModel.primaryColor;
   final Color dividerColor = context.themeColors.dividerColor();
 
   await showSpringSheet<void>(
     context: context,
     builder: (ctx) {
+      // 外观只在这里判断一次：壁纸模式和其它外观的选项行结构不同（不是换个取值）。
+      // 读打开弹窗时拿到的主题状态（和全局外观镜像同源）
+      final bool wallpaper = themeModel.isWallpaper;
       return SpringSheetBody(
         child: GlowSheetContainer(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // 拖动条：壁纸包写死赛博（壁纸版写法）；主题包跟随当前外观
+              // 拖动条：壁纸模式写死赛博（壁纸版写法）；其它外观跟随当前外观
               const DragHandle(),
               Padding(
-                // 标题栏上下内边距：壁纸包 12 / 主题包 10
+                // 标题栏上下内边距：壁纸模式 12 / 其它外观 10
                 padding: EdgeInsets.symmetric(
-                  vertical: wallpaperMode ? 12.0 : 10.0,
+                  vertical: context.themeColors.resolve(_titlePadVertical),
                   horizontal: 16,
                 ),
                 child: Row(
@@ -109,12 +127,12 @@ Future<void> showSelectorSheet<T>({
                 ),
               ),
               Divider(height: 0.5, color: dividerColor),
-              // 选项列表（最大高度：壁纸包 55% / 主题包 50% 屏幕高），超出可滚动
+              // 选项列表（最大高度：壁纸模式 55% / 其它外观 50% 屏幕高），超出可滚动
               ConstrainedBox(
                 constraints: BoxConstraints(
                   maxHeight:
                       MediaQuery.of(context).size.height *
-                      (wallpaperMode ? 0.55 : 0.5),
+                      context.themeColors.resolve(_listMaxHeightRatio),
                 ),
                 child: ListView.builder(
                   shrinkWrap: true,
@@ -123,10 +141,10 @@ Future<void> showSelectorSheet<T>({
                   itemBuilder: (context, index) {
                     final option = options[index];
                     final selected = option.value == selectedValue;
-                    // 选项行外观按包分流：
-                    // - 壁纸包（壁纸版写法）：GestureDetector + 行背景微色，无圆点无分隔线
-                    // - 主题包（主题版写法）：_SelectorRow，行首圆点标记 + 行间分隔线
-                    if (wallpaperMode) {
+                    // 选项行结构按外观分流：
+                    // - 壁纸模式（壁纸版写法）：GestureDetector + 行背景微色，无圆点无分隔线
+                    // - 其它外观（主题版写法）：_SelectorRow，行首圆点标记 + 行间分隔线
+                    if (wallpaper) {
                       return GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
@@ -213,9 +231,9 @@ Future<void> showSelectorSheet<T>({
   );
 }
 
-/// 选项行（主题包写法）：行首单选圆点标记 + 文字高亮 + 右侧对勾 + 行背景微色，
+/// 选项行（其它外观，主题版写法）：行首单选圆点标记 + 文字高亮 + 右侧对勾 + 行背景微色，
 /// 行间分隔线左右对称居中、只在选项之间显示。
-/// 壁纸包不走这个类，用 itemBuilder 里内联的 GestureDetector 行。
+/// 壁纸模式不走这个类，用 itemBuilder 里内联的 GestureDetector 行。
 class _SelectorRow<T> extends StatelessWidget {
   final SelectorOption<T> option;
   final bool selected;
@@ -322,7 +340,8 @@ class _SelectorRow<T> extends StatelessWidget {
 ///
 /// 整张卡显示当前选中值的文字，点击后弹出 [showSelectorSheet] 让用户重新选择。
 /// 圆角与其他卡片一致（18），与下拉框外观区分。
-/// 卡片外壳按包分流（[wallpaperMode]）：壁纸包 GlassCard / 主题包 OtherPageCard。
+/// 卡片外壳按外观取：壁纸模式 [GlassCard] / 其它外观 [OtherPageCard]（普通圆角，
+/// 不是 [AppCard] 的连续曲率卡片，保持原样）。
 class SelectorFieldCard extends ConsumerWidget {
   final String hintText;
   final String currentValue;
@@ -339,6 +358,10 @@ class SelectorFieldCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // 外壳按外观取：壁纸模式和其它外观用的卡片圆角曲线不同，只在这一个分支里判断
+    final bool wallpaper = ref.watch(
+      themeProvider.select((ThemeViewModel t) => t.isWallpaper),
+    );
     // 字重跟随全局粗细调节
     final FontWeight fw = FontWeight(ref.read(textWeightProvider));
     final String displayText = currentValue.isEmpty ? emptyHint : currentValue;
@@ -372,22 +395,26 @@ class SelectorFieldCard extends ConsumerWidget {
       ],
     );
 
+    // 外壳按外观取（两版原来的写法）：壁纸模式毛玻璃；其它外观普通圆角的 OtherPageCard
+    final Widget card;
+    if (wallpaper) {
+      card = GlassCard(
+        margin: EdgeInsets.zero,
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+        child: content,
+      );
+    } else {
+      card = OtherPageCard(
+        margin: EdgeInsets.zero,
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+        child: content,
+      );
+    }
+
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      // 触发卡片外壳按包分流（参数各按两版原来的写法）：
-      // 壁纸包 GlassCard / 主题包 OtherPageCard
-      child: wallpaperMode
-          ? GlassCard(
-              margin: EdgeInsets.zero,
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-              child: content,
-            )
-          : OtherPageCard(
-              margin: EdgeInsets.zero,
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-              child: content,
-            ),
+      child: card,
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:path/path.dart' as ints;
@@ -11,8 +12,8 @@ import 'package:qinglong_app/base/cupertino_sheet.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/app_text_field.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
-import 'package:qinglong_app/base/ui/glass_text_field.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/module/others/scripts/script_download_page.dart';
 import 'package:qinglong_app/module/subscribe/add_subscribe_page.dart';
@@ -20,16 +21,23 @@ import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/file_picker_utils.dart';
 
 import '../others/scripts/script_code_detail_page.dart';
+
 import 'package:qinglong_app/base/ui/script_image_preview_page.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/upload_pill_button.dart';
 
+/// 已选文件行的高度（页面私有令牌，ADR-0009）：壁纸模式不限定高、随内容自适应（壁纸版写法），
+/// 其它外观固定 80（主题版写法）
+final AppToken<double?> _addedFileRowHeight = AppToken(
+  light: (c) => 80.0,
+  white: (c) => 80.0,
+  cyber: (c) => 80.0,
+  wallpaper: (c) => null,
+);
+
 class AddConfigPage extends ConsumerStatefulWidget {
-  const AddConfigPage({
-    super.key,
-  });
+  const AddConfigPage({super.key});
 
   @override
   ConsumerState<AddConfigPage> createState() => _AddConfigPageState();
@@ -69,95 +77,70 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
         ],
         title: "新增配置文件",
       ),
-      body: KeyboardAvoidingView(child: SingleChildScrollView(
-        primary: true,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 15,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(
-                    height: 15,
-                  ),
-                  const TitleWidget(
-                    "名称",
-                    required: true,
-                  ),
-                  const SizedBox(
-                    height: 10,
-                  ),
-                  // 输入框外壳按包分流：壁纸包用 GlassTextField，主题包保持原来的裸 TextField
-                  if (wallpaperMode)
-                    GlassTextField(
+      body: KeyboardAvoidingView(
+        child: SingleChildScrollView(
+          primary: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 15),
+                    const TitleWidget("名称", required: true),
+                    const SizedBox(height: 10),
+                    // 输入框：壁纸模式毛玻璃，其它外观主题版 TextField
+                    AppTextField(
                       focusNode: focusNode,
                       controller: _nameController,
                       hintText: "请输入配置文件名称",
-                    )
-                  else
-                    TextField(
-                      contextMenuBuilder: copyableEditableTextMenu,
-                      focusNode: focusNode,
-                      controller: _nameController,
-                      decoration: const InputDecoration(
-                        hintText: "请输入配置文件名称",
-                      ),
-                      autofocus: false,
                     ),
-                  const SizedBox(
-                    height: 5,
-                  ),
-                  Text(
-                    "如果该配置文件的名称已存�?那就会直接替换该内容",
-                    style: TextStyle(
-                      color: ref.watch(themeProvider).themeColor.descColor(),
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(
-                    height: 30,
-                  ),
-                  const TitleWidget(
-                    "上传配置文件",
-                    required: true,
-                  ),
-                  const SizedBox(
-                    height: 10,
-                  ),
-                  // 上传区外壳按包分流：壁纸包用 GlassCard，主题包保持原来的 Container
-                  if (wallpaperMode)
-                    GlassCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 15,
+                    const SizedBox(height: 5),
+                    Text(
+                      "如果该配置文件的名称已存在，那就会直接替换该内容",
+                      style: TextStyle(
+                        color: ref.watch(themeProvider).themeColor.descColor(),
+                        fontSize: 12,
                       ),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: file == null ? addWidget(context) : addedWidget(context),
-                      ),
-                    )
-                  else
-                    Container(
-                      height: 80,
-                      alignment: Alignment.centerLeft,
-                      child: file == null ? addWidget(context) : addedWidget(context),
                     ),
-                  const SizedBox(
-                    height: 5,
-                  ),
-                ],
+                    const SizedBox(height: 30),
+                    const TitleWidget("上传配置文件", required: true),
+                    const SizedBox(height: 10),
+                    // 上传区外壳按外观分：壁纸模式毛玻璃卡片，其它外观 80 高的左对齐容器
+                    if (wallpaperMode)
+                      GlassCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 15,
+                        ),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: file == null
+                              ? addWidget(context)
+                              : addedWidget(context),
+                        ),
+                      )
+                    else
+                      Container(
+                        height: 80,
+                        alignment: Alignment.centerLeft,
+                        child: file == null
+                            ? addWidget(context)
+                            : addedWidget(context),
+                      ),
+                    const SizedBox(height: 5),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      )),
+      ),
     );
   }
 
@@ -171,7 +154,7 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
   }
 
   Widget addWidget(BuildContext context) {
-    // 上传按钮外壳按包分流：主题包用共享组件 UploadPillButton，壁纸包是页内内联写法
+    // 上传按钮外壳按外观分流：其它外观用共享组件 UploadPillButton，壁纸模式是页内内联写法
     if (!wallpaperMode) {
       return UploadPillButton(
         onTap: () {
@@ -195,24 +178,21 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
     }
     return GestureDetector(
       onTap: () async {
-        showMoreOperate(
-          context,
-          [
-            CupertinoSheer(
-              title: "远程地址",
-              onTap: () {
-                fromRemote(context);
-              },
-            ),
-            addDivider(),
-            CupertinoSheer(
-              title: "本地上传",
-              onTap: () {
-                pickLocalFile();
-              },
-            )
-          ],
-        );
+        showMoreOperate(context, [
+          CupertinoSheer(
+            title: "远程地址",
+            onTap: () {
+              fromRemote(context);
+            },
+          ),
+          addDivider(),
+          CupertinoSheer(
+            title: "本地上传",
+            onTap: () {
+              pickLocalFile();
+            },
+          ),
+        ]);
       },
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
@@ -256,7 +236,8 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
       if (!mounted) return;
       final contents = await file!.readAsString();
       if (!mounted) return;
-      var response = await SingleAccountPageState.ofApi(context).saveFile(_nameController.text, contents);
+      var response = await SingleAccountPageState.ofApi(context)
+          .saveFile(_nameController.text, contents);
       await EasyLoading.dismiss();
       if (!mounted) return;
       if (response.success) {
@@ -290,30 +271,26 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
 
   void fromRemote(BuildContext context) {
     Navigator.of(context)
-        .push(
-      appPageRoute(
-        builder: (context) => const ScriptDownloadPage(),
-      ),
-    )
+        .push(appPageRoute(builder: (context) => const ScriptDownloadPage()))
         .then((value) {
-      if (value != null) {
-        Map<String, String> data = value;
+          if (value != null) {
+            Map<String, String> data = value;
 
-        _nameController.text = data["name"] ?? "";
-        String path = data["path"] ?? "";
-        file = File(path);
-        if (file == null) return;
-        if (file!.lengthSync() > 5242880) {
-          file = null;
-          "最大支持上传5M的文件".toast();
-          return;
-        }
+            _nameController.text = data["name"] ?? "";
+            String path = data["path"] ?? "";
+            file = File(path);
+            if (file == null) return;
+            if (file!.lengthSync() > 5242880) {
+              file = null;
+              "最大支持上传5M的文件".toast();
+              return;
+            }
 
-        setState(() {});
-      } else {
-        _nameController.text = "";
-      }
-    });
+            setState(() {});
+          } else {
+            _nameController.text = "";
+          }
+        });
   }
 
   Widget addedWidget(BuildContext context) {
@@ -336,10 +313,8 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
           if (!context.mounted) return;
           Navigator.of(context).push(
             appPageRoute(
-              builder: (context) => ScriptCodeDetailPage(
-                title: getFileName(),
-                content: content,
-              ),
+              builder: (context) =>
+                  ScriptCodeDetailPage(title: getFileName(), content: content),
             ),
           );
         } catch (e) {
@@ -348,20 +323,16 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
       },
       behavior: HitTestBehavior.opaque,
       child: Container(
-        height: wallpaperMode ? null : 80.0,
-        padding: const EdgeInsets.symmetric(
-          vertical: 10,
-        ),
+        // 行高按外观取页面私有令牌 _addedFileRowHeight（壁纸模式不限高，其它外观 80）
+        height: ref
+            .watch(themeProvider)
+            .themeColor
+            .resolve(_addedFileRowHeight),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
-            Image.asset(
-              getIconBySuffix(),
-              width: 50,
-              fit: BoxFit.cover,
-            ),
-            const SizedBox(
-              width: 15,
-            ),
+            Image.asset(getIconBySuffix(), width: 50, fit: BoxFit.cover),
+            const SizedBox(width: 15),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -374,9 +345,7 @@ class _AddConfigPageState extends ConsumerState<AddConfigPage> {
                       fontSize: 16,
                     ),
                   ),
-                  const SizedBox(
-                    height: 5,
-                  ),
+                  const SizedBox(height: 5),
                   Text(
                     getFileSize(file!.path, 2),
                     style: TextStyle(

@@ -18,9 +18,9 @@ import 'package:qinglong_app/base/ui/glass_card.dart';
 ///
 /// 默认 margin 为 `EdgeInsets.symmetric(horizontal: 15)`，圆角 18。
 ///
-/// 【合并实验】卡壳按包分流：
-/// - 主题包：`settingBordorColor()` + `BorderRadius.circular(18)` 的实色 Container。
-/// - 壁纸包：[GlassCard]（高斯模糊 + 半透明背景，能透过卡片看到壁纸），sigma 10。
+/// 【合并实验】卡壳按外观分流：
+/// - 其它外观：`settingBordorColor()` + `BorderRadius.circular(18)` 的实色 Container。
+/// - 壁纸模式：[GlassCard]（高斯模糊 + 半透明背景，能透过卡片看到壁纸），sigma 10。
 class SettingsCard extends ConsumerWidget {
   final Widget child;
 

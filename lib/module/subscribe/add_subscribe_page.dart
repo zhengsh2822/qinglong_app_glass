@@ -96,7 +96,7 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
 
   @override
   Widget build(BuildContext context) {
-    // 页面内容两包共用。壁纸包在 body 里垫 GlassPageBackground（壁纸版写法），主题包不垫（主题版写法）
+    // 页面内容四种外观共用。壁纸模式在 body 里垫 GlassPageBackground（壁纸版写法），其它外观不垫（主题版写法）
     final Widget content = SingleChildScrollView(
       primary: true,
       child: Padding(

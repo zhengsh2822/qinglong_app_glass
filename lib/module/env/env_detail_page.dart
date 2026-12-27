@@ -30,7 +30,7 @@ class _TaskDetailPageState extends ConsumerState<EnvDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 壁纸包：页面内容垫 GlassPageBackground（壁纸版写法）；主题包不包（主题版写法）
+    // 壁纸模式：页面内容垫 GlassPageBackground（壁纸版写法）；其它外观不包（主题版写法）
     final Widget bodyContent = SingleChildScrollView(
       primary: true,
       child: Column(

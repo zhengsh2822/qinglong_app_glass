@@ -9,8 +9,8 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 
 /// 卡片共享转场源（demo PageTransitionSource 的主项目版）。
 ///
-/// 【合并实验】两个包共用一份：页面路由一律走 [appPageRoute]——主题包是主题版的
-/// 容器展开路由（带回可打断续播），壁纸包是壁纸版的路由（带卡片模糊和二级页模糊）。
+/// 【合并实验】四种外观共用一份：页面路由一律走 [appPageRoute]——其它外观是主题版的
+/// 容器展开路由（带回可打断续播），壁纸模式是壁纸版的路由（带卡片模糊和二级页模糊）。
 ///
 /// 包住真实可见卡片（含卡片材质与描边）：
 /// 1. 点击时捕获卡片全局矩形（GlobalKey，精确到视觉卡片外框）；
@@ -45,9 +45,9 @@ class CardTransitionSource extends StatefulWidget {
   final WidgetBuilder pageBuilder;
 
   /// 目标页是否加深壁纸模糊（二级页）。与 [appPageRoute] 的 `blurred` 同义：
-  /// 壁纸包里即壁纸版各入口原来写的
+  /// 壁纸模式里即壁纸版各入口原来写的
   /// `blurSigma: 6, blurTintColor: CyberColors.bg.withValues(alpha: 0.50)`；
-  /// 主题包不生效。
+  /// 其它外观不生效。
   final bool blurred;
 
   /// 目标页壁纸模糊覆盖（壁纸版原来的两个参数名，页面可以照壁纸版原样调用）。

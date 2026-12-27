@@ -1031,6 +1031,158 @@ abstract final class AppTokens {
     wallpaper: (c) => SpUtil.getDouble(spCardBlurSigma, defValue: 4),
   );
 
+  /// 页面底色：壁纸模式透明透出壁纸，其它外观跟主题（浅色 / 白色用主题默认）
+  static final AppToken<Color?> pageBgWallpaperClear = AppToken(
+    light: (c) => c.pageBgOrNull(),
+    white: (c) => c.pageBgOrNull(),
+    cyber: (c) => c.pageBgOrNull(),
+    wallpaper: (c) => Colors.transparent,
+  );
+
+  /// 推送设置页输入框文字样式：壁纸模式用 MiSans
+  static final AppToken<TextStyle> pushFieldStyle = AppToken(
+    light: (c) => TextStyle(fontSize: 14, color: c.titleOrNull()),
+    white: (c) => TextStyle(fontSize: 14, color: c.titleOrNull()),
+    cyber: (c) => TextStyle(fontSize: 14, color: c.titleOrNull()),
+    wallpaper: (c) =>
+        TextStyle(fontSize: 14, color: c.titleOrNull(), fontFamily: 'MiSans'),
+  );
+
+  /// 用户自定义主字色（没设回退主题标题字色）
+  static final AppToken<Color> customTitle = AppToken(
+    light: (c) => _customOf(spThemePrimaryTextColor, c.titleColor()),
+    white: (c) => _customOf(spThemePrimaryTextColor, c.titleColor()),
+    cyber: (c) => _customOf(_cyberPrimaryTextKey, c.titleColor()),
+    wallpaper: (c) => _customOf(spPrimaryTextColor, c.titleColor()),
+  );
+
+  /// 用户自定义次字色（没设回退主题说明字色）
+  static final AppToken<Color> customDesc = AppToken(
+    light: (c) => _customOf(spThemeSecondaryTextColor, c.descColor()),
+    white: (c) => _customOf(spThemeSecondaryTextColor, c.descColor()),
+    cyber: (c) => _customOf(_cyberSecondaryTextKey, c.descColor()),
+    wallpaper: (c) => _customOf(spSecondaryTextColor, c.descColor()),
+  );
+
+  /// 任务页主字色：壁纸模式跟主题标题字色（WallpaperThemeColors 自己读壁纸版的键），其它外观跟自定义主字色
+  static final AppToken<Color> taskPrimaryText = AppToken(
+    light: (c) => c.customTitle(),
+    white: (c) => c.customTitle(),
+    cyber: (c) => c.customTitle(),
+    wallpaper: (c) => c.titleColor(),
+  );
+
+  /// 任务页次字色：壁纸模式跟主题说明字色，其它外观跟自定义次字色
+  static final AppToken<Color> taskSecondaryText = AppToken(
+    light: (c) => c.customDesc(),
+    white: (c) => c.customDesc(),
+    cyber: (c) => c.customDesc(),
+    wallpaper: (c) => c.descColor(),
+  );
+
+  /// 关于页标题字色：壁纸模式跟自定义主字色，其它外观跟主题标题字色
+  static final AppToken<Color> aboutTitleText = AppToken(
+    light: (c) => c.titleColor(),
+    white: (c) => c.titleColor(),
+    cyber: (c) => c.titleColor(),
+    wallpaper: (c) => c.customTitle(),
+  );
+
+  /// 任务页通知条外壳：壁纸模式连续曲率圆角、无阴影，其它外观圆角 + 投影浮层
+  static final AppToken<Decoration> noticeBarDecoration = AppToken(
+    light: (c) => BoxDecoration(
+      color: c.blackAndWhite(),
+      borderRadius: BorderRadius.circular(18),
+      boxShadow: const [
+        BoxShadow(
+          spreadRadius: 0,
+          color: Color(0x4d000000),
+          blurRadius: 15,
+          offset: Offset(0, 2),
+        ),
+      ],
+    ),
+    white: (c) => BoxDecoration(
+      color: c.blackAndWhite(),
+      borderRadius: BorderRadius.circular(18),
+      boxShadow: const [
+        BoxShadow(
+          spreadRadius: 0,
+          color: Color(0x4d000000),
+          blurRadius: 15,
+          offset: Offset(0, 2),
+        ),
+      ],
+    ),
+    cyber: (c) => BoxDecoration(
+      color: c.blackAndWhite(),
+      borderRadius: BorderRadius.circular(18),
+      boxShadow: const [
+        BoxShadow(
+          spreadRadius: 0,
+          color: Color(0x4d000000),
+          blurRadius: 15,
+          offset: Offset(0, 2),
+        ),
+      ],
+    ),
+    wallpaper: (c) => ShapeDecoration(
+      color: c.blackAndWhite(),
+      shape: appCornerBorder(radius: 18),
+    ),
+  );
+
+  /// 字体设置页底色：壁纸模式透明透出壁纸，其它外观 bg2Color（赛博下是深灰不是纯黑）
+  static final AppToken<Color> pageBgWallpaperBg2 = AppToken(
+    light: (c) => c.bg2Color(),
+    white: (c) => c.bg2Color(),
+    cyber: (c) => c.bg2Color(),
+    wallpaper: (c) => Colors.transparent,
+  );
+
+  /// 字体设置页「字体颜色」分组里的分隔线和色块描边：壁纸模式淡白，其它外观跟主题分割线色
+  static final AppToken<Color> settingDivider = AppToken(
+    light: (c) => c.settingBordorColor(),
+    white: (c) => c.settingBordorColor(),
+    cyber: (c) => c.settingBordorColor(),
+    wallpaper: (c) => const Color(0x33FFFFFF),
+  );
+
+  /// 京东账号页账号下拉列表卡的投影：壁纸模式不加（外层毛玻璃容器负责层次），其它外观用签到卡片投影
+  static final AppToken<List<BoxShadow>?> jdckPhoneListShadows = AppToken(
+    light: (c) => c.jdckCardShadows(),
+    white: (c) => c.jdckCardShadows(),
+    cyber: (c) => c.jdckCardShadows(),
+    wallpaper: (c) => null,
+  );
+
+  /// 京东账号页账号选择框的轮廓：壁纸模式带细青描边，其它外观不描边
+  static final AppToken<OutlinedBorder> jdckSelectorShape = AppToken(
+    light: (c) => appCornerBorder(radius: AppleColors.radiusButton),
+    white: (c) => appCornerBorder(radius: AppleColors.radiusButton),
+    cyber: (c) => appCornerBorder(radius: AppleColors.radiusButton),
+    wallpaper: (c) => appCornerBorder(
+      radius: AppleColors.radiusButton,
+      side: BorderSide(color: CyberColors.cardStroke, width: 0.5),
+    ),
+  );
+
+  /// 京东账号页账号选择框底色：壁纸模式输入区填充色，其它外观弱化底色
+  static final AppToken<Color> jdckSelectorBg = AppToken(
+    light: (c) => c.jdckMutedBg(),
+    white: (c) => c.jdckMutedBg(),
+    cyber: (c) => c.jdckMutedBg(),
+    wallpaper: (c) => c.jdckFill(),
+  );
+
+  /// 列表内容进场位移：壁纸模式纯淡入、位移 0（毛玻璃卡片整体位移会迫使 BackdropFilter 逐帧重采样模糊），其它外观淡入 + 轻微上移 14 归位
+  static final AppToken<double> contentEntranceOffsetY = AppToken(
+    light: (c) => 14,
+    white: (c) => 14,
+    cyber: (c) => 14,
+    wallpaper: (c) => 0,
+  );
+
   /// 字体：壁纸模式 MiSans，其它外观用主题默认字体
   static final AppToken<String?> wallpaperFontFamily = AppToken(
     light: (c) => null,
@@ -1393,6 +1545,49 @@ extension ThemeTokenX on ThemeColors {
   /// 卡片展开转场里源卡片的模糊值：壁纸模式跟随卡片模糊设置，其它外观 0
   double sourceCardBlurSigma() => resolve(AppTokens.sourceCardBlurSigma);
 
+  /// 页面底色：壁纸模式透明透出壁纸，其它外观跟主题（浅色 / 白色用主题默认）
+  Color? pageBgWallpaperClear() => resolve(AppTokens.pageBgWallpaperClear);
+
+  /// 推送设置页输入框文字样式：壁纸模式用 MiSans
+  TextStyle pushFieldStyle() => resolve(AppTokens.pushFieldStyle);
+
+  /// 用户自定义主字色（没设回退主题标题字色）
+  Color customTitle() => resolve(AppTokens.customTitle);
+
+  /// 用户自定义次字色（没设回退主题说明字色）
+  Color customDesc() => resolve(AppTokens.customDesc);
+
+  /// 任务页主字色：壁纸模式跟主题标题字色（WallpaperThemeColors 自己读壁纸版的键），其它外观跟自定义主字色
+  Color taskPrimaryText() => resolve(AppTokens.taskPrimaryText);
+
+  /// 任务页次字色：壁纸模式跟主题说明字色，其它外观跟自定义次字色
+  Color taskSecondaryText() => resolve(AppTokens.taskSecondaryText);
+
+  /// 关于页标题字色：壁纸模式跟自定义主字色，其它外观跟主题标题字色
+  Color aboutTitleText() => resolve(AppTokens.aboutTitleText);
+
+  /// 任务页通知条外壳：壁纸模式连续曲率圆角、无阴影，其它外观圆角 + 投影浮层
+  Decoration noticeBarDecoration() => resolve(AppTokens.noticeBarDecoration);
+
+  /// 字体设置页底色：壁纸模式透明透出壁纸，其它外观 bg2Color（赛博下是深灰不是纯黑）
+  Color pageBgWallpaperBg2() => resolve(AppTokens.pageBgWallpaperBg2);
+
+  /// 字体设置页「字体颜色」分组里的分隔线和色块描边：壁纸模式淡白，其它外观跟主题分割线色
+  Color settingDivider() => resolve(AppTokens.settingDivider);
+
+  /// 京东账号页账号下拉列表卡的投影：壁纸模式不加（外层毛玻璃容器负责层次），其它外观用签到卡片投影
+  List<BoxShadow>? jdckPhoneListShadows() =>
+      resolve(AppTokens.jdckPhoneListShadows);
+
+  /// 京东账号页账号选择框的轮廓：壁纸模式带细青描边，其它外观不描边
+  OutlinedBorder jdckSelectorShape() => resolve(AppTokens.jdckSelectorShape);
+
+  /// 京东账号页账号选择框底色：壁纸模式输入区填充色，其它外观弱化底色
+  Color jdckSelectorBg() => resolve(AppTokens.jdckSelectorBg);
+
+  /// 列表内容进场位移：壁纸模式纯淡入、位移 0（毛玻璃卡片整体位移会迫使 BackdropFilter 逐帧重采样模糊），其它外观淡入 + 轻微上移 14 归位
+  double contentEntranceOffsetY() => resolve(AppTokens.contentEntranceOffsetY);
+
   /// 字体：壁纸模式 MiSans，其它外观用主题默认字体
   String? wallpaperFontFamily() => resolve(AppTokens.wallpaperFontFamily);
 
@@ -1457,12 +1652,85 @@ extension ThemeTokenX on ThemeColors {
       ? const Color(0xFF8D8D8D)
       : CupertinoColors.secondaryLabel.resolveFrom(context);
 
-  /// 登录页协议文字色
-  Color loginAgreementText(bool isDark) => onDarkPalette
-      ? CyberColors.descColor
-      : (isDark ? Colors.white54 : Colors.black45);
+  /// 登录页历史账号卡片的编辑图标色：壁纸模式按深色配色取，其它外观跟主题说明字色
+  Color loginAgreementText(bool isDark) => resolve(AppTokens.wallpaperFlag)
+      ? (onDarkPalette
+            ? CyberColors.descColor
+            : (isDark ? Colors.white54 : Colors.black45))
+      : descColor();
 
   /// 字重：壁纸模式用固定值，其它外观跟全局字重设置（页面把全局字重传进来）
   FontWeight? wallpaperFixedWeight(FontWeight? wallpaper, FontWeight other) =>
       resolve(AppTokens.wallpaperFlag) ? wallpaper : other;
+
+  /// 登录按钮装饰：壁纸模式 G2 连续曲率 + 主色渐变，其它外观主题版圆角 + 登录按钮渐变色
+  Decoration loginButtonDecoration(bool canClick) =>
+      resolve(AppTokens.wallpaperFlag)
+      ? ShapeDecoration(
+          gradient: LinearGradient(
+            colors: canClick
+                ? const [CyberColors.cyan, CyberColors.cyan]
+                : [
+                    CyberColors.cyan.withValues(alpha: 0.6),
+                    CyberColors.cyan.withValues(alpha: 0.6),
+                  ],
+          ),
+          shape: appCornerBorder(radius: AppleColors.radiusButton),
+        )
+      : BoxDecoration(
+          gradient: LinearGradient(
+            colors: canClick ? loginButtonColors() : loginButtonColorsSoft(),
+          ),
+          borderRadius: const BorderRadius.all(
+            Radius.circular(AppleColors.radiusButton),
+          ),
+        );
+
+  /// 输入框装饰：赛博填充 + 青色聚焦描边 + 灰色占位，浅色 / 白色用默认装饰（只给主题版 TextField 用）
+  InputDecoration cyberFieldDecoration(String hint) => onDarkPalette
+      ? InputDecoration(
+          filled: true,
+          fillColor: Colors.white.withValues(alpha: 0.05),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(
+              color: CyberColors.cyan.withValues(alpha: 0.5),
+              width: 1,
+            ),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
+          hintStyle: TextStyle(
+            color: Colors.white.withValues(alpha: 0.3),
+            fontSize: 14,
+          ),
+        ).copyWith(hintText: hint)
+      : InputDecoration(hintText: hint);
+
+  /// 字体设置页「字体颜色」分组标题：壁纸模式只有一组，其它外观按当前分段
+  String colorGroupTitle(bool cyberGroup) => resolve(AppTokens.wallpaperFlag)
+      ? "字体颜色"
+      : (cyberGroup ? "深色模式字体颜色" : "浅色模式字体颜色");
+
+  /// 字体设置页分组的默认预览主色（没设自定义颜色时用）：壁纸模式跟主题标题字色，其它外观用分段的固定默认色
+  Color colorGroupDefaultPrimary(bool cyberGroup) =>
+      resolve(AppTokens.wallpaperFlag)
+      ? titleColor()
+      : (cyberGroup ? kCyberPrimaryTextDefault : kThemePrimaryTextDefault);
+
+  /// 字体设置页分组的默认预览次色（没设自定义颜色时用）：壁纸模式跟主题说明字色，其它外观用分组的固定默认色
+  Color colorGroupDefaultSecondary(bool cyberGroup) =>
+      resolve(AppTokens.wallpaperFlag)
+      ? descColor()
+      : (cyberGroup ? kCyberSecondaryTextDefault : kThemeSecondaryTextDefault);
+
+  /// 京东账号页账号下拉列表卡底色：壁纸模式遮罩色，其它外观按「毛玻璃效果」开关取
+  Color jdckPhoneListBg(bool blurEnabled) =>
+      resolve(AppTokens.wallpaperFlag) ? jdckShadow() : jdckChipBg(blurEnabled);
 }

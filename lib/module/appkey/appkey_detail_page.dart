@@ -34,7 +34,7 @@ class _TaskDetailPageState extends ConsumerState<AppKeyDetailDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 权限标签（两包共用的内容）
+    // 权限标签（四种外观共用的内容）
     final Widget scopeChips = Wrap(
       runSpacing: 5,
       spacing: 5,
@@ -72,7 +72,7 @@ class _TaskDetailPageState extends ConsumerState<AppKeyDetailDetailPage> {
             ),
           ),
           const SizedBox(height: 5),
-          // 壁纸包：外包一层透明 Material（壁纸版写法）；主题包保持原样
+          // 壁纸模式：外包一层透明 Material（壁纸版写法）；其它外观保持原样
           if (wallpaperMode)
             Material(color: Colors.transparent, child: scopeChips)
           else
@@ -109,7 +109,7 @@ class _TaskDetailPageState extends ConsumerState<AppKeyDetailDetailPage> {
         },
         title: widget.bean["name"] ?? "",
       ),
-      // 壁纸包：body 外包 GlassPageBackground（壁纸版写法）；主题包保持原样
+      // 壁纸模式：body 外包 GlassPageBackground（壁纸版写法）；其它外观保持原样
       body: AppPageBackground(child: content),
     );
   }

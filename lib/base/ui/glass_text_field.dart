@@ -18,10 +18,10 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 /// 胶囊圆角仅保留给独立的顶部搜索框（SearchCell）。
 /// 描边比卡片更细（0.5 vs 卡片 1.0），聚焦（选中）状态描边高亮为主题色/青色。
 ///
-/// 【合并实验】输入框壳按包分流：
-/// - 主题包：实色 Container，不使用 BackdropFilter，避免高刷新率屏幕 GPU 过载；
+/// 【合并实验】输入框壳按外观分流：
+/// - 其它外观：实色 Container，不使用 BackdropFilter，避免高刷新率屏幕 GPU 过载；
 ///   跟随「毛玻璃效果」开关，关闭时背景置为完全不透明（纯色）。
-/// - 壁纸包：[OptimizedFrostedGlass] 毛玻璃壳，不给底色，模糊值读壁纸版的卡片模糊设置。
+/// - 壁纸模式：[OptimizedFrostedGlass] 毛玻璃壳，不给底色，模糊值读壁纸版的卡片模糊设置。
 /// 聚焦高亮两个包都有。
 class GlassTextField extends ConsumerStatefulWidget {
   final TextEditingController? controller;
@@ -163,7 +163,7 @@ class _GlassTextFieldState extends ConsumerState<GlassTextField> {
       ),
     );
 
-    // 主题包：实色壳，不使用 BackdropFilter
+    // 其它外观：实色壳，不使用 BackdropFilter
     if (!wallpaperMode) {
       // 毛玻璃关闭时背景置为完全不透明（纯色）
       final blurEnabled = ref.watch(blurEffectProvider);
@@ -182,7 +182,7 @@ class _GlassTextFieldState extends ConsumerState<GlassTextField> {
       );
     }
 
-    // 壁纸包：卡片模糊，SP 有设置时覆盖默认 sigma（用户在设置页调节）
+    // 壁纸模式：卡片模糊，SP 有设置时覆盖默认 sigma（用户在设置页调节）
     final effectiveSigma = SpUtil.getDouble(spCardBlurSigma, defValue: 4);
 
     return OptimizedFrostedGlass(

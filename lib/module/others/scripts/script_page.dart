@@ -94,7 +94,7 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
 
   @override
   Widget build(BuildContext context) {
-    // 页面主体：壁纸包垫 GlassPageBackground（壁纸版写法）；主题包不垫（主题版写法）
+    // 页面主体：壁纸模式垫 GlassPageBackground（壁纸版写法）；其它外观不垫（主题版写法）
     final Widget body = list.isEmpty
         ? const Center(child: LoadingWidget())
         // 数据到位后内容柔和进场（首次挂载播放一次）：淡入 + 轻微上移
@@ -180,8 +180,8 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
         FocusManager.instance.primaryFocus?.unfocus();
       },
       child: Scaffold(
-        // 壁纸包：透明底，透出全局壁纸（壁纸版写法）
-        // 主题包：赛博模式透明让 CyberBackground 的渐变透出；其余外观用主题默认背景
+        // 壁纸模式：透明底，透出全局壁纸（壁纸版写法）
+        // 其它外观：赛博模式透明让 CyberBackground 的渐变透出；其余外观用主题默认背景
         backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
         floatingActionButton: Visibility(
           visible: buttonshow,

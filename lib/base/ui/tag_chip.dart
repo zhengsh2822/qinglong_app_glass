@@ -14,8 +14,8 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 /// - 主题色高亮背景 + 主题色文字
 /// - 无勾选图标（只读展示，不可点击）
 ///
-/// 【合并实验】壁纸包在外面再包一层 [OptimizedFrostedGlass]（高斯模糊，
-/// 模糊值读壁纸版的卡片模糊设置，默认 8）；主题包不包。内层两包相同。
+/// 【合并实验】壁纸模式在外面再包一层 [OptimizedFrostedGlass]（高斯模糊，
+/// 模糊值读壁纸版的卡片模糊设置，默认 8）；其它外观不包。内层各外观相同。
 ///
 /// 使用场景：
 /// - 应用管理列表项的权限范围标签
@@ -56,10 +56,10 @@ class TagChip extends ConsumerWidget {
       ),
     );
 
-    // 主题包：实色标签，不包毛玻璃
+    // 其它外观：实色标签，不包毛玻璃
     if (!wallpaperMode) return chip;
 
-    // 壁纸包：毛玻璃包装，sigma<=0 时 OptimizedFrostedGlass 自动退化为纯色
+    // 壁纸模式：毛玻璃包装，sigma<=0 时 OptimizedFrostedGlass 自动退化为纯色
     final double sigma = SpUtil.getDouble(spCardBlurSigma, defValue: 8);
     return OptimizedFrostedGlass(
       sigma: sigma,

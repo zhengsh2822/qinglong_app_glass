@@ -262,6 +262,13 @@ class ConfigCell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, ref) {
+    final ThemeColors themeColor = ref.watch(themeProvider).themeColor;
+    // 字重：壁纸模式用配置页分组标题字重（深色配色下为 null，跟系统默认），
+    // 其它外观跟全局字重设置（四档 400/500/600/700）
+    final FontWeight? titleWeight = themeColor.wallpaperFixedWeight(
+      themeColor.configTitleWeight(),
+      FontWeight(ref.watch(textWeightProvider)),
+    );
     final Widget configContent = Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
       child: Row(
@@ -272,17 +279,12 @@ class ConfigCell extends ConsumerWidget {
               maxLines: 1,
               style: TextStyle(
                 overflow: TextOverflow.ellipsis,
-                // 取色、字重、字体按包分流：壁纸包读壁纸版自定义字色（MiSans），
-                // 主题包跟随主题取色和全局字重（四档 400/500/600/700），统一三个模式
-                color: ref.watch(themeProvider).themeColor.titleTextOrTheme(),
+                // 取色、字体：壁纸模式读壁纸版自定义字色（MiSans），其它外观跟主题取色；
+                // 字重见上面的 titleWeight
+                color: themeColor.titleTextOrTheme(),
                 fontSize: 17,
-                fontWeight: wallpaperMode
-                    ? (ref.watch(themeProvider).themeColor.configTitleWeight())
-                    : FontWeight(ref.watch(textWeightProvider)),
-                fontFamily: ref
-                    .watch(themeProvider)
-                    .themeColor
-                    .wallpaperFontFamily(),
+                fontWeight: titleWeight,
+                fontFamily: themeColor.wallpaperFontFamily(),
               ),
             ),
           ),
@@ -301,8 +303,8 @@ class ConfigCell extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 卡片外壳按包分流：两版 CardTransitionSource 与卡片的嵌套顺序相反，不能并成一份。
-          // 壁纸包 = 转场源包住毛玻璃卡片；主题包 = CapsuleGlowCard 包住转场源（四种外观都在这条分支）
+          // 卡片外壳按外观分流：两版 CardTransitionSource 与卡片的嵌套顺序相反，不能并成一份。
+          // 壁纸模式 = 转场源包住毛玻璃卡片；其它外观 = CapsuleGlowCard 包住转场源（四种外观都在这条分支）
           if (wallpaperMode)
             Container(
               margin: EdgeInsets.symmetric(

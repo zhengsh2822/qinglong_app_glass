@@ -69,6 +69,7 @@ void main() {
       expect(c.navGlassSaturation(), 1.4);
       expect(c.dashboardClip(), Clip.none);
       expect(c.cardStrokeOrNull(), null);
+      expect(c.contentEntranceOffsetY(), 14);
     });
     test('white', () {
       final ThemeColors c = WhiteThemeColors();
@@ -133,6 +134,7 @@ void main() {
       expect(c.navGlassSaturation(), 1.4);
       expect(c.dashboardClip(), Clip.none);
       expect(c.cardStrokeOrNull(), null);
+      expect(c.contentEntranceOffsetY(), 14);
     });
     test('cyber', () {
       final ThemeColors c = CyberThemeColors();
@@ -197,6 +199,7 @@ void main() {
       expect(c.navGlassSaturation(), 1.2);
       expect(c.dashboardClip(), Clip.antiAlias);
       expect(c.cardStrokeOrNull(), null);
+      expect(c.contentEntranceOffsetY(), 14);
     });
     test('wallpaper', () {
       final ThemeColors c = WallpaperThemeColors();
@@ -261,6 +264,7 @@ void main() {
       expect(c.navGlassSaturation(), 1.2);
       expect(c.dashboardClip(), Clip.antiAlias);
       expect(c.cardStrokeOrNull(), const Color(0x8000F0FF));
+      expect(c.contentEntranceOffsetY(), 0);
     });
   });
 }

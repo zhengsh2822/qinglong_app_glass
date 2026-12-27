@@ -79,7 +79,7 @@ class MultiAccountUserInfoViewModel {
   }
 
   void save2HistoryAccount(UserInfoBean userInfoBean) {
-    //如果已经存在host，那就更�?
+    //如果已经存在host，那就更新（先移除同 host 的旧记录，再插到最前）
 
     historyAccounts.removeWhere((element) => element.host == userInfoBean.host);
 

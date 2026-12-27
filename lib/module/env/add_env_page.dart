@@ -98,7 +98,7 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
                       const SizedBox(height: 15),
                       const TitleWidget("名称", required: true),
                       const SizedBox(height: 10),
-                      // 壁纸包：GlassTextField（内置可复制菜单）；主题包：主题版的裸 TextField
+                      // 壁纸模式：GlassTextField（内置可复制菜单）；其它外观：主题版的裸 TextField
                       AppTextField(
                         controller: _nameController,
                         focusNode: (envBean.sId == null || envBean.sId!.isEmpty)

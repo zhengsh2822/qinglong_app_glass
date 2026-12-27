@@ -71,7 +71,7 @@ class Routes {
 
   static const String routeIcloudFile = "/icloudfile";
 
-  // 壁纸设置（只有壁纸包里有入口）
+  // 壁纸设置（只有壁纸模式里有入口）
   static const String routeWallpaperSetting = "/wallpaper_setting";
 
   static Route<dynamic>? generateRoute(RouteSettings settings) {

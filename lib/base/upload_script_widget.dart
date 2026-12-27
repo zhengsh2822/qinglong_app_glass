@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'dart:math';
+
 import 'package:path/path.dart' as ints;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/cupertino_sheet.dart';
-import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
@@ -19,6 +19,7 @@ import 'package:qinglong_app/module/others/scripts/script_code_detail_page.dart'
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/file_picker_utils.dart';
+
 import '../module/others/scripts/script_download_page.dart';
 import '../module/subscribe/add_subscribe_page.dart';
 import 'single_account_page.dart';
@@ -108,6 +109,29 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
 
   @override
   Widget build(BuildContext context) {
+    final bool wallpaper = ref.watch(
+      themeProvider.select((ThemeViewModel t) => t.isWallpaper),
+    );
+
+    // 上传区外壳按外观取（两版原来的写法）：壁纸模式是毛玻璃卡片；其它外观不包卡片，
+    // 是 80 高的左对齐容器——外壳之外结构也不同，不并进 AppCard
+    final Widget uploadArea;
+    if (wallpaper) {
+      uploadArea = GlassCard(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+        child: SizedBox(
+          width: double.infinity,
+          child: file == null ? addWidget(context) : addedWidget(context),
+        ),
+      );
+    } else {
+      uploadArea = Container(
+        height: 80,
+        alignment: Alignment.centerLeft,
+        child: file == null ? addWidget(context) : addedWidget(context),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -134,29 +158,7 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
           visible: !widget.onlyShowName,
           child: const SizedBox(height: 10),
         ),
-        Visibility(
-          visible: !widget.onlyShowName,
-          child: wallpaperMode
-              ? GlassCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 15,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: file == null
-                      ? addWidget(context)
-                      : addedWidget(context),
-                ),
-              )
-              : Container(
-                height: 80,
-                alignment: Alignment.centerLeft,
-                child: file == null
-                    ? addWidget(context)
-                    : addedWidget(context),
-              ),
-        ),
+        Visibility(visible: !widget.onlyShowName, child: uploadArea),
       ],
     );
   }
@@ -190,7 +192,9 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
             ),
       ],
     );
-    if (wallpaperMode) {
+    // 外壳按外观取（两版原来的写法）：壁纸模式毛玻璃卡片；其它外观是普通圆角的
+    // OtherPageCard（不是 AppCard 的连续曲率卡片，保持原样）
+    if (ref.watch(themeProvider.select((ThemeViewModel t) => t.isWallpaper))) {
       return GlassCard(padding: EdgeInsets.zero, child: selector);
     }
     return OtherPageCard(
@@ -219,7 +223,9 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
       ]);
     }
 
-    if (wallpaperMode) {
+    // 按钮按外观取（两版原来的写法）：壁纸模式是图标 + 文字的 80 高点击区，
+    // 其它外观是主题版的胶囊按钮
+    if (ref.watch(themeProvider.select((ThemeViewModel t) => t.isWallpaper))) {
       return GestureDetector(
         onTap: () async {
           onUploadTap();
@@ -273,9 +279,7 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
 
   void fromRemote(BuildContext context) {
     Navigator.of(context)
-        .push(
-          appPageRoute(builder: (context) => const ScriptDownloadPage()),
-        )
+        .push(appPageRoute(builder: (context) => const ScriptDownloadPage()))
         .then((value) {
           if (value != null) {
             Map<String, String> data = value;
@@ -306,11 +310,10 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
           if (isImageFileName(getFileName())) {
             Navigator.of(context).push(
               appPageRoute(
-                builder:
-                    (context) => ScriptImagePreviewPage(
-                      fileName: getFileName(),
-                      localPath: file!.path,
-                    ),
+                builder: (context) => ScriptImagePreviewPage(
+                  fileName: getFileName(),
+                  localPath: file!.path,
+                ),
               ),
             );
             return;
@@ -319,11 +322,8 @@ class UploadScriptWidgetState extends ConsumerState<UploadScriptWidget>
           if (!context.mounted) return;
           Navigator.of(context).push(
             appPageRoute(
-              builder:
-                  (context) => ScriptCodeDetailPage(
-                    title: getFileName(),
-                    content: content,
-                  ),
+              builder: (context) =>
+                  ScriptCodeDetailPage(title: getFileName(), content: content),
             ),
           );
         } catch (e) {
