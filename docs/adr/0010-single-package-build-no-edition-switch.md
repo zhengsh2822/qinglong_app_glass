@@ -14,6 +14,7 @@
 3. **包名与产物名回到单包。** 正式渠道包名 `com.qlapp.qinglong_app`，demo 渠道 `com.qlapp.qinglong_app.demo`；产物名不再带 `_Wallpaper`。实验期两个渠道的实验包带 `.exp` 后缀（`com.qlapp.qinglong_app.exp`、`com.qlapp.qinglong_app.demo.exp`）；维护者验收后已于 2026-12-28 去掉。
 4. **仓库地址按外观保留两套**（ADR-0008）：壁纸模式下关于页、更新检测、分享链接用壁纸版仓库，其余外观用主题版仓库，只在 `lib/base/edition.dart` 一处。发布方式定下来后只改这一处。
 5. **两个页面路由类保留。** 壁纸模式用 `WallpaperPageRoute`，其它外观用 `ContainerPageRoute`：两者是两种不同的转场设计（壁纸版带卡片模糊和二级页模糊，主题版带容器展开和可打断续播），不是同一个东西的两份实现。页面一律经统一出口 `appPageRoute` 拿路由，不在页面里选路由类。
+   - **2026-12-29 补记（账号页契约并轨）**：早期「切换账号」页原本零时长直推，后来单独做了 `ContainerTransformRoute` 共享容器；11 月引入「经典页面转场（右侧滑入）」开关时只接了 `ContainerPageRoute` / `WallpaperPageRoute`，账号专属路由没并轨（如「我的」壁纸头部、标题入口 `pushAccountPageFromTitle`）。现统一收口到 `account_page_transition.dart` 的 `pushAccountFlowRoute`：经典开关开启时账号页与添加账号登录页也走 `appPageRoute` 右侧滑入（源卡片不隐藏）；关闭时保留 `ContainerTransformRoute` 共享容器展开。布局未完成兜底不再用 `Duration.zero` 硬切。登录成功进首页的全屏替换与底部「我的」长按弹窗直接切账号不属于此类推页，保持原样。
 
 ## 后果
 

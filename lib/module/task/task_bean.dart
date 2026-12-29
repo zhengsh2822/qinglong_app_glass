@@ -1,5 +1,6 @@
-
 import '../../main.dart';
+
+import 'package:qinglong_app/utils/search_text.dart';
 
 class TaskBean {
   String? name;
@@ -83,10 +84,9 @@ class TaskBean {
       saved = json['saved'];
       id = json['id'];
       _id = json['_id'];
-      sId =
-          json.containsKey('_id')
-              ? json['_id'].toString()
-              : (json.containsKey('id') ? json['id'].toString() : "");
+      sId = json.containsKey('_id')
+          ? json['_id'].toString()
+          : (json.containsKey('id') ? json['id'].toString() : "");
       created = int.tryParse(json['created'].toString());
       status = json['status'];
       timestamp = json['timestamp'].toString();
@@ -100,22 +100,18 @@ class TaskBean {
       lastRunningTime = json['last_running_time'];
       pid = json['pid'].toString();
       // 2.25 新增字段（老面板缺失 → null，零影响）
-      nextRunTime =
-          json['nextRunTime'] is num
-              ? (json['nextRunTime'] as num).toInt()
-              : int.tryParse(json['nextRunTime']?.toString() ?? '');
-      skipIfPending =
-          json['skip_if_pending'] is bool
-              ? json['skip_if_pending'] as bool
-              : null;
-      maxQueueWait =
-          json['max_queue_wait'] is num
-              ? (json['max_queue_wait'] as num).toInt()
-              : int.tryParse(json['max_queue_wait']?.toString() ?? '');
-      catchupSeconds =
-          json['catchup_seconds'] is num
-              ? (json['catchup_seconds'] as num).toInt()
-              : int.tryParse(json['catchup_seconds']?.toString() ?? '');
+      nextRunTime = json['nextRunTime'] is num
+          ? (json['nextRunTime'] as num).toInt()
+          : int.tryParse(json['nextRunTime']?.toString() ?? '');
+      skipIfPending = json['skip_if_pending'] is bool
+          ? json['skip_if_pending'] as bool
+          : null;
+      maxQueueWait = json['max_queue_wait'] is num
+          ? (json['max_queue_wait'] as num).toInt()
+          : int.tryParse(json['max_queue_wait']?.toString() ?? '');
+      catchupSeconds = json['catchup_seconds'] is num
+          ? (json['catchup_seconds'] as num).toInt()
+          : int.tryParse(json['catchup_seconds']?.toString() ?? '');
     } catch (e) {
       logger.e(e);
     }
@@ -151,6 +147,12 @@ class TaskBean {
     if (maxQueueWait != null) data['max_queue_wait'] = maxQueueWait;
     if (catchupSeconds != null) data['catchup_seconds'] = catchupSeconds;
     return data;
+  }
+
+  /// 搜索匹配（统一忽略大小写与无关空白）：纯空白等价未输入；命中 name / command /
+  /// schedule 任一字段即算匹配。列表过滤与各处「全选」统计共用此方法，保证选中数一致。
+  bool matchSearch(String keyword) {
+    return matchesAnySearchField(<String?>[name, command, schedule], keyword);
   }
 
   static TaskBean jsonConversion(Map<String, dynamic> json) {

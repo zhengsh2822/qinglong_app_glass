@@ -18,6 +18,7 @@ import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/enable_widget.dart';
 import 'package:qinglong_app/base/ui/content_entrance.dart';
 import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
+import 'package:qinglong_app/utils/search_text.dart';
 import 'package:qinglong_app/base/ui/floating_search_bar_area.dart';
 import 'package:qinglong_app/base/ui/running_widget.dart';
 import 'package:qinglong_app/base/ui/slidable_close_notifier.dart';
@@ -195,15 +196,7 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               itemBuilder: (context, index) {
                 Map<String, dynamic> item = list[index];
-                if (searchText.text.isEmpty ||
-                    (item["name"]?.toLowerCase().contains(
-                          searchText.text.toLowerCase(),
-                        ) ??
-                        false) ||
-                    (item["url"]?.toLowerCase().contains(
-                          searchText.text.toLowerCase(),
-                        ) ??
-                        false)) {
+                if (_matchSubscribeItem(item)) {
                   return TaskItemCell(item, ref);
                 } else {
                   return const SizedBox.shrink();
@@ -212,15 +205,7 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
               itemCount: list.length,
               separatorBuilder: (BuildContext context, int index) {
                 Map<String, dynamic> item = list[index];
-                if (searchText.text.isEmpty ||
-                    (item["name"]?.toLowerCase().contains(
-                          searchText.text.toLowerCase(),
-                        ) ??
-                        false) ||
-                    (item["url"]?.toLowerCase().contains(
-                          searchText.text.toLowerCase(),
-                        ) ??
-                        false)) {
+                if (_matchSubscribeItem(item)) {
                   // 卡片间距 12px，无分割线
                   return const SizedBox(height: 12);
                 } else {
@@ -243,20 +228,16 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
     super.dispose();
   }
 
+  /// 订阅搜索匹配（统一忽略无关空格）：匹配名称或地址，与列表/分隔线/全选共用。
+  bool _matchSubscribeItem(Map<String, dynamic> item) {
+    return matchesAnySearchField(<String?>[
+      item["name"]?.toString(),
+      item["url"]?.toString(),
+    ], searchText.text);
+  }
+
   List<Map<String, dynamic>> getListByType(SubscribeViewModel model) {
-    return model.list.where((item) {
-      if (searchText.text.isEmpty ||
-          (item["name"]?.toLowerCase().contains(
-                searchText.text.toLowerCase(),
-              ) ??
-              false) ||
-          (item["url"]?.toLowerCase().contains(searchText.text.toLowerCase()) ??
-              false)) {
-        return true;
-      } else {
-        return false;
-      }
-    }).toList();
+    return model.list.where(_matchSubscribeItem).toList();
   }
 }
 

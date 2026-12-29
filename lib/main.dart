@@ -34,6 +34,10 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 final getIt = GetIt.instance;
 var navigatorState = GlobalKey<NavigatorState>();
 
+/// 主题切换圆形扩散的根快照边界：包含根部 [WallpaperBackground] 与导航器，
+/// 快照自带不透明壁纸底、且边界内卡片 BackdropFilter 能采到边界内壁纸（demo 真机验证定型）。
+final GlobalKey rootThemeCaptureKey = GlobalKey();
+
 /// 根导航器的 key：根部壁纸层随外观增减时，导航器元素靠它保留、不重建
 const Key _rootNavigatorKey = ValueKey<String>('root-navigator');
 bool openAuth = false;
@@ -338,21 +342,28 @@ class QlAppState extends ConsumerState<QlApp> with WidgetsBindingObserver {
                           : const Duration(milliseconds: 600),
                       curve: Curves.easeInOutCubic,
                       // 根部壁纸层：只在壁纸模式下垫在导航器下面（壁纸模式下各页面底色透明，透出它）；
-                      // 其它外观不垫，各页面自带底色。导航器带 key，壁纸层增减时导航器元素不重建
+                      // 其它外观不垫，各页面自带底色。导航器带 key，壁纸层增减时导航器元素不重建。
+                      // 外层 RepaintBoundary 是主题扩散的根截图边界：只包视觉层，不包住 MediaQuery。
                       child: ThemeColorsScope(
                         colors: themeColors,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (isWallpaper)
-                              const Positioned.fill(
-                                child: WallpaperBackground(),
-                              ),
-                            if (child != null)
-                              KeyedSubtree(key: _rootNavigatorKey, child: child)
-                            else
-                              const SizedBox.shrink(),
-                          ],
+                        child: RepaintBoundary(
+                          key: rootThemeCaptureKey,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              if (isWallpaper)
+                                const Positioned.fill(
+                                  child: WallpaperBackground(),
+                                ),
+                              if (child != null)
+                                KeyedSubtree(
+                                  key: _rootNavigatorKey,
+                                  child: child,
+                                )
+                              else
+                                const SizedBox.shrink(),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -365,6 +376,10 @@ class QlAppState extends ConsumerState<QlApp> with WidgetsBindingObserver {
       },
       supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
       theme: theme,
+      // 扩散遮罩期间 MaterialApp 内部 AnimatedTheme 也必须即时切色，平时保持默认 200ms
+      themeAnimationDuration: themeRevealActive
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
       home: const MultiAccountPage(),
       // home: LoginPage(),
     );

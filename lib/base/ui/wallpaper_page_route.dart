@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:qinglong_app/base/sp_const.dart';
+import 'package:qinglong_app/base/ui/classic_transition_shell.dart';
 import 'package:qinglong_app/base/ui/container_reveal.dart';
 import 'package:qinglong_app/base/ui/page_tap_origin.dart';
 import 'package:qinglong_app/base/ui/route_page_backdrop.dart';
@@ -139,56 +140,20 @@ class WallpaperPageRoute<T> extends PageRoute<T> {
   /// 原有 secondary 变换，不会双重叠加。容器展开模式返回 null，下层保持
   /// 原行为（容器转场不依赖下层变换）。
   @override
+  /// 经典模式：向下层注入「左移 30% + 压暗 0.28」，稳态下层由共用壳隐藏停画（详见 classic_transition_shell.dart）。
+  @override
   DelegatedTransitionBuilder? get delegatedTransition => _classic
-      ? (context, animation, secondaryAnimation, allowSnapshotting, child) =>
-            _classicDelegatedTransition(
-              context,
-              animation,
-              secondaryAnimation,
-              allowSnapshotting,
-              child,
-            )
+      ? (
+          BuildContext context,
+          Animation<double> animation,
+          Animation<double> secondaryAnimation,
+          bool allowSnapshotting,
+          Widget? child,
+        ) => buildClassicLowerDelegatedTransition(
+          secondaryAnimation: secondaryAnimation,
+          child: child!,
+        )
       : null;
-
-  static Widget? _classicDelegatedTransition(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    bool allowSnapshotting,
-    Widget? child,
-  ) {
-    return SlideTransition(
-      position: Tween<Offset>(begin: Offset.zero, end: const Offset(-0.30, 0))
-          .animate(
-            CurvedAnimation(
-              parent: secondaryAnimation,
-              curve: Curves.linearToEaseOut,
-              reverseCurve: Curves.easeInToLinear,
-            ),
-          ),
-      transformHitTests: false,
-      child: AnimatedBuilder(
-        animation: secondaryAnimation,
-        builder: (context, page) {
-          final double t = Curves.easeOut.transform(secondaryAnimation.value);
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              page!,
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: ColoredBox(
-                    color: Colors.black.withValues(alpha: 0.28 * t),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-        child: child,
-      ),
-    );
-  }
 
   @override
   Widget buildTransitions(
@@ -208,16 +173,7 @@ class WallpaperPageRoute<T> extends PageRoute<T> {
       return Stack(
         fit: StackFit.expand,
         children: [
-          SlideTransition(
-            position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
-                .animate(
-                  CurvedAnimation(
-                    parent: animation,
-                    curve: Curves.linearToEaseOut,
-                  ),
-                ),
-            child: child,
-          ),
+          buildClassicUpperSlideTransition(animation: animation, child: child),
           Positioned(
             left: 0,
             top: 0,

@@ -18,6 +18,7 @@ import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
 import 'package:qinglong_app/base/ui/animated_edit_mode_overlay.dart';
 import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
+import 'package:qinglong_app/utils/search_text.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
 import 'package:qinglong_app/base/ui/add_select_all_button.dart';
 import 'package:qinglong_app/base/ui/content_entrance.dart';
@@ -863,11 +864,7 @@ class _DepListViewState extends State<DepListView>
       padding: const EdgeInsets.only(bottom: 80, top: kToolbarHeight),
       itemBuilder: (context, index) {
         DependencyBean item = widget.list[index];
-        if (widget.searchText.isEmpty ||
-            (item.name?.toLowerCase().contains(
-                  widget.searchText.toLowerCase(),
-                ) ??
-                false)) {
+        if (matchesSearchText(item.name, widget.searchText)) {
           return DependencyCell(
             widget.type,
             widget.list[index],
@@ -884,11 +881,7 @@ class _DepListViewState extends State<DepListView>
       itemCount: widget.list.length,
       separatorBuilder: (BuildContext context, int index) {
         DependencyBean item = widget.list[index];
-        if (widget.searchText.isEmpty ||
-            (item.name?.toLowerCase().contains(
-                  widget.searchText.toLowerCase(),
-                ) ??
-                false)) {
+        if (matchesSearchText(item.name, widget.searchText)) {
           return const SizedBox(height: 12);
         } else {
           return const SizedBox.shrink();

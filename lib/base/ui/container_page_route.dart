@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:qinglong_app/base/sp_const.dart';
+import 'package:qinglong_app/base/ui/classic_transition_shell.dart';
 import 'package:qinglong_app/base/ui/container_reveal.dart';
 import 'package:qinglong_app/base/ui/container_transform_route.dart';
 import 'package:qinglong_app/base/ui/page_tap_origin.dart';
@@ -18,7 +19,8 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 /// 下层「左移 30% + scrim 0.28」，用户选型）；关闭（默认）保持容器展开。
 /// 全项目所有二级页 push 都经本构造（routes.dart 路由表 + 各页直接调用），
 /// 因此开关零调用点改动、每次进页即时生效。
-/// 账号页切换走独立的 ContainerTransformRoute，不受本开关影响。
+/// 账号切换入口同样跟随本开关（见 `account_page_transition.dart` 的 `pushAccountFlowRoute`：
+/// 开启时走本路由右侧滑入，关闭时保留账号页专属 ContainerTransformRoute 共享容器）。
 ///
 /// 注意：继承 [PageRoute] 而不是 CupertinoPageRoute——后者构造函数
 /// `assert(opaque)`，而本路由 opaque=false（容器展开需要透出下层页面），
@@ -177,6 +179,9 @@ class ContainerPageRoute<T> extends PageRoute<T> {
   /// 视差/压暗完全不生效（壁纸版用闭包写法正是为此）。容器展开模式返回
   /// null，下层保持原行为。
   @override
+  // 经典模式：向下层注入「左移 30% + 压暗 0.28」，稳态下层由共用壳隐藏停画（详见 classic_transition_shell.dart）。
+  // 每次返回新闭包：SDK 在 didChangeNext/didPopNext 用闭包相等性判断是否需要重新委托转场。
+  @override
   DelegatedTransitionBuilder? get delegatedTransition => _classic
       ? (
           BuildContext context,
@@ -184,54 +189,11 @@ class ContainerPageRoute<T> extends PageRoute<T> {
           Animation<double> secondaryAnimation,
           bool allowSnapshotting,
           Widget? child,
-        ) => _classicDelegatedTransition(
-          context,
-          animation,
-          secondaryAnimation,
-          allowSnapshotting,
-          child,
+        ) => buildClassicLowerDelegatedTransition(
+          secondaryAnimation: secondaryAnimation,
+          child: child!,
         )
       : null;
-
-  static Widget? _classicDelegatedTransition(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    bool allowSnapshotting,
-    Widget? child,
-  ) {
-    return SlideTransition(
-      position: Tween<Offset>(begin: Offset.zero, end: const Offset(-0.30, 0))
-          .animate(
-            CurvedAnimation(
-              parent: secondaryAnimation,
-              curve: Curves.linearToEaseOut,
-              reverseCurve: Curves.easeInToLinear,
-            ),
-          ),
-      transformHitTests: false,
-      child: AnimatedBuilder(
-        animation: secondaryAnimation,
-        builder: (context, page) {
-          final double t = Curves.easeOut.transform(secondaryAnimation.value);
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              page!,
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: ColoredBox(
-                    color: Colors.black.withValues(alpha: 0.28 * t),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-        child: child,
-      ),
-    );
-  }
 
   @override
   Widget buildTransitions(
@@ -243,11 +205,8 @@ class ContainerPageRoute<T> extends PageRoute<T> {
     // 经典模式：右侧滑入/滑出（复刻 CupertinoPageRoute 节奏），返回时
     // 随动画反向自动滑回右侧，无需单独处理 pop
     if (_classic) {
-      return SlideTransition(
-        position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
-            .animate(
-              CurvedAnimation(parent: animation, curve: Curves.linearToEaseOut),
-            ),
+      return buildClassicUpperSlideTransition(
+        animation: animation,
         child: child,
       );
     }

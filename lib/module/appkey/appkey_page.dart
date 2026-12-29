@@ -18,6 +18,7 @@ import 'package:qinglong_app/base/ui/floating_search_bar_area.dart';
 import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
 import 'package:qinglong_app/base/ui/tag_chip.dart';
 import 'package:qinglong_app/module/appkey/appkey_detail_page.dart';
+import 'package:qinglong_app/utils/search_text.dart';
 import 'package:qinglong_app/module/appkey/appkey_viewmodel.dart';
 import 'package:qinglong_app/utils/utils.dart';
 
@@ -175,11 +176,10 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               itemBuilder: (context, index) {
                 Map<String, dynamic> item = list[index];
-                if (searchText.text.isEmpty ||
-                    (item["name"]?.toLowerCase().contains(
-                          searchText.text.toLowerCase(),
-                        ) ??
-                        false)) {
+                if (matchesSearchText(
+                  item["name"]?.toString(),
+                  searchText.text,
+                )) {
                   return AppKeyItemCell(item, ref);
                 } else {
                   return const SizedBox.shrink();
@@ -188,11 +188,10 @@ class _AppKeyPageState extends ConsumerState<AppKeyPage> {
               itemCount: list.length,
               separatorBuilder: (BuildContext context, int index) {
                 Map<String, dynamic> item = list[index];
-                if (searchText.text.isEmpty ||
-                    (item["name"]?.toLowerCase().contains(
-                          searchText.text.toLowerCase(),
-                        ) ??
-                        false)) {
+                if (matchesSearchText(
+                  item["name"]?.toString(),
+                  searchText.text,
+                )) {
                   // 卡片间距12px，不用分割线（与定时任务/环境变量一致）
                   return const SizedBox(height: 12);
                 } else {

@@ -272,22 +272,7 @@ class TaskPageState extends ConsumerState<TaskPage>
                 allChecked:
                     checkedIds.length ==
                     getListByType(_tabController?.index ?? 0).where((item) {
-                      if (searchText.text.isEmpty ||
-                          (item.name?.toLowerCase().contains(
-                                searchText.text.toLowerCase(),
-                              ) ??
-                              false) ||
-                          (item.command?.toLowerCase().contains(
-                                searchText.text.toLowerCase(),
-                              ) ??
-                              false) ||
-                          (item.schedule?.contains(
-                                searchText.text.toLowerCase(),
-                              ) ??
-                              false)) {
-                        return true;
-                      }
-                      return false;
+                      return item.matchSearch(searchText.text);
                     }).length,
                 color:
                     Theme.of(context).appBarTheme.iconTheme?.color ??
@@ -401,22 +386,7 @@ class TaskPageState extends ConsumerState<TaskPage>
               allChecked:
                   checkedIds.length ==
                   getListByType(_tabController?.index ?? 0).where((item) {
-                    if (searchText.text.isEmpty ||
-                        (item.name?.toLowerCase().contains(
-                              searchText.text.toLowerCase(),
-                            ) ??
-                            false) ||
-                        (item.command?.toLowerCase().contains(
-                              searchText.text.toLowerCase(),
-                            ) ??
-                            false) ||
-                        (item.schedule?.contains(
-                              searchText.text.toLowerCase(),
-                            ) ??
-                            false)) {
-                      return true;
-                    }
-                    return false;
+                    return item.matchSearch(searchText.text);
                   }).length,
               color:
                   Theme.of(context).appBarTheme.iconTheme?.color ??
@@ -426,22 +396,7 @@ class TaskPageState extends ConsumerState<TaskPage>
                 if (editMode) {
                   if (checkedIds.length ==
                       getListByType(_tabController?.index ?? 0).where((item) {
-                        if (searchText.text.isEmpty ||
-                            (item.name?.toLowerCase().contains(
-                                  searchText.text.toLowerCase(),
-                                ) ??
-                                false) ||
-                            (item.command?.toLowerCase().contains(
-                                  searchText.text.toLowerCase(),
-                                ) ??
-                                false) ||
-                            (item.schedule?.contains(
-                                  searchText.text.toLowerCase(),
-                                ) ??
-                                false)) {
-                          return true;
-                        }
-                        return false;
+                        return item.matchSearch(searchText.text);
                       }).length) {
                     //全不选
                     checkedIds.clear();
@@ -452,22 +407,7 @@ class TaskPageState extends ConsumerState<TaskPage>
                     checkedIds.addAll(
                       getListByType(_tabController?.index ?? 0)
                           .where((item) {
-                            if (searchText.text.isEmpty ||
-                                (item.name?.toLowerCase().contains(
-                                      searchText.text.toLowerCase(),
-                                    ) ??
-                                    false) ||
-                                (item.command?.toLowerCase().contains(
-                                      searchText.text.toLowerCase(),
-                                    ) ??
-                                    false) ||
-                                (item.schedule?.contains(
-                                      searchText.text.toLowerCase(),
-                                    ) ??
-                                    false)) {
-                              return true;
-                            }
-                            return false;
+                            return item.matchSearch(searchText.text);
                           })
                           .map((e) => e.sId ?? "")
                           .toList(),
@@ -974,21 +914,14 @@ class ListBodyWidget extends ConsumerStatefulWidget {
 
 class _ListBodyState extends ConsumerState<ListBodyWidget>
     with AutomaticKeepAliveClientMixin {
-  bool _matchSearch(TaskBean item, String lowerSearch) {
-    if (lowerSearch.isEmpty) return true;
-    return (item.name?.toLowerCase().contains(lowerSearch) ?? false) ||
-        (item.command?.toLowerCase().contains(lowerSearch) ?? false) ||
-        (item.schedule?.toLowerCase().contains(lowerSearch) ?? false);
-  }
-
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final lowerSearch = widget.searchText.toLowerCase();
-    // 预过滤列表，避免为不匹配项构建 SizedBox.shrink 浪费资源
-    final filteredList = lowerSearch.isEmpty
-        ? widget.list
-        : widget.list.where((item) => _matchSearch(item, lowerSearch)).toList();
+    // 预过滤列表，避免为不匹配项构建 SizedBox.shrink 浪费资源；
+    // 与各处「全选」统计共用 TaskBean.matchSearch（忽略大小写与无关空格）
+    final filteredList = widget.list
+        .where((item) => item.matchSearch(widget.searchText))
+        .toList();
     return ListView.separated(
       padding: EdgeInsets.only(
         bottom: kBottomNavigationBarHeight + 50,

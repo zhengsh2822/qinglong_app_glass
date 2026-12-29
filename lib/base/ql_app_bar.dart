@@ -6,7 +6,6 @@ import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/account_page_transition.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
-import 'package:qinglong_app/module/others/change_account_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 
@@ -56,43 +55,36 @@ class _QlAppBarState extends ConsumerState<QlAppBar> {
 
     final RenderBox? box =
         _titleKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) {
-      // 兜底：布局未完成时保持原行为（零时长直切）
-      Navigator.of(context).push(
-        PageRouteBuilder(
-          pageBuilder: (context, animation1, animation2) =>
-              const ChangeAccountPage(),
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-        ),
-      );
-      return;
-    }
-
-    final Rect rect = box.localToGlobal(Offset.zero) & box.size;
+    final Rect? rect = (box != null && box.hasSize)
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
     // 必须用标题槽内捕获的样式（_titleStyle），
     // 外层 context 的 DefaultTextStyle 是正文字体（字号/字重都不对）
     final TextStyle style = _titleStyle ?? DefaultTextStyle.of(context).style;
 
     HapticFeedback.lightImpact();
-    setState(() => _opening = true);
-
+    // 源标题隐藏仅在容器展开模式生效（回调由统一入口在容器分支触发）；
+    // 经典右侧滑入模式源标题保持原位可见。取不到 rect 时统一入口也走正常转场而非硬切。
     pushAccountPageFromTitle(
       context: context,
       sourceRect: rect,
-      sourceChild: Center(
-        child: Text(
-          widget.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: style,
-        ),
-      ),
-    ).whenComplete(() {
-      if (mounted) {
-        setState(() => _opening = false);
-      }
-    });
+      sourceChild: rect == null
+          ? null
+          : Center(
+              child: Text(
+                widget.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
+      onContainerStart: () {
+        if (mounted) setState(() => _opening = true);
+      },
+      onContainerEnd: () {
+        if (mounted) setState(() => _opening = false);
+      },
+    );
   }
 
   @override

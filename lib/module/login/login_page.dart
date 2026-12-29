@@ -32,8 +32,6 @@ import 'package:qinglong_app/utils/utils.dart';
 import 'package:qinglong_app/base/ui/app_card.dart';
 import 'package:flip_card/flip_card.dart';
 
-import '../others/change_account_page.dart';
-
 class LoginPage extends ConsumerStatefulWidget {
   final bool fromAddNewAccount;
 
@@ -315,27 +313,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  /// 登录页顶部标题 → 账号切换页（共享转场，标题与空白区域统一触发）
+  /// 登录页顶部标题 → 账号切换页（统一跟随「经典页面转场」开关，标题与空白区域统一触发）
   void _openAccountPageFromHeader() {
     if (_loginTitleOpening) return;
     final RenderBox? box =
         _accountTitleKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) {
-      Navigator.of(context).push(
-        PageRouteBuilder(
-          pageBuilder: (context, animation1, animation2) =>
-              const ChangeAccountPage(),
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-        ),
-      );
-      return;
-    }
-
-    final Rect textRect = box.localToGlobal(Offset.zero) & box.size;
+    final Rect? textRect = (box != null && box.hasSize)
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
     // 标题盒子本身贴文字，圆角会切到首字；向外扩 8px 并同步内边距，
     // 保证首帧文字位置不变，同时给圆角留出空间。
-    final Rect rect = textRect.inflate(8);
+    final Rect? rect = textRect?.inflate(8);
     final TextStyle style =
         _headerTitleStyle ??
         TextStyle(
@@ -346,23 +334,25 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         );
 
     HapticFeedback.lightImpact();
-    setState(() => _loginTitleOpening = true);
-
     pushAccountPageFromTitle(
       context: context,
       sourceRect: rect,
-      sourceChild: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Text("账号登录", style: style),
-        ),
-      ),
-    ).whenComplete(() {
-      if (mounted) {
-        setState(() => _loginTitleOpening = false);
-      }
-    });
+      sourceChild: rect == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.all(8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text("账号登录", style: style),
+              ),
+            ),
+      onContainerStart: () {
+        if (mounted) setState(() => _loginTitleOpening = true);
+      },
+      onContainerEnd: () {
+        if (mounted) setState(() => _loginTitleOpening = false);
+      },
+    );
   }
 
   /// 表单字段

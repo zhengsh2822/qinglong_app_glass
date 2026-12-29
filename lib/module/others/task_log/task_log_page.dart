@@ -18,6 +18,7 @@ import 'package:qinglong_app/base/ui/lazy_load_state.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
 import 'package:qinglong_app/module/others/task_log/task_log_bean.dart';
+import 'package:qinglong_app/utils/search_text.dart';
 import 'package:qinglong_app/module/task/intime_log/intime_history_log_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
 
@@ -123,11 +124,7 @@ class _TaskLogPageState extends ConsumerState<TaskLogPage>
                 itemBuilder: (context, index) {
                   TaskLogBean item = list[index];
 
-                  if (searchText.text.isNotEmpty &&
-                      !(item.name?.toLowerCase().contains(
-                            searchText.text.toLowerCase(),
-                          ) ??
-                          false)) {
+                  if (!matchesSearchText(item.name, searchText.text)) {
                     return const SizedBox.shrink();
                   }
 

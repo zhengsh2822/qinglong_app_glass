@@ -18,6 +18,7 @@ import 'package:qinglong_app/base/ui/tree/models/script_data.dart';
 import 'package:qinglong_app/module/others/scripts/folder_add_page.dart';
 import 'package:qinglong_app/module/others/scripts/script_upload_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
+import 'package:qinglong_app/utils/search_text.dart';
 
 import '../../../base/cupertino_sheet.dart';
 import '../../../base/ui/tree/tree_view.dart';
@@ -352,23 +353,27 @@ class _ScriptPageState extends ConsumerState<ScriptPage>
 
   /// 应用搜索过滤
   void _applySearch() {
-    String query = searchText.text.trim();
+    final String query = normalizeSearchQuery(searchText.text);
     if (query.isEmpty) {
       _treeViewController = TreeViewController(children: list);
     } else {
-      List<ScriptData> filtered = _filterTree(list, query.toLowerCase());
+      List<ScriptData> filtered = _filterTree(list, query);
       _treeViewController = TreeViewController(children: filtered);
     }
     setState(() {});
   }
 
   /// 递归过滤树节点：保留标题匹配的文件，以及包含匹配子节点的目录
-  List<ScriptData> _filterTree(List<ScriptData> nodes, String query) {
+  /// [normalizedQuery] 为 normalizeSearchQuery 规范化后的关键词（已去全部空白并转小写）。
+  List<ScriptData> _filterTree(List<ScriptData> nodes, String normalizedQuery) {
     List<ScriptData> result = [];
     for (var node in nodes) {
-      bool titleMatches = node.title.toLowerCase().contains(query);
+      bool titleMatches = matchesNormalizedQuery(node.title, normalizedQuery);
       if (node.isParent) {
-        List<ScriptData> filteredChildren = _filterTree(node.children, query);
+        List<ScriptData> filteredChildren = _filterTree(
+          node.children,
+          normalizedQuery,
+        );
         if (titleMatches || filteredChildren.isNotEmpty) {
           result.add(node.copyWith(children: filteredChildren, expanded: true));
         }

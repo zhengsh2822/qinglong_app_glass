@@ -2,14 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/appearance.dart';
-import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/blur_effect.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
-import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
-import 'package:qinglong_app/utils/sp_utils.dart';
+import 'package:qinglong_app/base/ui/focus_node_binding.dart';
+import 'package:qinglong_app/base/ui/glass_input_focus_shell.dart';
 
 /// 毛玻璃输入框（G2 连续曲率圆角矩形）
 ///
@@ -70,25 +68,19 @@ class GlassTextField extends ConsumerStatefulWidget {
 }
 
 class _GlassTextFieldState extends ConsumerState<GlassTextField> {
-  // 外部未传 focusNode 时内部自建（复用外部则无需管理生命周期）
-  FocusNode? _internalFocusNode;
-
-  FocusNode get _focusNode =>
-      widget.focusNode ?? (_internalFocusNode ??= FocusNode());
+  late final FocusNodeBinding _focusBinding = FocusNodeBinding(_onFocusChanged);
 
   @override
   void initState() {
     super.initState();
-    _focusNode.addListener(_onFocusChanged);
+    _focusBinding.nodeFor(widget.focusNode);
   }
 
   @override
   void didUpdateWidget(covariant GlassTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.focusNode != widget.focusNode) {
-      oldWidget.focusNode?.removeListener(_onFocusChanged);
-      widget.focusNode?.removeListener(_onFocusChanged);
-      _focusNode.addListener(_onFocusChanged);
+      _focusBinding.nodeFor(widget.focusNode);
     }
   }
 
@@ -98,26 +90,30 @@ class _GlassTextFieldState extends ConsumerState<GlassTextField> {
 
   @override
   void dispose() {
-    _focusNode.removeListener(_onFocusChanged);
-    _internalFocusNode?.dispose();
+    _focusBinding.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final focusNode = _focusBinding.nodeFor(widget.focusNode);
+    final bool focused = focusNode.hasFocus;
+    final bool wallpaper = ref.watch(
+      themeProvider.select((ThemeViewModel t) => t.isWallpaper),
+    );
     final themeMode = ref.watch(themeProvider).themeMode;
     // 壁纸模式恒为深色配色（ADR-0002），和赛博一样按深色取值
     final isDark =
         themeMode == modeDark || ref.watch(themeProvider).usesCyberPalette;
     // 与卡片同色系描边，但宽度更细（0.5 vs 卡片 1.0）
-    final borderColor =
-        isDark ? CyberColors.borderGlow : AppleColors.cardBorder;
+    final borderColor = isDark
+        ? CyberColors.borderGlow
+        : AppleColors.cardBorder;
     // 聚焦（选中）高亮色：主题主色（赛博 = 青色，非赛博 = 主题色）
     final focusColor = ref.watch(themeProvider).primaryColor;
     // 输入框圆角：14 的 G2 连续曲率圆角矩形（卡片 18 / 按钮 12 之间）
     const radius = 14.0;
     final BorderRadius br = BorderRadius.circular(radius);
-    final bool focused = _focusNode.hasFocus;
     final ShapeBorder shape = appCornerBorder(
       borderRadius: br,
       style: AppCornerStyle.continuous,
@@ -140,7 +136,7 @@ class _GlassTextFieldState extends ConsumerState<GlassTextField> {
     final Widget field = TextField(
       contextMenuBuilder: copyableEditableTextMenu,
       controller: widget.controller,
-      focusNode: _focusNode,
+      focusNode: focusNode,
       maxLines: widget.maxLines,
       minLines: widget.minLines,
       autofocus: widget.autofocus,
@@ -164,36 +160,28 @@ class _GlassTextFieldState extends ConsumerState<GlassTextField> {
     );
 
     // 其它外观：实色壳，不使用 BackdropFilter
-    if (!wallpaperMode) {
+    if (!wallpaper) {
       // 毛玻璃关闭时背景置为完全不透明（纯色）
       final blurEnabled = ref.watch(blurEffectProvider);
       return Container(
         decoration: ShapeDecoration(
           shape: shape,
-          color:
-              isDark
-                  ? (blurEnabled
-                      ? CyberColors.cardBg.withValues(alpha: 0.5)
-                      : CyberColors.cardBg)
-                  : AppleColors.bgSecondary,
+          color: isDark
+              ? (blurEnabled
+                    ? CyberColors.cardBg.withValues(alpha: 0.5)
+                    : CyberColors.cardBg)
+              : AppleColors.bgSecondary,
         ),
         padding: widget.padding,
         child: field,
       );
     }
 
-    // 壁纸模式：卡片模糊，SP 有设置时覆盖默认 sigma（用户在设置页调节）
-    final effectiveSigma = SpUtil.getDouble(spCardBlurSigma, defValue: 4);
-
-    return OptimizedFrostedGlass(
-      sigma: effectiveSigma,
-      borderRadius: br,
-      cornerStyle: AppCornerStyle.continuous,
-      child: Container(
-        decoration: ShapeDecoration(shape: shape),
-        padding: widget.padding,
-        child: field,
-      ),
+    // 壁纸模式：与 SelectionFollowTextField 共用的焦点毛玻璃壳
+    return GlassInputFocusShell(
+      focused: focused,
+      padding: widget.padding,
+      child: field,
     );
   }
 }

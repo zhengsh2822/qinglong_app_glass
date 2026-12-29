@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'dart:math' as math;
@@ -5,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +28,7 @@ import 'package:qinglong_app/module/home/panel_version_history.dart';
 import 'package:qinglong_app/module/home/system_bean.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
+import 'package:qinglong_app/utils/theme_reveal_policy.dart';
 
 import '../base/ql_app_bar.dart';
 
@@ -38,223 +41,404 @@ class SettingPage extends ConsumerStatefulWidget {
   ConsumerState createState() => _SettingPageState();
 }
 
+class _RevealSnapshot {
+  _RevealSnapshot({
+    required this.image,
+    required this.size,
+    required this.globalOrigin,
+    required this.origin,
+    required this.maxR,
+  });
+
+  final ui.Image image;
+  final Size size;
+  final Offset globalOrigin;
+  final Offset origin;
+  final double maxR;
+}
+
 class _SettingPageState extends ConsumerState<SettingPage>
     with TickerProviderStateMixin {
   // ===== 主题切换羽化圆形扩散（demos/theme_circular_reveal_demo 验收参数）=====
   static const double _revealFeather = 100;
   static const Duration _revealDuration = Duration(milliseconds: 1000);
 
-  final GlobalKey _captureKey = GlobalKey();
   ui.Image? _revealImage;
+  Size _revealImageSize = Size.zero;
+  Offset _revealCaptureGlobalOrigin = Offset.zero;
   AnimationController? _revealController;
   Offset _revealOrigin = Offset.zero;
   double _revealMaxR = 0;
+
+  /// 当前快照（遮罩）对应的源主题 A：同一轮 S1 接力复用同一张快照，A 始终不变
   int _revealFromMode = modeLight;
+
+  /// 当前圆扩分段的实时层端点主题 B（与 A 配对，端点点击优先实时正反向）
   int _revealTargetMode = modeCyber;
   double _revealSegmentTarget = 1;
   Offset? _lastPressPosition;
+
+  /// 用户最新逻辑意图主题（开关显示值）：与实时下层渲染主题分离，
+  /// 正反向掉头、S1 排队时开关立即响应，实时层在圆孔内保持原目标不变。
+  int? _intentThemeMode;
+
+  int get _displayThemeMode =>
+      _intentThemeMode ?? ref.read(themeProvider).themeMode;
+
+  bool get _hasActiveReveal =>
+      _revealController != null && _revealImage != null;
+
   bool _revealPreparing = false;
-  bool _revealCompleting = false;
+  bool _revealPreparingCancel = false;
+  int _preparingFromMode = modeLight;
+  bool _preparingDisableFollowSystem = true;
+  bool _preparingFollowSystemBefore = false;
 
-  /// 本次扩散开始前的「跟随系统」开关值（取消时回滚）
+  /// 反向到 0 后等实时源主题上屏再撤快照的窗口（此窗口内快照 100% 盖满全屏）
+  bool _revealTeardownPending = false;
+
+  /// S1 异目标队列：先快速回源 A，到 0 后复用同一张快照无缝接力到 C
+  int? _queuedTarget;
+  Offset? _queuedGlobalPosition;
+
+  /// 本次扩散开始前的「跟随系统」开关值与是否允许取消时回写（取消时回滚）
   bool _revealFollowSystemBefore = false;
+  bool _revealDisableFollowSystem = true;
 
-  /// 快照捕获期间收到的第二次点击（快速双点打断）
-  bool _pendingInterrupt = false;
-
-  /// 遮罩收尾帧期间收到的切换目标（避免快速点击丢动画）
-  int? _pendingTarget;
-  bool _pendingDisableFollowSystem = true;
+  int _teardownToken = 0;
+  int _revealOwner = 0;
 
   void _onThemePointerDown(PointerDownEvent event) {
     _lastPressPosition = event.position;
-    debugPrint(
-      '[REVEAL] pointerDown global=${event.position} '
-      'active=${_revealController != null} '
-      'preparing=$_revealPreparing completing=$_revealCompleting',
-    );
-  }
-
-  /// 主题开关的显示值（用于 value）
-  ///
-  /// 扩散期间跟随当前分段目标：正向=目标主题，反向立即回到原主题。
-  /// 这样开关本身也能被打断——双击后开关立刻回位，而不是等动画结束才回位。
-  int get _displayThemeMode {
-    if (_revealController != null) {
-      return _revealSegmentTarget >= 1 ? _revealTargetMode : _revealFromMode;
-    }
-    return ref.read(themeProvider).themeMode;
   }
 
   /// 是否「深色那一侧」的外观：赛博或壁纸模式（壁纸模式恒为深色，ADR-0002 / 0008）
   static bool _isDarkSide(int mode) =>
       mode == modeCyber || mode == modeWallpaper;
 
-  /// 切换主题并播放羽化圆形扩散
-  ///
-  /// 实现：旧主题整页快照置于上层（IgnorePointer），用 radial 遮罩打洞，
-  /// 下层是已即时切换的新主题实时页；半径 = （触点到最远角落 + 羽化宽度）* easeInOutCubic。
-  /// 动画中再次点击开关：不换圆心、不跳变，从当前进度反向/继续。
+  bool get _sessionActive =>
+      _revealPreparing || _hasActiveReveal || _revealTeardownPending;
+
+  int get _sessionSourceMode =>
+      _revealPreparing ? _preparingFromMode : _revealFromMode;
+
+  /// 布尔外观开关（白色 / 深色 / 壁纸）点击 → 目标主题（同开关连点 = 回源取消）
+  int _targetForToggleSwitch({
+    required bool Function(int mode) isOn,
+    required int onTarget,
+    required int offTarget,
+  }) {
+    return resolveThemeSwitchToggleTarget(
+      isOn: isOn,
+      onTarget: onTarget,
+      offTarget: offTarget,
+      displayMode: _displayThemeMode,
+      sessionActive: _sessionActive,
+      sessionSourceMode: _sessionSourceMode,
+    );
+  }
+
+  /// 切换主题并播放羽化圆形扩散（策略与 demo 真机定型一致）：
+  /// - 根边界快照（含壁纸层）+ 优先 `toImageSync`（失败回退 `toImage` 与 `changeTheme`）；
+  /// - 端点 A/B 点击实时正反向掉头，圆孔反向途中不改实时下层主题；
+  /// - 第三目标 C 按 S1：快速回源 A 后复用同一张快照无缝接力 A→C，不重截图；
+  /// - 反向到 0 圆孔闭合后先恢复实时源主题，等两帧真实上屏后再撤快照（token 防过期回调）。
   Future<void> _switchThemeWithReveal(
     int target, {
     bool disableFollowSystem = true,
     bool? followSystemBefore,
   }) async {
-    debugPrint(
-      '[REVEAL] switchTheme target=$target '
-      'active=${_revealController != null} '
-      'preparing=$_revealPreparing completing=$_revealCompleting '
-      'seg=$_revealSegmentTarget from=$_revealFromMode',
-    );
-    // 扩散进行中 → 翻转分段目标（打断），不换圆心、不换快照
-    if (_revealController != null) {
-      debugPrint(
-        '[REVEAL] branch=interrupt -> segment ${_revealSegmentTarget >= 1 ? 0 : 1}',
+    if (!disableFollowSystem) {
+      // 用户显式操作了「跟随系统」开关：本次会话后续取消不再回写该开关
+      _revealDisableFollowSystem = false;
+      _preparingDisableFollowSystem = false;
+    }
+
+    // 1) 圆孔闭合到 0 的收尾窗口：快照仍全屏覆盖，可原地复用
+    if (_revealTeardownPending && _hasActiveReveal) {
+      _handleTeardownPendingTarget(
+        target,
+        disableFollowSystem: disableFollowSystem,
       );
-      if (disableFollowSystem) SpUtil.putBool(spThemeFollowSystem, false);
-      _runRevealSegment(_revealSegmentTarget >= 1 ? 0 : 1);
-      return;
-    }
-    // 遮罩收尾帧（约 2 帧）：记下目标，收尾后再起一段，避免快速点击丢动画
-    if (_revealCompleting) {
-      debugPrint('[REVEAL] branch=pending(completing) target=$target');
-      _pendingTarget = target;
-      _pendingDisableFollowSystem = disableFollowSystem;
-      return;
-    }
-    // 快照捕获中：记下反向意图，扩散启动后立即反向（保证快速双点一定可打断）
-    if (_revealPreparing) {
-      debugPrint('[REVEAL] branch=pendingInterrupt(preparing)');
-      _pendingInterrupt = true;
       return;
     }
 
-    // 先记录操作前的跟随系统状态（取消扩散时回滚），再按本次操作关闭
+    // 2) 圆扩进行中：端点优先实时掉头，第三目标 S1 排队
+    if (_hasActiveReveal) {
+      _handleActiveCircleTarget(
+        target,
+        disableFollowSystem: disableFollowSystem,
+      );
+      return;
+    }
+
+    // 3) 捕获 / 壁纸初始化准备中：只改逻辑意图，不动实时主题、不触发 setState 重绘页面
+    if (_revealPreparing) {
+      _intentThemeMode = target;
+      _revealPreparingCancel = target == _preparingFromMode;
+      return;
+    }
+
+    // 4) 空闲：新起一轮快照扩散
+    await _startFreshReveal(
+      target,
+      disableFollowSystem: disableFollowSystem,
+      followSystemBefore: followSystemBefore,
+    );
+  }
+
+  void _handleTeardownPendingTarget(
+    int target, {
+    required bool disableFollowSystem,
+  }) {
+    if (target == _revealFromMode) {
+      // 用户已确认回到源主题：让正在等待两帧上屏的收尾自然完成即可
+      _queuedTarget = null;
+      _intentThemeMode = target;
+      setState(() {});
+      return;
+    }
+    // 快照仍 100% 盖满全屏且 controller=0：作废旧收尾，直接换目标并从圆心重新开洞
+    _teardownToken++;
+    _revealTeardownPending = false;
+    _queuedTarget = null;
+    if (disableFollowSystem) {
+      SpUtil.putBool(spThemeFollowSystem, false);
+    }
+    final AnimationController controller = _revealController!;
+    controller.stop();
+    controller.value = 0;
+    final (Offset origin, double maxR) = _originAndRadiusAt(_lastPressPosition);
+    _revealOrigin = origin;
+    _revealMaxR = maxR;
+    _revealTargetMode = target;
+    _revealSegmentTarget = 1;
+    _intentThemeMode = target;
+    if (target == modeWallpaper) {
+      unawaited(WallpaperService.instance.ensureInitialized());
+    }
+    setState(() {});
+    ref.read(themeProvider.notifier).changeThemeInstant(target);
+    _runRevealSegment(1);
+  }
+
+  void _handleActiveCircleTarget(
+    int target, {
+    required bool disableFollowSystem,
+  }) {
+    final RevealActiveTapBranch branch = classifyRevealActiveTap(
+      tappedTarget: target,
+      circleTargetMode: _revealTargetMode,
+      circleFromMode: _revealFromMode,
+    );
+    _intentThemeMode = target;
+    if (disableFollowSystem) {
+      SpUtil.putBool(spThemeFollowSystem, false);
+    }
+    if (branch == RevealActiveTapBranch.queueS1) {
+      // S1：异目标先快速回 A，到 A 后复用同一张快照无缝接力 A→C
+      _queuedTarget = target;
+      _queuedGlobalPosition = _lastPressPosition;
+      if (target == modeWallpaper) {
+        unawaited(WallpaperService.instance.ensureInitialized());
+      }
+      setState(() {});
+      // 已在回收途中再点异目标也加速剩余回退，不被动等慢速回收播完
+      _runRevealSegment(0, retreatCapMs: _revealSegmentTarget < 1 ? 160 : 200);
+      return;
+    }
+    // 端点优先：当前圆扩只涉及 A 快照与 B 实时层，无论正在正向还是回收都立即掉头
+    _queuedTarget = null;
+    setState(() {});
+    _runRevealSegment(
+      branch == RevealActiveTapBranch.forwardEndpoint ? 1.0 : 0.0,
+    );
+  }
+
+  Future<void> _startFreshReveal(
+    int target, {
+    required bool disableFollowSystem,
+    bool? followSystemBefore,
+  }) async {
+    final ThemeViewModel model = ref.read(themeProvider.notifier);
+    final int from = ref.read(themeProvider).themeMode;
+    if (from == target) {
+      _intentThemeMode = null;
+      return;
+    }
     final bool followBefore =
         followSystemBefore ??
         SpUtil.getBool(spThemeFollowSystem, defValue: false);
-    if (disableFollowSystem) SpUtil.putBool(spThemeFollowSystem, false);
-
-    final ThemeViewModel model = ref.read(themeProvider.notifier);
-    final int from = ref.read(themeProvider).themeMode;
-    debugPrint('[REVEAL] branch=fresh from=$from target=$target');
-    if (from == target) {
-      debugPrint('[REVEAL] skip: from == target');
-      _revealFollowSystemBefore = followBefore;
-      return;
-    }
-    _revealFollowSystemBefore = followBefore;
 
     _revealPreparing = true;
-    ui.Image? image;
-    Offset? origin;
-    double maxR = 0;
+    _revealPreparingCancel = false;
+    _preparingFromMode = from;
+    _preparingDisableFollowSystem = disableFollowSystem;
+    _preparingFollowSystemBefore = followBefore;
+    _intentThemeMode = target;
+    // 注意：这里故意不 setState。截图必须在任何改变开关显示/页面外观的重绘之前完成。
+
+    _RevealSnapshot? snapshot;
     try {
-      // 等上一帧绘制完成，保证 RepaintBoundary 可截图
-      await SchedulerBinding.instance.endOfFrame;
-      if (!mounted) return;
-      final RenderRepaintBoundary? boundary =
-          _captureKey.currentContext?.findRenderObject()
-              as RenderRepaintBoundary?;
-      final RenderBox? pageBox = context.findRenderObject() as RenderBox?;
-      if (boundary == null || pageBox == null || !pageBox.hasSize) {
-        throw StateError('页面未完成布局，无法捕获主题快照');
-      }
-      final Size pageSize = pageBox.size;
-      final Offset global =
-          _lastPressPosition ??
-          pageBox.localToGlobal(pageSize.center(Offset.zero));
-      Offset local = pageBox.globalToLocal(global);
-      local = Offset(
-        local.dx.clamp(0.0, pageSize.width),
-        local.dy.clamp(0.0, pageSize.height),
-      );
-      origin = local;
-      final double dx = math.max(local.dx, pageSize.width - local.dx);
-      final double dy = math.max(local.dy, pageSize.height - local.dy);
-      maxR = math.sqrt(dx * dx + dy * dy);
-      final double dpr = MediaQuery.of(context).devicePixelRatio;
-      final double pixelRatio = dpr.clamp(1.0, 2.0);
-      // 快照最多重试 3 次：偶发 needs-paint 时下一帧即可成功，避免退化成硬切
-      for (int attempt = 0; attempt < 3 && image == null; attempt++) {
-        if (attempt > 0) await SchedulerBinding.instance.endOfFrame;
+      if (target == modeWallpaper) {
+        // 切进壁纸模式前先就绪壁纸服务，避免实时层第一帧只能画默认渐变
+        await WallpaperService.instance.ensureInitialized();
         if (!mounted) return;
-        try {
-          image = await boundary.toImage(pixelRatio: pixelRatio);
-        } catch (e) {
-          debugPrint('主题扩散快照第 ${attempt + 1} 次捕获失败: $e');
-        }
       }
+      snapshot = await _captureRootSnapshot();
     } catch (e) {
-      debugPrint('主题扩散快照失败，回退普通过渡: $e');
-    } finally {
-      _revealPreparing = false;
+      debugPrint('主题扩散快照异常，回退普通过渡: $e');
     }
+
+    final bool cancelled = _revealPreparingCancel;
+    final int effective = _intentThemeMode ?? target;
+    _revealPreparing = false;
+    _revealPreparingCancel = false;
 
     if (!mounted) {
-      _pendingInterrupt = false;
-      image?.dispose();
-      return;
-    }
-    if (image == null || origin == null) {
-      // 捕获期间用户又点了一次（快速双点）→ 视为取消，不做硬切
-      if (_pendingInterrupt) {
-        _pendingInterrupt = false;
-        image?.dispose();
-        return;
-      }
-      image?.dispose();
-      model.changeTheme(target);
-      return;
-    }
-    // 捕获期间收到第二次点击 → 取消本次切换（双点 = 取消，避免硬切）
-    if (_pendingInterrupt) {
-      _pendingInterrupt = false;
-      image.dispose();
+      snapshot?.image.dispose();
       return;
     }
 
-    final AnimationController controller = AnimationController(vsync: this);
+    if (cancelled || effective == from || effective == model.themeMode) {
+      snapshot?.image.dispose();
+      _intentThemeMode = null;
+      if (disableFollowSystem) {
+        SpUtil.putBool(spThemeFollowSystem, followBefore);
+      }
+      setState(() {});
+      return;
+    }
+
+    if (snapshot == null) {
+      _intentThemeMode = null;
+      if (disableFollowSystem) {
+        SpUtil.putBool(spThemeFollowSystem, followBefore);
+      }
+      setState(() {});
+      // 截图失败保底：走原有 600ms 平滑颜色过渡而非硬切
+      model.changeTheme(effective);
+      return;
+    }
+
+    final _RevealSnapshot snap = snapshot;
+    final AnimationController controller = AnimationController(
+      vsync: this,
+      value: 0,
+    );
     setState(() {
-      _revealImage = image;
+      _revealImage = snap.image;
+      _revealImageSize = snap.size;
+      _revealCaptureGlobalOrigin = snap.globalOrigin;
       _revealController = controller;
-      _revealOrigin = origin!;
-      _revealMaxR = maxR;
+      _revealOrigin = snap.origin;
+      _revealMaxR = snap.maxR;
       _revealFromMode = from;
-      _revealTargetMode = target;
+      _revealTargetMode = effective;
       _revealSegmentTarget = 1;
-      _revealCompleting = false;
+      _revealTeardownPending = false;
+      _queuedTarget = null;
+      _queuedGlobalPosition = null;
+      _intentThemeMode = effective;
+      _revealFollowSystemBefore = followBefore;
+      _revealDisableFollowSystem = disableFollowSystem;
     });
-    // 主框架立即应用新主题（duration=0），视觉过渡由遮罩完成
+    if (disableFollowSystem) SpUtil.putBool(spThemeFollowSystem, false);
+    _revealOwner = themeRevealOwners.acquire();
+    // 主框架立即应用目标主题（duration=0），视觉过渡由遮罩完成
     ref.read(themeRevealActiveProvider.notifier).state = true;
-    model.changeThemeInstant(target);
+    model.changeThemeInstant(effective);
     debugPrint(
-      '[REVEAL] started from=$from target=$target origin=$_revealOrigin maxR=$_revealMaxR',
+      '[REVEAL] started from=$from target=$effective '
+      'origin=$_revealOrigin maxR=$_revealMaxR',
     );
     _runRevealSegment(1);
   }
 
-  void _runRevealSegment(double target) {
+  Future<_RevealSnapshot?> _captureRootSnapshot() async {
+    final RenderRepaintBoundary? boundary =
+        rootThemeCaptureKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
+    if (boundary == null || !boundary.hasSize || boundary.size.isEmpty) {
+      return null;
+    }
+    final Size size = boundary.size;
+    final Offset globalOrigin = boundary.localToGlobal(Offset.zero);
+    final Offset pressGlobal =
+        _lastPressPosition ?? globalOrigin + size.center(Offset.zero);
+    Offset local = pressGlobal - globalOrigin;
+    local = Offset(
+      local.dx.clamp(0.0, size.width),
+      local.dy.clamp(0.0, size.height),
+    );
+    final double dx = math.max(local.dx, size.width - local.dx);
+    final double dy = math.max(local.dy, size.height - local.dy);
+    final double maxR = math.sqrt(dx * dx + dy * dy);
+    final double ratio = MediaQuery.of(context).devicePixelRatio
+        .clamp(1.0, 2.0);
+
+    ui.Image? image;
+    try {
+      // 优先 toImageSync：UI 线程立即拿到句柄，raster 立即开始光栅化，不多等帧。
+      // 仅在 debug 且边界脏标记未 paint 时先等一帧，且等待前后都不改页面主题。
+      if (kDebugMode && boundary.debugNeedsPaint) {
+        await SchedulerBinding.instance.endOfFrame;
+        if (!mounted) return null;
+      }
+      image = boundary.toImageSync(pixelRatio: ratio);
+    } catch (e) {
+      debugPrint('主题扩散 toImageSync 失败，回退异步 toImage: $e');
+      for (int attempt = 0; attempt < 3 && image == null; attempt++) {
+        await SchedulerBinding.instance.endOfFrame;
+        if (!mounted) return null;
+        try {
+          image = await boundary.toImage(pixelRatio: ratio);
+        } catch (e2) {
+          debugPrint('主题扩散异步快照第 ${attempt + 1} 次失败: $e2');
+        }
+      }
+    }
+    if (image == null || !mounted) {
+      image?.dispose();
+      return null;
+    }
+    return _RevealSnapshot(
+      image: image,
+      size: size,
+      globalOrigin: globalOrigin,
+      origin: local,
+      maxR: maxR,
+    );
+  }
+
+  (Offset, double) _originAndRadiusAt(Offset? globalPos) {
+    final Offset originBase =
+        _revealCaptureGlobalOrigin + _revealImageSize.center(Offset.zero);
+    final Offset pos = globalPos ?? originBase;
+    final Offset raw = pos - _revealCaptureGlobalOrigin;
+    final double lx = raw.dx.clamp(0.0, _revealImageSize.width);
+    final double ly = raw.dy.clamp(0.0, _revealImageSize.height);
+    final double dx = math.max(lx, _revealImageSize.width - lx);
+    final double dy = math.max(ly, _revealImageSize.height - ly);
+    return (Offset(lx, ly), math.sqrt(dx * dx + dy * dy));
+  }
+
+  void _runRevealSegment(double target, {int? retreatCapMs}) {
     final AnimationController? controller = _revealController;
-    if (controller == null) return;
+    if (controller == null || _revealImage == null) return;
     _revealSegmentTarget = target;
+    _revealTeardownPending = false;
     final double travel = (target - controller.value).abs();
-    if (travel < 0.001) {
-      _completeReveal(target);
+    if (travel < 0.0005) {
+      _onRevealSegmentEnd(target);
       return;
     }
-    // 恒定速度：按剩余行程比例缩短时长（与 demo 一致，下限 120ms）
-    final int ms = (_revealDuration.inMilliseconds * travel).round().clamp(
-      120,
-      _revealDuration.inMilliseconds,
-    );
-    debugPrint(
-      '[REVEAL] segment target=$target value=${controller.value} travel=$travel ms=$ms',
-    );
-    // 用 TickerFuture 判定自然结束，不能用 AnimationStatus：
-    // Flutter 的 animateTo 方向恒为 forward，反向走到 0 时状态仍是 completed，
-    // 会被误判为「完成并保留新主题」，导致双击打断后硬切回目标主题。
-    // 被打断的旧动画其 TickerFuture 永不完结，因此不会误触发。
+    int ms = (_revealDuration.inMilliseconds * travel).round();
+    ms = retreatCapMs != null
+        ? ms.clamp(80, retreatCapMs)
+        : ms.clamp(120, _revealDuration.inMilliseconds);
+    // 用 TickerFuture 判定自然结束：被打断的旧 animateTo 其 TickerFuture 永不完结，
+    // 不会因 animateTo 方向恒为 forward 而把「反向到 0」误判成完成保留新主题。
     controller
         .animateTo(
           target,
@@ -263,56 +447,122 @@ class _SettingPageState extends ConsumerState<SettingPage>
         )
         .then((_) {
           if (!mounted || !identical(controller, _revealController)) return;
-          _completeReveal(target);
+          _onRevealSegmentEnd(target);
         });
   }
 
-  void _completeReveal(double at) {
-    debugPrint(
-      '[REVEAL] complete at=$at from=$_revealFromMode '
-      'theme=${ref.read(themeProvider).themeMode} completing=$_revealCompleting',
-    );
-    if (_revealCompleting || _revealImage == null) return;
-    _revealCompleting = true;
-    final ui.Image? image = _revealImage;
-    final AnimationController? controller = _revealController;
-    if (at < 0.5) {
-      // 反向完成：遮罩此刻仍全屏覆盖，先恢复原主题，下一帧再撤掉遮罩
-      ref.read(themeProvider.notifier).changeThemeInstant(_revealFromMode);
-      // 取消扩散 = 取消本次操作：跟随系统开关也回滚到操作前的值
-      SpUtil.putBool(spThemeFollowSystem, _revealFollowSystemBefore);
+  void _onRevealSegmentEnd(double at) {
+    if (_revealController == null ||
+        _revealImage == null ||
+        _revealTeardownPending) {
+      return;
     }
+
+    if (at < 0.5) {
+      // 反向回到 0：圆孔闭合、屏幕 100% 被源主题 A 快照覆盖
+      final int? queued = _queuedTarget;
+      if (queued != null && queued != _revealFromMode) {
+        // S1 无缝接力：不拆遮罩、不重截图，在 controller=0 处直接换目标切实时层
+        final Offset? queuedPos = _queuedGlobalPosition ?? _lastPressPosition;
+        _queuedTarget = null;
+        _queuedGlobalPosition = null;
+        final AnimationController controller = _revealController!;
+        controller.stop();
+        controller.value = 0;
+        final (Offset origin, double maxR) = _originAndRadiusAt(queuedPos);
+        _revealOrigin = origin;
+        _revealMaxR = maxR;
+        _revealTargetMode = queued;
+        _revealSegmentTarget = 1;
+        _intentThemeMode = queued;
+        if (queued == modeWallpaper) {
+          unawaited(WallpaperService.instance.ensureInitialized());
+        }
+        setState(() {});
+        ref.read(themeProvider.notifier).changeThemeInstant(queued);
+        _runRevealSegment(1);
+        return;
+      }
+      _queuedTarget = null;
+
+      // 同目标反悔落定：先在快照盖满下恢复实时层源主题，确认两帧上屏后再撤快照
+      _revealTeardownPending = true;
+      _revealController!.stop();
+      _intentThemeMode = _revealFromMode;
+      if (_revealDisableFollowSystem) {
+        SpUtil.putBool(spThemeFollowSystem, _revealFollowSystemBefore);
+      }
+      ref.read(themeProvider.notifier).changeThemeInstant(_revealFromMode);
+      setState(() {});
+      _teardownSnapshotAfterLiveReady();
+      return;
+    }
+
+    // 正向到达 1：遮罩已 100% 透明，可直接撤掉（实时层本来就是目标主题，零跳变）
+    final ui.Image? oldImage = _revealImage;
+    final AnimationController? oldController = _revealController;
+    oldController?.stop();
+    _revealImage = null;
+    _revealController = null;
+    _revealTeardownPending = false;
+    _intentThemeMode = null;
+    _queuedTarget = null;
+    _releaseRevealOwner();
+    setState(() {});
+    _retireImageAfterFrame(oldImage);
+    _retireControllerAfterFrame(oldController);
+  }
+
+  Future<void> _teardownSnapshotAfterLiveReady() async {
+    final int token = ++_teardownToken;
+    // 等两帧让恢复后的实时层（含壁纸层/玻璃模糊）真实上屏，而非只数死计时器
+    await SchedulerBinding.instance.endOfFrame;
+    if (!mounted || token != _teardownToken || !_revealTeardownPending) {
+      return;
+    }
+    await SchedulerBinding.instance.endOfFrame;
+    if (!mounted || token != _teardownToken || !_revealTeardownPending) {
+      return;
+    }
+
+    if (ref.read(themeProvider).themeMode != _revealFromMode) {
+      ref.read(themeProvider.notifier).changeThemeInstant(_revealFromMode);
+      await SchedulerBinding.instance.endOfFrame;
+      if (!mounted || token != _teardownToken || !_revealTeardownPending) {
+        return;
+      }
+    }
+
+    final ui.Image? oldImage = _revealImage;
+    final AnimationController? oldController = _revealController;
+    oldController?.stop();
+    _revealImage = null;
+    _revealController = null;
+    _revealTeardownPending = false;
+    _intentThemeMode = null;
+    _releaseRevealOwner();
+    setState(() {});
+    _retireImageAfterFrame(oldImage);
+    _retireControllerAfterFrame(oldController);
+  }
+
+  void _releaseRevealOwner() {
+    final int owner = _revealOwner;
+    _revealOwner = 0;
+    if (themeRevealOwners.release(owner)) {
+      ref.read(themeRevealActiveProvider.notifier).state = false;
+    }
+  }
+
+  void _retireImageAfterFrame(ui.Image? image) {
+    if (image == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => image.dispose());
+  }
+
+  void _retireControllerAfterFrame(AnimationController? controller) {
+    if (controller == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // 页面已销毁：dispose() 已释放快照/控制器，这里不能重复释放
-      if (!mounted) return;
-      setState(() {
-        _revealImage = null;
-        _revealController = null;
-      });
-      // 再等一帧：确保 AnimatedTheme（duration=0）已把最终色应用到实时页
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        image?.dispose();
-        controller?.dispose();
-        _revealCompleting = false;
-        ref.read(themeRevealActiveProvider.notifier).state = false;
-        // 收尾帧期间被点掉的切换目标：现在补一段完整扩散
-        final int? pending = _pendingTarget;
-        _pendingTarget = null;
-        if (pending != null) {
-          debugPrint(
-            '[REVEAL] consume pending=$pending theme=${ref.read(themeProvider).themeMode}',
-          );
-        }
-        if (pending != null && pending != ref.read(themeProvider).themeMode) {
-          final bool disableFollowSystem = _pendingDisableFollowSystem;
-          _pendingDisableFollowSystem = true;
-          _switchThemeWithReveal(
-            pending,
-            disableFollowSystem: disableFollowSystem,
-          );
-        }
-      });
+      if (!identical(_revealController, controller)) controller.dispose();
     });
   }
 
@@ -373,16 +623,62 @@ class _SettingPageState extends ConsumerState<SettingPage>
 
   @override
   void dispose() {
+    _teardownToken++;
+    final bool hadSession =
+        _revealPreparing || _hasActiveReveal || _revealTeardownPending;
+    final int owner = _revealOwner;
+    _revealOwner = 0;
+
+    // 退出页面时的归账意图（此时本页遮罩随页面销毁消失，露出的是实时层）：
+    // - 仍在捕获准备期 → 实时层从未变过，保持来源主题并回滚跟随系统；
+    // - 异目标 S1 排队中 → 归账到用户最新目标 _queuedTarget；
+    // - 正向扩散中 → 归账到目标端点 _revealTargetMode（实时层已是它）；
+    // - 反向回源途中 → 归账回来源 _revealFromMode（用户已反悔取消）。
+    final int settleMode = _revealPreparing
+        ? _preparingFromMode
+        : (_queuedTarget ??
+              (_revealSegmentTarget < 1 ? _revealFromMode : _revealTargetMode));
+    final bool restoreFollowSystem = _revealPreparing
+        ? _preparingDisableFollowSystem
+        : (_revealDisableFollowSystem &&
+              _queuedTarget == null &&
+              _revealSegmentTarget < 1);
+    final bool followBefore = _revealPreparing
+        ? _preparingFollowSystemBefore
+        : _revealFollowSystemBefore;
+
+    // 在同步 dispose 阶段先取出全局 notifier 引用，微任务里不再访问已卸载的 ref
+    final ThemeViewModel model = ref.read(themeProvider.notifier);
+    final StateController<bool> revealFlag = ref.read(
+      themeRevealActiveProvider.notifier,
+    );
+
     _revealController?.dispose();
     _revealController = null;
     _revealImage?.dispose();
     _revealImage = null;
-    // 扩散中途页面被销毁：解除主框架的即时主题模式（微任务避免在销毁期触发重建）
-    if (ref.read(themeRevealActiveProvider)) {
-      final StateController<bool> flag = ref.read(
-        themeRevealActiveProvider.notifier,
-      );
-      Future.microtask(() => flag.state = false);
+    _revealPreparing = false;
+    _revealTeardownPending = false;
+    _queuedTarget = null;
+
+    if (hadSession || owner != 0) {
+      Future.microtask(() {
+        final bool canSettle = owner != 0
+            ? themeRevealOwners.release(owner)
+            : themeRevealOwners.activeOwner == 0;
+        // 若已有新页面/新会话接管扩散标记，本旧实例绝不清它的 flag、不改它的主题
+        if (!canSettle) return;
+        if (restoreFollowSystem) {
+          SpUtil.putBool(spThemeFollowSystem, followBefore);
+        }
+        if (owner != 0 && model.themeMode != settleMode) {
+          // flag 仍为 true 时切色是瞬时的（duration=0），不会触发 600ms 插值
+          model.changeThemeInstant(settleMode);
+        }
+        if (owner != 0) {
+          revealFlag.state = false;
+        }
+      });
     }
     super.dispose();
   }
@@ -489,15 +785,13 @@ class _SettingPageState extends ConsumerState<SettingPage>
                             // 显示值跟随扩散分段目标：反向时开关立刻回位（按钮本身也可打断）
                             value: _displayThemeMode == modeWhite,
                             onChanged: (_) {
-                              final int current = _displayThemeMode;
-                              debugPrint(
-                                '[REVEAL] whiteRow tap display=$current '
-                                'active=${_revealController != null} seg=$_revealSegmentTarget',
-                              );
                               _switchThemeWithReveal(
-                                current == modeWhite ? modeLight : modeWhite,
+                                _targetForToggleSwitch(
+                                  isOn: (m) => m == modeWhite,
+                                  onTarget: modeWhite,
+                                  offTarget: modeLight,
+                                ),
                               );
-                              setState(() {});
                             },
                           ),
                         ),
@@ -572,15 +866,13 @@ class _SettingPageState extends ConsumerState<SettingPage>
                         // 壁纸模式属于深色（ADR-0008）：此时显示为开，关它去浅色
                         value: _isDarkSide(_displayThemeMode),
                         onChanged: (_) {
-                          final int current = _displayThemeMode;
-                          debugPrint(
-                            '[REVEAL] cyberRow tap display=$current '
-                            'active=${_revealController != null} seg=$_revealSegmentTarget',
-                          );
                           _switchThemeWithReveal(
-                            _isDarkSide(current) ? modeLight : modeCyber,
+                            _targetForToggleSwitch(
+                              isOn: _isDarkSide,
+                              onTarget: modeCyber,
+                              offTarget: modeLight,
+                            ),
                           );
-                          setState(() {});
                         },
                       ),
                     ),
@@ -593,20 +885,15 @@ class _SettingPageState extends ConsumerState<SettingPage>
                         icon: CupertinoIcons.photo,
                         title: "壁纸模式",
                         value: _displayThemeMode == modeWallpaper,
-                        onChanged: (_) async {
-                          final int current = _displayThemeMode;
-                          if (current != modeWallpaper) {
-                            // 壁纸服务平时不初始化（非壁纸外观用不到）：切过去之前先就绪，
-                            // 否则第一帧只能先画默认渐变
-                            await WallpaperService.instance.ensureInitialized();
-                            if (!mounted) return;
-                          }
+                        onChanged: (_) {
+                          // 壁纸服务初始化已收口进扩散准备阶段，避免行回调 await 期连点竞态
                           _switchThemeWithReveal(
-                            current == modeWallpaper
-                                ? modeCyber
-                                : modeWallpaper,
+                            _targetForToggleSwitch(
+                              isOn: (m) => m == modeWallpaper,
+                              onTarget: modeWallpaper,
+                              offTarget: modeCyber,
+                            ),
                           );
-                          setState(() {});
                         },
                       ),
                     ),
@@ -639,7 +926,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
                           spThemeFollowSystem,
                           defValue: false,
                         ),
-                        onChanged: (_) async {
+                        onChanged: (_) {
                           // 以真实开关状态取反，避免依赖可能滞后的回调值
                           final bool enable = !SpUtil.getBool(
                             spThemeFollowSystem,
@@ -652,21 +939,26 @@ class _SettingPageState extends ConsumerState<SettingPage>
                               themeProvider.notifier,
                             );
                             final int target = model.systemThemeMode;
-                            if (target != model.themeMode) {
+                            if (target != _displayThemeMode) {
                               _switchThemeWithReveal(
                                 target,
                                 disableFollowSystem: false,
                                 followSystemBefore: false,
                               );
+                            } else {
+                              setState(() {});
                             }
-                          } else if (_revealController != null) {
-                            // 关闭跟随系统时正在扩散 → 反向取消
+                          } else if (_sessionActive) {
+                            // 关闭跟随系统时正在扩散 → 反向取消回来源主题，跟随系统保持显式关闭
                             _switchThemeWithReveal(
-                              ref.read(themeProvider).themeMode,
+                              _revealPreparing
+                                  ? _preparingFromMode
+                                  : _revealFromMode,
                               disableFollowSystem: false,
                             );
+                          } else {
+                            setState(() {});
                           }
-                          setState(() {});
                         },
                       ),
                     ),
@@ -768,12 +1060,32 @@ class _SettingPageState extends ConsumerState<SettingPage>
       ),
     );
     final Widget page = AppPage(child: scaffold);
-    // 主题扩散：下层为实时新主题页，上层为旧主题整页快照（IgnorePointer 便于打断点击）
+    // 主题扩散：下层为实时页（新主题），上层为根边界源主题快照（含壁纸层）。
+    // 快照尺寸与圆心都基于根边界坐标系，这里按两者全局原点差动态摆放并 1:1 对齐像素；
+    // clipBehavior 置 none 防止状态栏等根区域被本页 Stack 裁掉。
+    Offset maskOffset = Offset.zero;
+    if (_revealImage != null) {
+      final RenderBox? captureBox =
+          rootThemeCaptureKey.currentContext?.findRenderObject() as RenderBox?;
+      final RenderBox? stackBox = context.findRenderObject() as RenderBox?;
+      if (captureBox != null && stackBox != null && stackBox.hasSize) {
+        maskOffset =
+            captureBox.localToGlobal(Offset.zero) -
+            stackBox.localToGlobal(Offset.zero);
+      }
+    }
     return Stack(
+      clipBehavior: _revealImage != null ? Clip.none : Clip.hardEdge,
       children: [
-        RepaintBoundary(key: _captureKey, child: page),
+        page,
         if (_revealImage != null && _revealController != null)
-          Positioned.fill(child: IgnorePointer(child: _buildRevealMask())),
+          Positioned(
+            left: maskOffset.dx,
+            top: maskOffset.dy,
+            width: _revealImageSize.width,
+            height: _revealImageSize.height,
+            child: IgnorePointer(child: _buildRevealMask()),
+          ),
       ],
     );
   }

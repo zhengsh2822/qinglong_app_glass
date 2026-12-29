@@ -12,12 +12,11 @@ import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/card_transition_source.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import 'package:qinglong_app/base/ui/container_transform_route.dart';
+import 'package:qinglong_app/base/ui/account_page_transition.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
 import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
 import 'package:qinglong_app/base/ui/shared_page_entrance.dart';
-import 'package:qinglong_app/base/ui/wallpaper_background.dart';
 import 'package:qinglong_app/base/userinfo_viewmodel.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
@@ -26,9 +25,9 @@ import '../../main.dart';
 import '../login/login_page.dart';
 
 class ChangeAccountPage extends ConsumerStatefulWidget {
-  /// 共享容器转场传入的动画（主题版：标题点击进入时传入）；
-  /// 为 null 时保持原行为、不做分段入场（壁纸模式：零时长整页打开）。
-  /// 非空时页面不再自绘 CyberBackground，背景由转场容器提供。
+  /// 共享容器转场传入的路由动画；为 null 时走普通二级页形态、不做分段入场
+  /// （经典右侧滑入走 `appPageRoute` 时传入的就是 null，非经典容器展开传入路由动画）。
+  /// 非空时页面不再自绘背景，背景由转场容器提供。
   final Animation<double>? animation;
 
   const ChangeAccountPage({super.key, this.animation});
@@ -180,27 +179,11 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                         item = GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
-                            // 切层时 IndexedStack 首次光栅化新账号层是长帧
-                            // （透明页面+壁纸+毛玻璃全量），若在收回动画期间
-                            // 切层会挤占收回动画（卡成闪切）。顺序改为：
-                            // 先收回（动画期间保持旧账号层，全程流畅），
-                            // 收回完成后再切层——长帧只在"我的"页静止时
-                            // 发生一次，观感从"收回动画卡死"变为"页面轻微
-                            // 内容跳变"。
                             final navState = context
                                 .findAncestorStateOfType<
                                   MultiAccountPageState
                                 >();
-                            // pop 是 void，收回动画 480ms——动画完成后切层
-                            Navigator.of(context).pop();
-                            Future.delayed(
-                              const Duration(milliseconds: 480),
-                              () {
-                                if (navState != null && navState.mounted) {
-                                  navState.updateIndex(slot);
-                                }
-                              },
-                            );
+                            _popAndSwitchSlot(navState, slot);
                           },
                           child: _buildAccountCard(userInfo, slot),
                         );
@@ -228,6 +211,37 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
       return AppPage(child: scaffold);
     }
     return scaffold;
+  }
+
+  /// 先退出切换账号页，等本路由退出动画播完（dismissed）后再切底层账号槽位。
+  ///
+  /// 不再写死 480ms：容器展开是 480ms、经典右侧滑入是 400ms，按路由实际反向动画完成时刻切层，
+  /// 既不拖慢经典滑入，也不会在收回途中光栅化新账号层挤占动画。若 pop 被外部打断（未到 dismissed），
+  /// 1200ms 兜底超时仍保证本次点击的账号切换生效且只执行一次。
+  void _popAndSwitchSlot(MultiAccountPageState? navState, int slot) {
+    final ModalRoute<dynamic>? route = ModalRoute.of(context);
+    final Animation<double>? anim = route?.animation;
+    bool switched = false;
+
+    void switchOnce() {
+      if (switched) return;
+      switched = true;
+      if (navState != null && navState.mounted) {
+        navState.updateIndex(slot);
+      }
+    }
+
+    void onStatus(AnimationStatus status) {
+      if (status == AnimationStatus.dismissed) switchOnce();
+    }
+
+    Navigator.of(context).pop();
+    if (anim == null || anim.status == AnimationStatus.dismissed) {
+      switchOnce();
+      return;
+    }
+    anim.addStatusListener(onStatus);
+    Future<void>.delayed(const Duration(milliseconds: 1200), switchOnce);
   }
 
   /// 构建账号卡片（赛博/非赛博统一布局，仅颜色不同）
@@ -371,12 +385,13 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
     );
   }
 
-  /// 添加账号：从卡片共享展开到登录页（同导航器，返回时收回卡片）
+  /// 添加账号：从卡片共享展开到登录页（统一跟随「经典页面转场」开关：
+  /// 经典开右侧滑入登录页，经典关保留共享容器展开；同导航器，返回时收回卡片）
   void _openAddAccountPage(int index, Color accentColor) {
     final RenderBox? box =
         _addAccountKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) {
-      // 兜底：保持原行为
+      // 兜底：保持原业务行为（直接切到空槽位并收起切换账号页）
       context.findAncestorStateOfType<MultiAccountPageState>()?.updateIndex(
         index,
       );
@@ -388,34 +403,33 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
     final double sigma = SpUtil.getDouble(spCardBlurSigma, defValue: 4);
 
     HapticFeedback.lightImpact();
-    setState(() => _addAccountOpening = true);
-
-    Navigator.of(context)
-        .push(
-          ContainerTransformRoute(
-            sourceRect: rect,
-            sourceChild: _buildAddAccountContent(accentColor),
-            background: const WallpaperBackground(cacheBlur: true),
-            sourceBlurSigma: sigma,
-            sourceHighlightOpacity: 0,
-            pageBackground: const Color(0xFF080A0D),
-            pageBuilder: (context, animation) => AccountIndexScope(
-              index: index,
-              child: SharedPageEntrance(
+    pushAccountFlowRoute(
+      context: context,
+      sourceRect: rect,
+      sourceChild: _buildAddAccountContent(accentColor),
+      followAppearance: true,
+      sourceBlurSigma: sigma,
+      sourceHighlightOpacity: 0,
+      sourceBorderColor: const Color(0xFF00F0FF),
+      pageBuilder: (context, animation) => AccountIndexScope(
+        index: index,
+        child: animation == null
+            ? LoginPage(fromAddNewAccount: true, targetAccountIndex: index)
+            : SharedPageEntrance(
                 animation: animation,
                 child: LoginPage(
                   fromAddNewAccount: true,
                   targetAccountIndex: index,
                 ),
               ),
-            ),
-          ),
-        )
-        .whenComplete(() {
-          if (mounted) {
-            setState(() => _addAccountOpening = false);
-          }
-        });
+      ),
+      onContainerStart: () {
+        if (mounted) setState(() => _addAccountOpening = true);
+      },
+      onContainerEnd: () {
+        if (mounted) setState(() => _addAccountOpening = false);
+      },
+    );
   }
 
   /// 添加账号按钮（各外观统一布局）

@@ -12,6 +12,7 @@ import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/utils/codeeditor_theme.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
+import 'package:qinglong_app/utils/theme_reveal_policy.dart';
 
 part 'theme_tokens.dart';
 
@@ -31,6 +32,9 @@ final StateProvider<int> textWeightProvider = StateProvider<int>((ref) {
 final StateProvider<bool> themeRevealActiveProvider = StateProvider<bool>(
   (ref) => false,
 );
+
+/// 主题扩散遮罩的全局持有者登记：防止旧页面 dispose / 过期收尾误清新一轮扩散标记
+final ThemeRevealOwnerRegistry themeRevealOwners = ThemeRevealOwnerRegistry();
 
 Color whiteColor = const Color(0xfff1f1f1);
 

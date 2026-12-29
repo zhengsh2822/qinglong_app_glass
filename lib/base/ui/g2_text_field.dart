@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+import 'package:qinglong_app/base/ui/focus_node_binding.dart';
 
 /// 带后缀图标时为文字预留的右侧空间（图标自身宽度 + 间距）。
 const double _kSuffixReservedWidth = 36;
@@ -79,25 +80,19 @@ class G2TextField extends StatefulWidget {
 }
 
 class _G2TextFieldState extends State<G2TextField> {
-  // 外部未传 focusNode 时内部自建（复用外部则无需管理生命周期）
-  FocusNode? _internalFocusNode;
-
-  FocusNode get _focusNode =>
-      widget.focusNode ?? (_internalFocusNode ??= FocusNode());
+  late final FocusNodeBinding _focusBinding = FocusNodeBinding(_onFocusChanged);
 
   @override
   void initState() {
     super.initState();
-    _focusNode.addListener(_onFocusChanged);
+    _focusBinding.nodeFor(widget.focusNode);
   }
 
   @override
   void didUpdateWidget(covariant G2TextField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.focusNode != widget.focusNode) {
-      oldWidget.focusNode?.removeListener(_onFocusChanged);
-      widget.focusNode?.removeListener(_onFocusChanged);
-      _focusNode.addListener(_onFocusChanged);
+      _focusBinding.nodeFor(widget.focusNode);
     }
   }
 
@@ -107,14 +102,14 @@ class _G2TextFieldState extends State<G2TextField> {
 
   @override
   void dispose() {
-    _focusNode.removeListener(_onFocusChanged);
-    _internalFocusNode?.dispose();
+    _focusBinding.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool focused = _focusNode.hasFocus;
+    final focusNode = _focusBinding.nodeFor(widget.focusNode);
+    final bool focused = focusNode.hasFocus;
     final bool hasSuffix = widget.suffixIcon != null;
     final ShapeBorder shape = appCornerBorder(
       radius: widget.radius,
@@ -131,7 +126,7 @@ class _G2TextFieldState extends State<G2TextField> {
       child: TextField(
         contextMenuBuilder: copyableEditableTextMenu,
         controller: widget.controller,
-        focusNode: _focusNode,
+        focusNode: focusNode,
         obscureText: widget.obscureText,
         autofocus: widget.autofocus,
         enabled: widget.enabled,
@@ -155,10 +150,9 @@ class _G2TextFieldState extends State<G2TextField> {
           hintStyle: widget.hintStyle,
           // 后缀图标改为浮层渲染（见下方 Stack），这里只预留右侧文字空间，
           // 避免长文本被图标遮挡。
-          contentPadding:
-              hasSuffix
-                  ? const EdgeInsets.only(right: _kSuffixReservedWidth)
-                  : EdgeInsets.zero,
+          contentPadding: hasSuffix
+              ? const EdgeInsets.only(right: _kSuffixReservedWidth)
+              : EdgeInsets.zero,
           isDense: true,
         ),
       ),
@@ -167,20 +161,19 @@ class _G2TextFieldState extends State<G2TextField> {
     // 后缀图标（眼睛等）以浮层叠在框内右侧：放进 InputDecoration.suffixIcon
     // 会被算进输入框行高，带图标的字段就比同组其它字段高出一截（密码框比
     // 手机号框高一圈就是这个原因），这里彻底与字段高度解耦。
-    final Widget fieldWithSuffix =
-        !hasSuffix
-            ? field
-            : Stack(
-              children: [
-                field,
-                Positioned(
-                  right: widget.padding.right,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(child: widget.suffixIcon!),
-                ),
-              ],
-            );
+    final Widget fieldWithSuffix = !hasSuffix
+        ? field
+        : Stack(
+            children: [
+              field,
+              Positioned(
+                right: widget.padding.right,
+                top: 0,
+                bottom: 0,
+                child: Center(child: widget.suffixIcon!),
+              ),
+            ],
+          );
 
     if (widget.labelText == null) return fieldWithSuffix;
     return Column(

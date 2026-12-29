@@ -70,6 +70,56 @@ void main() {
 
       expect(initialThemeMode(), modeWallpaper);
     });
+
+    test('回归：迁移一次后用户再手动选深色模式，重启不再被改回壁纸模式', () async {
+      // 首次冷启动：从壁纸版升上来（有壁纸配置键 + 旧值 3）→ 迁移到壁纸模式 4
+      await initWith({
+        spThemeStyle: modeCyber,
+        wallpaperKey: '{"type":"gradient"}',
+      });
+      expect(migrateAppearanceOnLaunch(), modeWallpaper);
+      expect(SpUtil.getInt(spThemeStyle), modeWallpaper);
+      expect(SpUtil.getBool(spAppearanceLaunchMigrated), isTrue);
+
+      // 用户在运行中手动切到「深色模式」（写入 modeCyber=3，壁纸配置键仍在）
+      await SpUtil.putInt(spThemeStyle, modeCyber);
+
+      // 连续模拟 3 次冷启动：每次都保持深色模式，不再回壁纸
+      for (int i = 0; i < 3; i++) {
+        expect(
+          migrateAppearanceOnLaunch(),
+          modeCyber,
+          reason: '第 ${i + 1} 次重启应保持深色模式',
+        );
+        expect(SpUtil.getInt(spThemeStyle), modeCyber);
+      }
+    });
+
+    test('回归：合并版内设置过壁纸再切深色模式（首次运行新包已有壁纸键），此后重启保持深色', () async {
+      // 设备已有迁移标记（如已跑过新版一次，或从备份恢复置位），即使当前值是 3 也绝不再改写
+      await initWith({
+        spThemeStyle: modeCyber,
+        wallpaperKey: '{"type":"solid"}',
+        spAppearanceLaunchMigrated: true,
+      });
+
+      expect(migrateAppearanceOnLaunch(), modeCyber);
+      expect(SpUtil.getInt(spThemeStyle), modeCyber);
+    });
+
+    test('迁移标记在首次迁移后持久化到存储（重启/备份可读到）', () async {
+      await initWith({spThemeStyle: modeLight});
+      expect(
+        SpUtil.getBool(spAppearanceLaunchMigrated, defValue: false),
+        isFalse,
+      );
+      migrateAppearanceOnLaunch();
+      expect(
+        SpUtil.getBool(spAppearanceLaunchMigrated, defValue: false),
+        isTrue,
+      );
+      expect(SpUtil.getInt(spThemeStyle), modeLight);
+    });
   });
 
   group('外观切换', () {
@@ -168,12 +218,18 @@ void main() {
 
   group('随外观取值的其它出口', () {
     test('系统栏图标：壁纸模式用浅色，浅色外观用深色', () {
-      expect(systemUiOverlayStyleFor(modeWallpaper).statusBarIconBrightness,
-          Brightness.light);
-      expect(systemUiOverlayStyleFor(modeCyber).statusBarIconBrightness,
-          Brightness.light);
-      expect(systemUiOverlayStyleFor(modeLight).statusBarIconBrightness,
-          Brightness.dark);
+      expect(
+        systemUiOverlayStyleFor(modeWallpaper).statusBarIconBrightness,
+        Brightness.light,
+      );
+      expect(
+        systemUiOverlayStyleFor(modeCyber).statusBarIconBrightness,
+        Brightness.light,
+      );
+      expect(
+        systemUiOverlayStyleFor(modeLight).statusBarIconBrightness,
+        Brightness.dark,
+      );
     });
 
     test('输入框圆角：壁纸模式是胶囊形（24），其它是 14', () {
@@ -188,8 +244,10 @@ void main() {
 
       appearanceMode.value = modeWallpaper;
       expect(appPageRoute(builder: build), isA<WallpaperPageRoute>());
-      expect(appPageRoute(builder: build, blurred: true),
-          isA<WallpaperPageRoute>());
+      expect(
+        appPageRoute(builder: build, blurred: true),
+        isA<WallpaperPageRoute>(),
+      );
 
       appearanceMode.value = modeCyber;
       expect(appPageRoute(builder: build), isA<ContainerPageRoute>());

@@ -36,6 +36,7 @@ class AppConfigBackup {
   static const List<String> _globalKeys = [
     spThemeStyle,
     spThemeFollowSystem,
+    spAppearanceLaunchMigrated,
     spTextScaleFactor,
     spTextFontWeight,
     spCyberPrimaryTextColor,
@@ -260,6 +261,9 @@ class AppConfigBackup {
         }
       }
     }
+    // 恢复备份属于用户明确导入的外观设置：置上一次性迁移标记，避免旧备份（无此键）
+    // 恢复后下一次冷启动又因 wallpaperPrefKey 存在把恢复出的深色模式改写成壁纸模式。
+    await SpUtil.putBool(spAppearanceLaunchMigrated, true);
 
     // 备份里有内嵌的壁纸文件时，把 base64 写回 documents，重装 / 换机后本地壁纸不丢
     final wallpaper = decoded["wallpaper"];

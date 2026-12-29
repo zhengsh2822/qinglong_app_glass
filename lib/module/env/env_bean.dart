@@ -1,3 +1,5 @@
+import 'package:qinglong_app/utils/search_text.dart';
+
 class EnvBean {
   String? name;
   String? value;
@@ -37,14 +39,14 @@ class EnvBean {
     status = json['status'];
     id = json['id'];
     _id = json['_id'];
-    sId =
-        json.containsKey('_id')
-            ? json['_id'].toString()
-            : (json.containsKey('id') ? json['id'].toString() : "");
+    sId = json.containsKey('_id')
+        ? json['_id'].toString()
+        : (json.containsKey('id') ? json['id'].toString() : "");
     created = int.tryParse(json['created'].toString());
     timestamp = json['timestamp'];
-    securityBlocked =
-        json['securityBlocked'] is bool ? json['securityBlocked'] as bool : null;
+    securityBlocked = json['securityBlocked'] is bool
+        ? json['securityBlocked'] as bool
+        : null;
   }
 
   Map<String, dynamic> toJson() {
@@ -157,13 +159,9 @@ class EnvBean {
     return EnvBean.fromJson(json);
   }
 
-  /// 搜索匹配（大小写不敏感）：关键词为空永远命中；命中 name/value/remarks
-  /// 任一字段即算匹配。所有列表过滤共用此方法，避免各页面重复实现遗漏转小写。
+  /// 搜索匹配（统一忽略大小写与无关空白）：纯空白等价未输入；命中 name/value/remarks
+  /// 任一字段即算匹配。所有列表过滤与全选统计共用此方法。
   bool matchSearch(String keyword) {
-    if (keyword.isEmpty) return true;
-    final kw = keyword.toLowerCase();
-    return (name?.toLowerCase().contains(kw) ?? false) ||
-        (value?.toLowerCase().contains(kw) ?? false) ||
-        (remarks?.toLowerCase().contains(kw) ?? false);
+    return matchesAnySearchField(<String?>[name, value, remarks], keyword);
   }
 }

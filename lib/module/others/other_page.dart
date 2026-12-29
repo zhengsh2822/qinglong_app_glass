@@ -18,7 +18,7 @@ import 'package:qinglong_app/base/ui/app_card.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import 'package:qinglong_app/base/ui/container_transform_route.dart';
+import 'package:qinglong_app/base/ui/account_page_transition.dart';
 import 'package:qinglong_app/base/ui/card_transition_source.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
@@ -253,7 +253,7 @@ class OtherPageState extends ConsumerState<OtherPage>
     );
   }
 
-  /// 顶部头像/名称区域 → 切换账号页（共享容器转场）
+  /// 顶部头像/名称区域 → 切换账号页（统一跟随「经典页面转场」开关）
   ///
   /// 仅该区域触发；下方仪表盘/订阅/脚本/依赖保持主项目原有 onTap，
   /// 不并入账号页触发区，避免误触。
@@ -272,43 +272,29 @@ class OtherPageState extends ConsumerState<OtherPage>
 
     final RenderBox? box =
         _userHeaderKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) {
-      // 布局未完成时保持原行为，避免点击失效
-      Navigator.of(context).push(
-        PageRouteBuilder(
-          pageBuilder: (context, animation1, animation2) =>
-              const ChangeAccountPage(),
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-        ),
-      );
-      return;
-    }
-
-    final Rect rect = box.localToGlobal(Offset.zero) & box.size;
-    final Widget sourceChild = _buildWallpaperUserHeaderContent();
+    final Rect? rect = (box != null && box.hasSize)
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    final Widget? sourceChild = rect == null
+        ? null
+        : _buildWallpaperUserHeaderContent();
 
     HapticFeedback.lightImpact();
-    setState(() => _accountOpening = true);
-
-    Navigator.of(context)
-        .push(
-          ContainerTransformRoute(
-            sourceRect: rect,
-            sourceChild: sourceChild,
-            // 容器里的壁纸层和底色按当前外观取（壁纸模式：展开容器内必须带壁纸
-            // 框架，不能回落成纯色底——壁纸版原样，见 routeAccountBackdrop）
-            followAppearance: true,
-            sourceBlurSigma: SpUtil.getDouble(spCardBlurSigma, defValue: 10),
-            pageBuilder: (context, animation) =>
-                ChangeAccountPage(animation: animation),
-          ),
-        )
-        .whenComplete(() {
-          if (mounted) {
-            setState(() => _accountOpening = false);
-          }
-        });
+    pushAccountFlowRoute(
+      context: context,
+      sourceRect: rect,
+      sourceChild: sourceChild,
+      followAppearance: true,
+      sourceBlurSigma: SpUtil.getDouble(spCardBlurSigma, defValue: 10),
+      pageBuilder: (context, animation) =>
+          ChangeAccountPage(animation: animation),
+      onContainerStart: () {
+        if (mounted) setState(() => _accountOpening = true);
+      },
+      onContainerEnd: () {
+        if (mounted) setState(() => _accountOpening = false);
+      },
+    );
   }
 
   /// 顶部用户信息区。卡壳按外观分流：

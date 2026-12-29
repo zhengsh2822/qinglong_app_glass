@@ -6,15 +6,11 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/appearance.dart';
-import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
-import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+import 'package:qinglong_app/base/ui/focus_node_binding.dart';
+import 'package:qinglong_app/base/ui/glass_input_focus_shell.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
-import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
-import 'package:qinglong_app/utils/sp_utils.dart';
 
 /// 选区滚动跟随多行文本框 —— 嵌套滚动 + 边缘自动滚动（A 方案，同步主题版）
 ///
@@ -231,9 +227,18 @@ class _SelectionFollowTextFieldState
   // 改在 didChangeDependencies 中获取并缓存，供手势错峰/离场短路复用
   ModalRoute<dynamic>? _modal;
 
+  /// 焦点绑定：保证 focusNode 为 null（内部节点）或外部传入节点时，
+  /// 焦点变化都能触发外壳描边重建，并在 didUpdateWidget 换节点时干净换绑。
+  late final FocusNodeBinding _focusBinding = FocusNodeBinding(_onFocusChanged);
+
+  void _onFocusChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    _focusBinding.nodeFor(widget.focusNode);
     _log(
       'initState: mounted on <${widget.debugLabel}>, '
       'controllerHash=0x${widget.controller.hashCode.toRadixString(16)}, '
@@ -285,6 +290,9 @@ class _SelectionFollowTextFieldState
   @override
   void didUpdateWidget(covariant SelectionFollowTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      _focusBinding.nodeFor(widget.focusNode);
+    }
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_onSelectionChanged);
       widget.controller.addListener(_onSelectionChanged);
@@ -306,6 +314,7 @@ class _SelectionFollowTextFieldState
 
   @override
   void dispose() {
+    _focusBinding.dispose();
     widget.controller.removeListener(_onSelectionChanged);
     final modal = _modal;
     if (modal != null && modal.animation != null) {
@@ -367,14 +376,15 @@ class _SelectionFollowTextFieldState
   }
 
   // ── UI（保留选区跟随滚动参数；视觉按外观分流，外观只在 build 里读一次）──────
-  // 壁纸模式：毛玻璃壳（OptimizedFrostedGlass + 卡片模糊 sigma + 0.5 描边），
-  // 与 GlassTextField 风格一致，输入框 decoration 只取 hintText。
-  // 其它外观（浅色 / 白色 / 赛博）：沿用主题版默认 TextField（与名称/备注输入框一致），
-  // 仅保留选区跟随所需的 scrollController/scrollPhysics 与复制选中体验逻辑，
-  // decoration 原样透传。
+  // 壁纸模式：与 GlassTextField 共用的 GlassInputFocusShell（聚焦高亮主题主色、普通态 0.5 描边），
+  // 输入框 decoration 只取 hintText。其它外观沿用主题版默认 TextField（decoration 原样透传），
+  // 仅保留选区跟随所需的 scrollController/scrollPhysics 与复制选中体验逻辑。
   @override
   Widget build(BuildContext context) {
-    final bool wallpaper = wallpaperMode;
+    final bool wallpaper = ref.watch(
+      themeProvider.select((ThemeViewModel t) => t.isWallpaper),
+    );
+    final focusNode = _focusBinding.nodeFor(widget.focusNode);
     // 输入框装饰：壁纸模式只保留 hintText（边框、内边距交给外层毛玻璃壳）；
     // 其它外观原样透传
     final InputDecoration? decoration;
@@ -395,7 +405,7 @@ class _SelectionFollowTextFieldState
       contextMenuBuilder: copyableEditableTextMenu,
       key: _fieldKey,
       controller: widget.controller,
-      focusNode: widget.focusNode,
+      focusNode: focusNode,
       // 框架的"让光标可见"有两条滚动路径，都必须从源头堵住（见类说明）：
       // ① _scrollController.animateTo（被 _VetoScrollController 否决）
       // ② renderEditable.showOnScreen → position.moveTo（由 physics 关掉）
@@ -410,35 +420,10 @@ class _SelectionFollowTextFieldState
 
     if (!wallpaper) return field;
 
-    // 壁纸模式：与 GlassTextField 一致的毛玻璃壳
-    final themeMode = ref.watch(themeProvider).themeMode;
-    // 壁纸模式恒为深色配色（ADR-0002），和赛博一样按深色取值
-    final isDark =
-        themeMode == modeDark || ref.watch(themeProvider).usesCyberPalette;
-    // 与卡片同色系描边，宽度 0.5（与 GlassTextField 一致）
-    final borderColor = isDark
-        ? CyberColors.borderGlow
-        : AppleColors.cardBorder;
-    // 与 GlassTextField 一致：14 的 G2 连续曲率圆角矩形（非胶囊）
-    const radius = 14.0;
-    final BorderRadius br = BorderRadius.circular(radius);
-    final ShapeBorder shape = appCornerBorder(
-      borderRadius: br,
-      style: AppCornerStyle.continuous,
-      side: BorderSide(color: borderColor, width: 0.5),
-    );
-    // 卡片模糊：SP 有设置时覆盖默认 sigma
-    final effectiveSigma = SpUtil.getDouble(spCardBlurSigma, defValue: 4);
-
-    return OptimizedFrostedGlass(
-      sigma: effectiveSigma,
-      borderRadius: br,
-      cornerStyle: AppCornerStyle.continuous,
-      child: Container(
-        decoration: ShapeDecoration(shape: shape),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: field,
-      ),
+    return GlassInputFocusShell(
+      focused: focusNode.hasFocus,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: field,
     );
   }
 
