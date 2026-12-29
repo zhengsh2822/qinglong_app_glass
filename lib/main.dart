@@ -20,6 +20,7 @@ import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/theme_scope.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/container_page_route.dart';
+import 'package:qinglong_app/base/ui/version_prompt_guard.dart';
 import 'package:qinglong_app/base/ui/page_tap_origin.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/ql_debug_log.dart';
@@ -306,6 +307,7 @@ class QlAppState extends ConsumerState<QlApp> with WidgetsBindingObserver {
       navigatorObservers: [
         KeyboardDismissNavigatorObserver(),
         ContainerCollapseTracker(),
+        VersionPromptGuard.instance.navigatorObserver,
       ],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (BuildContext context, Widget? child) {

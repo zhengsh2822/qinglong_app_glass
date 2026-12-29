@@ -134,6 +134,10 @@ class _AgentPageState extends ConsumerState<AgentPage>
   late final AnimationController _takeCtrl = AnimationController.unbounded(
     vsync: this,
   );
+  final GlobalKey _composerMeasureKey = GlobalKey(
+    debugLabel: 'agent-composer-measure',
+  );
+  double _measuredComposerHeight = 65;
   double _takeoverValue = 0;
   bool _takeover = false;
   bool _collapseSpringUsed = false;
@@ -655,6 +659,9 @@ class _AgentPageState extends ConsumerState<AgentPage>
     await _persist();
   }
 
+  bool _composerHeightNeedsSync(double measuredH) =>
+      (_measuredComposerHeight - measuredH).abs() > 0.5;
+
   @override
   Widget build(BuildContext context) {
     final model = ref.watch(themeProvider);
@@ -674,9 +681,38 @@ class _AgentPageState extends ConsumerState<AgentPage>
     } else {
       composerBottom = navBottom + 2;
     }
-    // 列表底部让位：输入框框高 ≈ 56（最新消息不被盖住；滚动时从框底穿过）
+    // 空态底部让位沿用原估算值（空态不参与穿透滚动）
     double listPadding = keyboard + 64;
     if (listPadding < navBottom + 58) listPadding = navBottom + 58;
+
+    // 实测输入框胶囊高度（适配不同字号/字重与多行输入高度变化；首帧未布局时用估算值，
+    // 布局后下一帧 setState 校正），保证静止在底部时最新一条会话整张卡片完整停在输入框上方。
+    final RenderObject? composerRo = _composerMeasureKey.currentContext
+        ?.findRenderObject();
+    final double measuredH = (composerRo is RenderBox && composerRo.hasSize)
+        ? composerRo.size.height
+        : _measuredComposerHeight;
+    final double composerHeight = measuredH;
+    if (_composerHeightNeedsSync(measuredH)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if ((_measuredComposerHeight - measuredH).abs() > 0.5) {
+          setState(() => _measuredComposerHeight = measuredH);
+        }
+      });
+    }
+
+    // 列表视口底边收在输入框圆角曲线区之上、胶囊实色内部（距胶囊下沿 28px > 24 圆角高度）：
+    // 此处胶囊左右还是直边（边距 12 < 卡片左留白 14），因此卡片边框绝不会从底部圆角外漏出一截细条。
+    // padding.bottom 补偿使静止在底部时最新一条会话的外框底边停在胶囊顶边上方 8px 净空处
+    // （卡片自身另有 5px bottom margin，视觉圆角边框距胶囊顶边约 13px）；
+    // 向上翻看时列表继续延伸在输入框背后并被不透明实色遮住。
+    final double listViewportBottom = composerBottom + 28;
+    final double listBottomItemPadding =
+        ((composerBottom + composerHeight + 8) - listViewportBottom).clamp(
+          0.0,
+          double.infinity,
+        );
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -713,64 +749,70 @@ class _AgentPageState extends ConsumerState<AgentPage>
               Expanded(
                 child: Stack(
                   children: <Widget>[
-                    // 消息列表：底部让位 = 输入框悬浮位 + 框高（最新消息不被盖住；
-                    // 滚动时内容从半透明输入框底下穿过）。
-                    // 空态也必须随键盘让位：否则首次对话键盘弹起后，居中的提示
-                    // 文案正好落在输入框后面，半透明底会透出文字（看着乱）。
-                    Positioned.fill(
-                      child: Padding(
-                        padding: EdgeInsets.only(bottom: listPadding),
-                        child: _entries.isEmpty
-                            ? (_restoring
-                                  // 恢复中：留白而非空态，避免「空态闪一下」
+                    // 消息列表延伸到输入框背后：不用外层 Padding 抬高列表裁剪边界，
+                    // 而是把视口底边收在输入框实色内部下沿之上 6px（圆角曲线范围内不露底），
+                    // 让位值放到 ListView 自身 padding.bottom —— 首屏最新消息位置与原边距完全一致，
+                    // 向上翻看时消息自然滑入输入框背后被不透明实色遮住，呈现输入框悬浮效果。
+                    // 空态仍保留外层让位，避免键盘弹起时提示文案被输入框盖住。
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      bottom: listViewportBottom,
+                      child: _entries.isEmpty
+                          ? Padding(
+                              padding: EdgeInsets.only(bottom: listPadding),
+                              child: _restoring
                                   ? const SizedBox.shrink()
-                                  : _buildEmpty(titleColor, descColor, accent))
-                            : Builder(
-                                builder: (context) {
-                                  // 内存中只有一段窗口，直接整段渲染即可
-                                  final int visible = _entries.length;
-                                  final int extra = _busy ? 1 : 0;
-                                  return ListView.builder(
-                                    controller: _scroll,
-                                    // 反向列表：index 0 就是底部最新一条，
-                                    // 首帧 offset 0 = 天然停在最新记录，
-                                    // 无需「渲染后滚到底」的动画。
-                                    reverse: true,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 12,
-                                    ),
-                                    itemCount: visible + extra,
-                                    itemBuilder: (context, index) {
-                                      // 忙碌指示器固定在底部（最新一侧）
-                                      if (extra == 1 && index == 0) {
-                                        return Padding(
-                                          padding: const EdgeInsets.all(14),
-                                          child: Center(
-                                            child: SizedBox(
-                                              width: 20,
-                                              height: 20,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: accent,
-                                              ),
+                                  : _buildEmpty(titleColor, descColor, accent),
+                            )
+                          : Builder(
+                              builder: (context) {
+                                // 内存中只有一段窗口，直接整段渲染即可
+                                final int visible = _entries.length;
+                                final int extra = _busy ? 1 : 0;
+                                return ListView.builder(
+                                  controller: _scroll,
+                                  // 反向列表：index 0 就是底部最新一条，
+                                  // 首帧 offset 0 = 天然停在最新记录，
+                                  // 无需「渲染后滚到底」的动画。
+                                  reverse: true,
+                                  padding: EdgeInsets.only(
+                                    left: 14,
+                                    right: 14,
+                                    top: 12,
+                                    bottom: listBottomItemPadding,
+                                  ),
+                                  itemCount: visible + extra,
+                                  itemBuilder: (context, index) {
+                                    // 忙碌指示器固定在底部（最新一侧）
+                                    if (extra == 1 && index == 0) {
+                                      return Padding(
+                                        padding: const EdgeInsets.all(14),
+                                        child: Center(
+                                          child: SizedBox(
+                                            width: 20,
+                                            height: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: accent,
                                             ),
                                           ),
-                                        );
-                                      }
-                                      final int i = index - extra;
-                                      // _entries 为时间正序：反向列表下从末尾往前取
-                                      return _buildEntry(
-                                        _entries[_entries.length - 1 - i],
-                                        titleColor,
-                                        descColor,
-                                        accent,
+                                        ),
                                       );
-                                    },
-                                  );
-                                },
-                              ),
-                      ),
+                                    }
+                                    final int i = index - extra;
+                                    // _entries 为时间正序：反向列表下从末尾往前取
+                                    return _buildEntry(
+                                      _entries[_entries.length - 1 - i],
+                                      titleColor,
+                                      descColor,
+                                      accent,
+                                    );
+                                  },
+                                );
+                              },
+                            ),
                     ),
                     // 悬浮输入框：Positioned 定位在键盘上沿 / 安全区+2
                     // （与底部导航 margin bottom:2 同源，小白条不遮挡）
@@ -991,79 +1033,67 @@ class _AgentPageState extends ConsumerState<AgentPage>
     // 必须显式关闭 enabled/focused 等各状态 border —— 全局 InputDecorationTheme
     // 的 focusedBorder 会在聚焦时再画一个内层胶囊（"套着两层 UI"的来源）。
     //
-    // 不再走 GlassContainer（跟随无 UI 的 spBlurEffect 开关，残留 false 时
-    // 会退化成透明纯色底）。对话页背景本身已是模糊壁纸（GlassPageBackground），
-    // 输入框再叠一层 BackdropFilter 属于重复模糊、还多一次离屏渲染；这里按
-    // 用户要求只铺半透明底色 + 描边，零模糊开销，背后文字被压暗到不可辨认。
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color panelColor = isDark
-        ? Colors.black.withValues(alpha: 0.72)
-        : Colors.white.withValues(alpha: 0.78);
+    // 不透明纯色底：用官方不透明卡片色令牌 cardBg()（浅色/白色 Colors.white，
+    // 赛博/壁纸 CyberColors.cardBg #121212，alpha 恒为 1，无半透明透底、无顶部渐变层），
+    // 完整覆盖输入框从顶部到底部的整个区域；背后会话滚动进入此区域时被纯色自然遮住。
+    final Color panelColor = ref.watch(themeProvider).themeColor.cardBg();
     final BorderRadius radius = BorderRadius.circular(24);
-    return Container(
-      decoration: ShapeDecoration(
-        color: panelColor,
-        shape: appCornerBorder(
-          borderRadius: radius,
-          side: BorderSide(color: accent.withValues(alpha: 0.20)),
+    return KeyedSubtree(
+      key: _composerMeasureKey,
+      child: Container(
+        key: const ValueKey<String>('agent-composer'),
+        clipBehavior: Clip.antiAlias,
+        decoration: ShapeDecoration(
+          color: panelColor,
+          shape: appCornerBorder(
+            borderRadius: radius,
+            side: BorderSide(color: accent.withValues(alpha: 0.20)),
+          ),
         ),
-      ),
-      // 顶部高光（纯绘制、无模糊）：玻璃边缘的轻微反光
-      foregroundDecoration: ShapeDecoration(
-        shape: appCornerBorder(borderRadius: radius),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[
-            Colors.white.withValues(alpha: isDark ? 0.05 : 0.15),
-            Colors.white.withValues(alpha: 0.0),
-          ],
-          stops: const <double>[0.0, 0.18],
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: TextField(
-              contextMenuBuilder: copyableEditableTextMenu,
-              controller: _input,
-              minLines: 1,
-              maxLines: 4,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => _send(),
-              // 点击输入框立即关闭浮动提示，避免遮挡
-              onTap: () => AgentToast.hide(),
-              style: TextStyle(color: titleColor, fontSize: 14),
-              decoration: InputDecoration(
-                hintText: '说点什么，如：今天运行哪些任务？',
-                // 提示文案最多 1 行（默认跟随 maxLines:4，长文案会把输入框
-                // 撑高并压住会话卡片）；超出用省略号，输入框高度恒定
-                hintMaxLines: 1,
-                hintStyle: TextStyle(fontSize: 13, color: descColor),
-                filled: false,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: TextField(
+                contextMenuBuilder: copyableEditableTextMenu,
+                controller: _input,
+                minLines: 1,
+                maxLines: 4,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _send(),
+                // 点击输入框立即关闭浮动提示，避免遮挡
+                onTap: () => AgentToast.hide(),
+                style: TextStyle(color: titleColor, fontSize: 14),
+                decoration: InputDecoration(
+                  hintText: '说点什么，如：今天运行哪些任务？',
+                  // 提示文案最多 1 行（默认跟随 maxLines:4，长文案会把输入框
+                  // 撑高并压住会话卡片）；超出用省略号，输入框高度恒定
+                  hintMaxLines: 1,
+                  hintStyle: TextStyle(fontSize: 13, color: descColor),
+                  filled: false,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
                 ),
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                errorBorder: InputBorder.none,
-                focusedErrorBorder: InputBorder.none,
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          IconButton.filled(
-            style: IconButton.styleFrom(backgroundColor: accent),
-            onPressed: _busy ? null : _send,
-            icon: const Icon(Icons.send_rounded),
-            tooltip: '发送',
-          ),
-        ],
+            const SizedBox(width: 8),
+            IconButton.filled(
+              style: IconButton.styleFrom(backgroundColor: accent),
+              onPressed: _busy ? null : _send,
+              icon: const Icon(Icons.send_rounded),
+              tooltip: '发送',
+            ),
+          ],
+        ),
       ),
     );
   }

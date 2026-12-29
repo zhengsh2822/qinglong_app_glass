@@ -278,6 +278,8 @@ Future<bool?> showConfirmDialog(
   String? cancelLabel = '取消',
   String confirmLabel = '确定',
   bool danger = false,
+  // 可选路由标记：默认 null 时行为与原先完全一致；版本更新提示等需要防叠层的场景传入 tag 供守卫识别
+  String? routeTag,
 }) {
   final themeState = ProviderScope.containerOf(context).read(themeProvider);
   final isCyber = themeState.usesCyberPalette;
@@ -292,6 +294,7 @@ Future<bool?> showConfirmDialog(
 
   return showGeneralDialog<bool>(
     context: context,
+    routeSettings: routeTag == null ? null : RouteSettings(name: routeTag),
     barrierDismissible: true,
     barrierLabel: 'ConfirmDialog',
     barrierColor: Colors.transparent,
