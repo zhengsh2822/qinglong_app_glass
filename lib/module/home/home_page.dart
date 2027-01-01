@@ -316,8 +316,10 @@ class HomePageState extends ConsumerState<HomePage> with TickerProviderStateMixi
       SingleAccountPageState.ofHomeIndexProvider(context)(getProviderName(context)),
       (int? previous, int next) => _animateNavTravelTo(next.toDouble()),
     );
+    // 首页是内层 Navigator 唯一路由（外层 MultiAccountPage 的 PopScope 负责系统返回键）：
+    // 禁止本路由被 maybePop/系统返回语义单独 pop，否则内层栈变空只剩根层壁纸纯背景。
     return PopScope(
-      canPop: true,
+      canPop: false,
       child: Material(
         color: Colors.transparent,
         child: Stack(

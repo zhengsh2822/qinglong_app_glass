@@ -22,7 +22,8 @@ import 'package:qinglong_app/utils/ql_debug_log.dart';
 /// 注意：继承 [PageRoute] 而不是 CupertinoPageRoute——后者构造函数
 /// `assert(opaque)`，而本路由 opaque=false（容器展开需要透出下层页面），
 /// debug 模式必崩；转场与右滑均已由 ContainerReveal 自定义，无 Cupertino 依赖。
-class WallpaperPageRoute<T> extends PageRoute<T> {
+class WallpaperPageRoute<T> extends PageRoute<T>
+    with ClassicEdgeBackGestureMixin<T> {
   final double? blurSigma;
   final Color? blurTintColor;
 
@@ -40,10 +41,6 @@ class WallpaperPageRoute<T> extends PageRoute<T> {
 
   /// 是否走经典右侧滑入（构造时读一次 SP，本次路由生命周期内不变）。
   final bool _classic;
-
-  // 经典模式边缘侧滑返回状态
-  bool _classicBackDragging = false;
-  double? _classicBackDragVelocity;
 
   /// 构造时捕获的点击来源（由根部 PageTapScope 记录）。
   final TapOriginData? _tapOrigin;
@@ -165,28 +162,15 @@ class WallpaperPageRoute<T> extends PageRoute<T> {
     // 经典模式：右侧滑入/滑出（复刻 CupertinoPageRoute 节奏），返回时
     // 随动画反向自动滑回右侧，无需单独处理 pop
     if (_classic) {
-      // 经典模式补边缘侧滑返回手势（CupertinoPageRoute 同款体验）：
-      // 自定义 SlideTransition 不含 Cupertino 的 BackGestureDetector，
-      // 不补的话二级页无法侧滑返回（返回键仍可用）
-      final Size screen = MediaQuery.sizeOf(context);
-      final double dragW = 20.0;
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          buildClassicUpperSlideTransition(animation: animation, child: child),
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: dragW,
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onHorizontalDragStart: _classicBackDragStart,
-              onHorizontalDragUpdate: (d) => _classicBackDragUpdate(d, screen),
-              onHorizontalDragEnd: _classicBackDragEnd,
-            ),
-          ),
-        ],
+      // 经典模式补左缘侧滑返回手势（共用 [ClassicEdgeBackGestureDetector]，
+      // 带首路由/当前路由/动画中守卫）：首页（首路由）左缘右滑不再被拖出 pop 成纯壁纸。
+      return ClassicEdgeBackGestureDetector(
+        enabled: () => classicEdgeBackEnabled,
+        onStart: classicEdgeBackStart,
+        onUpdate: classicEdgeBackUpdate,
+        onEnd: classicEdgeBackEnd,
+        onCancel: classicEdgeBackCancel,
+        child: buildClassicUpperSlideTransition(animation: animation, child: child),
       );
     }
 
@@ -229,40 +213,6 @@ class WallpaperPageRoute<T> extends PageRoute<T> {
         child: child,
       ),
     );
-  }
-
-  // ── 经典模式边缘侧滑返回 ────────────────────────────────
-  void _classicBackDragStart(DragStartDetails details) {
-    if (!((_classicBackDragVelocity ?? 0) != 0)) {
-      _classicBackDragVelocity = 0;
-    }
-    _classicBackDragging = true;
-    navigator?.didStartUserGesture();
-  }
-
-  void _classicBackDragUpdate(DragUpdateDetails details, Size screen) {
-    if (!_classicBackDragging) return;
-    final double delta = details.delta.dx / screen.width;
-    controller?.value = ((controller?.value ?? 1) - delta).clamp(0.0, 1.0);
-    _classicBackDragVelocity = details.delta.dx;
-  }
-
-  void _classicBackDragEnd(DragEndDetails details) {
-    if (!_classicBackDragging) return;
-    _classicBackDragging = false;
-    final double v = controller?.value ?? 1;
-    final bool shouldPop = v < 0.5 || details.velocity.pixelsPerSecond.dx > 500;
-    if (shouldPop) {
-      navigator?.pop();
-    } else {
-      // 回弹：未过半则滑回原位
-      controller?.animateTo(
-        1,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-      );
-    }
-    navigator?.didStopUserGesture();
   }
 
   Rect _resolveOrigin(Size screen) {

@@ -38,7 +38,8 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 /// - 容器展开**收回可打断**：收回中 IgnorePointer（不再吃输入）+ 重开
 ///   同来源时从旧收回进度无缝续播（见 [_collapsing]/[ContainerCollapseTracker]），
 ///   与展开中可打断返回（Flutter 原生 controller 反向）对称。
-class ContainerPageRoute<T> extends PageRoute<T> {
+class ContainerPageRoute<T> extends PageRoute<T>
+    with ClassicEdgeBackGestureMixin<T> {
   final WidgetBuilder builder;
 
   /// 显式指定的来源（CardTransitionSource 精确卡片矩形）。
@@ -205,9 +206,18 @@ class ContainerPageRoute<T> extends PageRoute<T> {
     // 经典模式：右侧滑入/滑出（复刻 CupertinoPageRoute 节奏），返回时
     // 随动画反向自动滑回右侧，无需单独处理 pop
     if (_classic) {
-      return buildClassicUpperSlideTransition(
-        animation: animation,
-        child: child,
+      // 经典模式与壁纸路由统一补左缘侧滑返回手势（共用带守卫的检测器）；
+      // 容器展开模式仍保持原样不挂手势。
+      return ClassicEdgeBackGestureDetector(
+        enabled: () => classicEdgeBackEnabled,
+        onStart: classicEdgeBackStart,
+        onUpdate: classicEdgeBackUpdate,
+        onEnd: classicEdgeBackEnd,
+        onCancel: classicEdgeBackCancel,
+        child: buildClassicUpperSlideTransition(
+          animation: animation,
+          child: child,
+        ),
       );
     }
 
