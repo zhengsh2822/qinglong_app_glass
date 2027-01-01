@@ -191,11 +191,14 @@ void main() {
       await tester.pump();
       final a = await alphaOf(keyA);
       final b = await alphaOf(keyB);
-      int inter = 0, uni = 0;
+      // 用 alpha 加权的软 IoU 替代 alpha > 96 硬二值化：
+      // person_outline 笔画窄，硬二值化会把 Windows / Linux Skia 抗锯齿边缘
+      // 1~2 灰阶差异放大成整圈像素翻转（Linux CI 实测 IoU 跌到 0.9118）。
+      double inter = 0, uni = 0;
       for (int p = 0; p < sideInt * sideInt; p++) {
-        final ba = a[p] > 96, bb = b[p] > 96;
-        if (ba && bb) inter++;
-        if (ba || bb) uni++;
+        final va = a[p], vb = b[p];
+        inter += (va < vb ? va : vb) / 255.0;
+        uni += (va > vb ? va : vb) / 255.0;
       }
       final double iou = uni == 0 ? 0 : inter / uni;
       expect(iou, greaterThan(0.92), reason: 'dock glyph $i IoU=$iou');

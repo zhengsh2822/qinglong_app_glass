@@ -88,6 +88,9 @@ app.*.map.json
 /demos/liquid-glass-react/
 /demos/liquid_glass_card_demo/
 
-# 本地计划与流程文档目录（2026-12-31 用户规则：docs 计划文件不上传 GitHub）
-# 只对未跟踪的新文件生效；历史已被跟踪的旧 docs 文件保持原跟踪状态不受影响。
+# 本地计划与开发过程说明不上传 GitHub（2026-12-31 定 docs 规则，2027-01-01 用户扩展并取消全部旧跟踪）
+# 以下路径仅保留在本地磁盘，禁止 git add -f 强制加入仓库。
 /docs/
+/.scratch/
+/AGENTS.md
+/GLOSSARY.md
