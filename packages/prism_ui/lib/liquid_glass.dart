@@ -1521,7 +1521,8 @@ class _LiquidGlassLayer extends Layer {
         contrastUv?.dx ?? 0,
         contrastUv?.dy ?? 0,
         fade,
-        // [qinglong patch] uRimSat：追加在 uContrastUvFade 之后（最后一个浮点 uniform 槽，不影响任何已有索引）
+        // [qinglong patch] uContrastUvFade 为 vec4（dx, dy, fade, rimSaturation）：
+        // 原 uRimSat 合并进 .w，使顶层 uniform 保持 31 个（iOS Metal 每阶段 buffer 槽上限）
         style.rimSaturation,
       ];
       final shader = _captureShader ??= program.fragmentShader();

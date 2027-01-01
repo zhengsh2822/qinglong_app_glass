@@ -85,9 +85,9 @@ uniform vec4 uPillCenters[3];
 // but for the width of a pixel: no bevel, highlight, line or parted color.
 // Empty where the rim is to be worked out throughout.
 uniform vec4 uInner;
-uniform vec3 uContrastUvFade;
-// [qinglong patch] rim highlight color saturation (0 = native pure white)
-uniform float uRimSat;
+// [qinglong patch] 原 vec3 uContrastUvFade + float uRimSat 合并为一个 vec4（.z=fade，.w=rim 高光饱和度）。
+// iOS Impeller 每阶段最多 31 个顶层 uniform buffer 槽（0..30），合并后顶层 uniform 由 32 回到 31。
+uniform vec4 uContrastUvFade;
 uniform sampler2D uTexture;
 uniform sampler2D uContrast;
 
@@ -523,8 +523,8 @@ void main() {
     float band = clamp(1.0 - within / max(uLight.y, 1e-3), 0.0, 1.0);
     float tail = clamp(1.0 - max(inset - kLine, 0.0) / kRimTail, 0.0, 1.0);
     float shine = min(uLight.x * facing * mix(band, tail, uRim.x), 1.0);
-    // [qinglong patch] uRimSat = 0 -> rimLight == vec3(coverage)（与原生完全一致）；>0 -> 混入放大后的折射壁纸本色
-    vec3 rimLight = mix(vec3(coverage), clamp(color * 1.35, 0.0, 1.0) * coverage, uRimSat);
+    // [qinglong patch] uContrastUvFade.w = 0 -> rimLight == vec3(coverage)（与原生完全一致）；>0 -> 混入放大后的折射壁纸本色
+    vec3 rimLight = mix(vec3(coverage), clamp(color * 1.35, 0.0, 1.0) * coverage, uContrastUvFade.w);
     glass += (rimLight - (1.0 - uRim.z) * glass) * shine;
 
     // iOS 27 outlines its glass with a dark line, which UIKit draws just
