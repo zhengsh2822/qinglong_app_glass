@@ -144,10 +144,12 @@ class PrismLiquidDock extends StatelessWidget {
     BoxShadow(color: Color(0x14000000), blurRadius: 4, offset: Offset(0, 2)),
   ];
 
-  /// 非壁纸（颜色模式）底栏液态玻璃样式：**沿用原生 `pill` 的模糊/雾感参数**
-  /// （`blur: 0, haze: 0.72, hazeBlur: 15.6` 不另设模糊值），深色原样返回原生 `pill`；
-  /// 浅色样式去掉原生 `hairline: 0.35` 灰色细描边，并把浅色 `tint` 不透明度从 0.576 提到 0.76，
-  /// 减少后方纯白卡片文字/按钮透过玻璃产生的重影，与磨砂白底拉开对比。
+  /// 非壁纸（颜色模式）底栏液态玻璃样式：**沿用原生 `pill` 的模糊/雾感与底色浓度**
+  /// （`blur: 0, haze: 0.72, hazeBlur: 15.6` 不另设模糊值，`tint` 保持原生 `0.576` 不透明度），深色原样返回原生 `pill`；
+  /// 浅色样式仅去掉原生 `hairline: 0.35` 灰色细描边，保留外阴影勾勒边界。
+  ///
+  /// 注：曾因防白卡透字把浅色 `tint` 浓度提到 0.76，结果奶白膜过厚导致浅色模式看着像纯色板（2027-01-01 用户反馈），
+  /// 现已调回原生 `pill` 的 `tint`，让下方卡片与色彩柔和透出，恢复通透液态玻璃感。
   static prism.LiquidGlassStyle nonWallpaperBarGlassStyle(
     prism_cs.ColorScheme cs,
     bool dark,
@@ -157,7 +159,6 @@ class PrismLiquidDock extends StatelessWidget {
     return base.copyWith(
       hairline: 0,
       hairlineSide: 0,
-      tint: base.tint.withValues(alpha: 0.76),
     );
   }
 

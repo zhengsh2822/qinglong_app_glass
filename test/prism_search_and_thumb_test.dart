@@ -212,9 +212,9 @@ void main() {
           expect(dock.barStyle!.hairline, 0, reason: '浅色去掉灰色细描边');
           expect(dock.barStyle!.hairlineSide, 0);
           expect(
-            dock.barStyle!.tint.a,
-            closeTo(0.76, 1e-4),
-            reason: '浅色白膜稍厚防后方白卡透字，但模糊参数不变',
+            dock.barStyle!.tint,
+            pill.tint,
+            reason: '浅色 tint 浓度与原生 pill 一致（0.576 清透，避免 0.76 厚膜像纯色板）',
           );
           expect(dock.barShadows, isNotNull, reason: '浅色底栏有原生外阴影与卡片拉开对比');
           expect(dock.barShadows, isNotEmpty);
