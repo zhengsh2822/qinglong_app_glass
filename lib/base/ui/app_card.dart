@@ -75,8 +75,18 @@ class AppCard extends ConsumerWidget {
         child: child,
       );
     }
+    // 非壁纸分支的默认边距必须与壁纸分支对齐：
+    // - 普通卡：壁纸 [GlassCard] 默认无边距（0）→ 非壁纸也默认 0，由页面列表 padding 统一留白；
+    // - 列表项卡：壁纸 [GlassListItemCard] 默认左右 15 → 非壁纸同样默认左右 15。
+    // 之前直接透传 null 会落到 [OtherPageCard] 默认左右 16，导致无显式 margin 的页面
+    // （如 AI 设置页下拉卡）在非壁纸模式比其它控件多缩进 16dp。
+    final EdgeInsets resolvedMargin =
+        margin ??
+        (listItem
+            ? const EdgeInsets.symmetric(horizontal: 15)
+            : EdgeInsets.zero);
     return OtherPageCard.continuous(
-      margin: margin,
+      margin: resolvedMargin,
       padding: padding,
       onTap: onTap,
       child: child,
@@ -100,7 +110,12 @@ class AppSettingsCard extends ConsumerWidget {
     if (wallpaper) {
       return SettingsCard(padding: padding, child: child);
     }
-    return OtherPageCard.continuous(padding: padding, child: child);
+    // 与壁纸分支 [SettingsCard] 的默认左右边距（15）保持一致，避免两种外观卡片宽度差 1dp
+    return OtherPageCard.continuous(
+      margin: const EdgeInsets.symmetric(horizontal: 15),
+      padding: padding,
+      child: child,
+    );
   }
 }
 
