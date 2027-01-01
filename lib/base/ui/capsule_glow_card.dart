@@ -80,51 +80,34 @@ class CapsuleGlowCard extends StatelessWidget {
     final List<BoxShadow> glow;
 
     if (isCyber) {
+      // V2 发光（2026-12-31 用户先 V1 实测功耗仍偏高后拍板）：顶部亮边 + 1 层集中柔光，
+      // 共 2 层阴影、外晕收紧、无光晕溢散，去掉原第 3 层 alpha 3% 的 blur 14 弱外光。
       glow = [
-        // 顶部青色高光（内发光）
         BoxShadow(
-          color: CyberColors.cyan.withValues(alpha: 0.28 * g),
-          blurRadius: 2.5,
-          spreadRadius: 0.2,
-          offset: const Offset(0, -1),
+          color: CyberColors.cyan.withValues(alpha: 0.30 * g),
+          blurRadius: 2.0,
+          spreadRadius: 0.0,
+          offset: const Offset(0, -0.6),
         ),
-        // 底部青色内发光
         BoxShadow(
-          color: CyberColors.cyan.withValues(alpha: 0.12 * g),
-          blurRadius: (6 * g + 2) * boost,
-          spreadRadius: 0.4 * g,
-          offset: const Offset(0, 2),
-        ),
-        // 外发光
-        BoxShadow(
-          color: CyberColors.cyan.withValues(
-            alpha: (isPinned ? 0.12 : 0.06) * g,
-          ),
-          blurRadius: 14,
-          spreadRadius: 0.5,
+          color: CyberColors.cyan.withValues(alpha: 0.16 * g),
+          blurRadius: (5 * g + 2) * boost,
+          spreadRadius: 0.6,
+          offset: const Offset(0, 0.5),
         ),
       ];
     } else {
+      // V2 浅色同步：白高光 + 单层轻外阴影（共 2 层）
       glow = [
-        // 顶部浅灰高光（内发光）
         BoxShadow(
-          color: const Color(0xFFF2F2F4).withValues(alpha: 0.8 * g),
-          blurRadius: 2.5,
-          spreadRadius: 0.2,
+          color: Colors.white.withValues(alpha: 0.9 * g),
+          blurRadius: 2.0,
           offset: const Offset(0, -1),
         ),
-        // 底部纯白内发光
-        BoxShadow(
-          color: Colors.white.withValues(alpha: 0.16 * g),
-          blurRadius: (6 * g + 2) * boost,
-          spreadRadius: 0.4 * g,
-          offset: const Offset(0, 2),
-        ),
-        // 外阴影
         const BoxShadow(
-          color: Color(0x0F000000),
-          blurRadius: 12,
-          offset: Offset(0, 4),
+          color: Color(0x12000000),
+          blurRadius: 6,
+          offset: Offset(0, 2),
         ),
       ];
     }

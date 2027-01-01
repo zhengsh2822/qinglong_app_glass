@@ -3,7 +3,12 @@
     [switch]$NoCopy,
     [switch]$NoInstall,
     # 渠道：不加 = 正式包（prod）；加 -Demo = 并装演示包（demo，包名带后缀，不承接旧数据）
-    [switch]$Demo
+    [switch]$Demo,
+    # 正式发布模式（-Release 或显式传 -Version X.Y.Z）：写入 versionName、versionCode 继续单调 +1，
+    # 输出正式附件命名 qinglong_app_glass_v<X.Y.Z>.apk + .sha256 并强制核对正式证书。
+    # 日常本地开发不加：versionName 保持 pubspec 不变，versionCode 每次构建单调 +1。
+    [switch]$Release,
+    [string]$Version = ""
 )
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -25,25 +30,74 @@ Write-Host "  qinglong APK build script" -ForegroundColor Cyan
 Write-Host "  channel=$(if ($Demo) { 'demo' } else { 'prod' })" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 
-# 1. read version from pubspec.yaml
-$pubspecContent = Get-Content (Join-Path $projectRoot "pubspec.yaml") -Raw -Encoding UTF8
-$versionName = "unknown"
+# 1. 读取 pubspec version，并按《发布与版本管理规范》计算单调递增 versionCode
+$pubspecPath = Join-Path $projectRoot "pubspec.yaml"
+$pubspecContent = Get-Content $pubspecPath -Raw -Encoding UTF8
+$pubVersionName = "3.0.0"
+$pubVersionCode = 300
 if ($pubspecContent -match 'version:\s*(\d+\.\d+\.\d+)\+(\d+)') {
-    $versionName = $Matches[1]
+    $pubVersionName = $Matches[1]
+    $pubVersionCode = [int]$Matches[2]
 }
-Write-Host "version: $versionName" -ForegroundColor Yellow
 
-# 渠道：产物名里 demo 渠道带 demo、正式包带 release。
-# 安卓正式包的名字和合并前一样（应用内更新检测靠 Release 附件的文件名找 .apk）。
+if ($Version.Trim() -ne "") { $Release = $true }
+$isFormalRelease = [bool]$Release -and -not $DebugMode
+$versionName = $pubVersionName
+if ($isFormalRelease -and $Version.Trim() -ne "") {
+    $versionName = $Version.Trim()
+}
+if ($versionName -notmatch '^\d+\.\d+\.\d+$') {
+    Write-Host "[ERROR] versionName 必须是标准 SemVer X.Y.Z：$versionName" -ForegroundColor Red
+    exit 1
+}
+
+# versionCode 全局单调递增、永不归零（本地测试包与正式发布共用一条序列）：
+# 取 max(pubspec 当前 versionCode, 本地计数文件值) + 1；本地计数文件不入 git（位于 apk_output/）。
+$apkOutputDir = Join-Path $projectRoot "apk_output"
+if (-not (Test-Path $apkOutputDir)) {
+    New-Item -ItemType Directory -Path $apkOutputDir -Force | Out-Null
+}
+$counterFile = Join-Path $apkOutputDir ".version_code_counter"
+$counterVal = 0
+if (Test-Path $counterFile) {
+    $rawCounter = Get-Content $counterFile -Raw -ErrorAction SilentlyContinue
+    if ($rawCounter -match '\d+') { $counterVal = [int]$Matches[0] }
+}
+$versionCode = [Math]::Max($pubVersionCode, $counterVal) + 1
+
+# 正式模式同步写入 pubspec.yaml（供正式发布 commit 记录 X.Y.Z+<单调 versionCode>）；
+# 本地模式不改 pubspec.yaml，只通过 --build-number 注入安装包真实 versionCode。
+if ($isFormalRelease) {
+    if (-not (Test-Path (Join-Path $projectRoot "android\key.properties"))) {
+        Write-Host "[ERROR] 正式发布要求 android/key.properties 存在（release 签名），中止。" -ForegroundColor Red
+        exit 1
+    }
+    if ($env:ORG_GRADLE_PROJECT_legacyDebugSign -eq "true") {
+        Write-Host "[ERROR] 环境变量开启了 legacyDebugSign，正式发布严禁使用 debug 签名，中止。" -ForegroundColor Red
+        exit 1
+    }
+    $rawPub = [System.IO.File]::ReadAllText($pubspecPath)
+    $newRawPub = [System.Text.RegularExpressions.Regex]::Replace(
+        $rawPub, '(?m)^version:\s*\d+\.\d+\.\d+\+\d+.*$',
+        "version: $versionName+$versionCode", 1
+    )
+    if ($newRawPub -notmatch [regex]::Escape("version: $versionName+$versionCode")) {
+        Write-Host "[ERROR] 写入 pubspec.yaml version 失败，中止。" -ForegroundColor Red
+        exit 1
+    }
+    [System.IO.File]::WriteAllText($pubspecPath, $newRawPub, (New-Object System.Text.UTF8Encoding($false)))
+}
+
+Write-Host "version: $versionName ($versionCode)  formal=$isFormalRelease" -ForegroundColor Yellow
+
+# 渠道：产物名里 demo 渠道带 demo、正式包带 release（本地包）或纯版本号（正式版）。
 # 一份源码只出一个包：外观（含壁纸模式）在 App 里切换，构建时不选版本。
 $flavor = if ($Demo) { "demo" } else { "prod" }
 $channelTag = if ($Demo) { "demo" } else { "release" }
 $productTag = "qinglong_app_glass_v${versionName}"
 
-# 计算构建序号：release 和 demo 各自走「同版本、同版本标识、同渠道的最大序号+1」；
-# debug 用构建时间命名，不占用、也不继承序列号
-# （本地新版检测只认 release 的 LOCAL_BUILD_NO）
-$apkOutputDir = Join-Path $projectRoot "apk_output"
+# 本地文件命名序号：release 和 demo 各自走「同版本标识、同渠道的最大序号+1」；
+# debug 用构建时间命名。仅用于本地测试包文件名区分，不参与 App 内正式版更新判断。
 $buildNo = 1
 $debugStamp = Get-Date -Format "yyyyMMdd_HHmm"
 if (-not $DebugMode -and (Test-Path $apkOutputDir)) {
@@ -55,12 +109,11 @@ if (-not $DebugMode -and (Test-Path $apkOutputDir)) {
         }
     }
 }
-# 本地构建时间戳（epoch 毫秒，供新版检测"本地包比 GitHub 新时不提示"）
 $buildMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
 if ($DebugMode) {
     Write-Host "build name: debug_$debugStamp (debug 独立命名，不占用 release 序号)" -ForegroundColor Yellow
 } else {
-    Write-Host "build no: $buildNo" -ForegroundColor Yellow
+    Write-Host "local file serial: $buildNo" -ForegroundColor Yellow
 }
 
 # 2. build args
@@ -68,6 +121,14 @@ $buildArgs = @("build", "apk")
 # 有渠道（prod / demo）后必须显式指定 --flavor
 $buildArgs += "--flavor"
 $buildArgs += $flavor
+# 官方 --build-name / --build-number 注入真实 versionName / 单调 versionCode（不改 pubspec 本地构建）
+$buildArgs += "--build-name=$versionName"
+$buildArgs += "--build-number=$versionCode"
+# 关于页显示与版本对比共用的唯一版本来源（替代原硬编码 "3.0.0"/"300"）
+$buildArgs += "--dart-define=APP_VERSION_NAME=$versionName"
+$buildArgs += "--dart-define=APP_VERSION_CODE=$versionCode"
+$isFormalLower = if ($isFormalRelease) { "true" } else { "false" }
+$buildArgs += "--dart-define=IS_FORMAL_RELEASE=$isFormalLower"
 if ($DebugMode) {
     $buildArgs += "--debug"
     # 与 release 一致只出 64 位，避免 debug 包塞入 x86/armeabi 体积膨胀
@@ -82,7 +143,7 @@ if ($DebugMode) {
     $buildArgs += "--target-platform"
     $buildArgs += "android-arm64"
     $buildArgs += "--no-tree-shake-icons"
-    # 注入本地构建时间与安装包序号（新版检测用）
+    # 继续保留本地构建追踪（仅供 script_image_preview_page 等本地展示兼容，不再参与正式版更新判断）
     $buildArgs += "--dart-define=LOCAL_BUILD_TIME=$buildMs"
     $buildArgs += "--dart-define=LOCAL_BUILD_NO=$buildNo"
     $mode = "release"
@@ -141,6 +202,58 @@ Write-Host "  file: $($apkFile.Name)" -ForegroundColor Gray
 Write-Host "  size: $sizeMB MB" -ForegroundColor Gray
 Write-Host "  time: $($apkFile.LastWriteTime)" -ForegroundColor Gray
 
+# 构建成功：持久化单调 versionCode 计数（即使安装失败/无设备也已占用该号，保证不回退）
+[System.IO.File]::WriteAllText($counterFile, "$versionCode`n", (New-Object System.Text.UTF8Encoding($false)))
+
+# 正式发布模式：在复制与装机前强制核对包名、versionName/versionCode 与 release 证书 SHA-256
+if ($isFormalRelease) {
+    $expectedCertSha = "bd43df0a550bd24e8e3e0b8eeb6f588bd6a1ef3c31ab2afae04dbab52f38c8fa"
+    $sdkDir = $env:ANDROID_HOME
+    if (-not $sdkDir) { $sdkDir = $env:ANDROID_SDK_ROOT }
+    $localProps = Join-Path $projectRoot "android\local.properties"
+    if (Test-Path $localProps) {
+        foreach ($line in (Get-Content $localProps)) {
+            if ($line -match '^sdk\.dir=(.+)$') {
+                $sdkDir = ($Matches[1].Trim() -replace '\\', '\')
+            }
+        }
+    }
+    if (-not $sdkDir) { $sdkDir = Join-Path $env:LOCALAPPDATA "Android\Sdk" }
+    $btRoot = Join-Path $sdkDir "build-tools"
+    $aapt = $null
+    $apksigner = $null
+    if (Test-Path $btRoot) {
+        $btDirs = @(Get-ChildItem $btRoot -Directory | Sort-Object Name -Descending)
+        foreach ($d in $btDirs) {
+            if (-not $aapt -and (Test-Path (Join-Path $d.FullName "aapt.exe"))) { $aapt = Join-Path $d.FullName "aapt.exe" }
+            if (-not $apksigner -and (Test-Path (Join-Path $d.FullName "apksigner.bat"))) { $apksigner = Join-Path $d.FullName "apksigner.bat" }
+        }
+    }
+    if (-not $aapt -or -not $apksigner) {
+        Write-Host "[ERROR] 正式版校验找不到 aapt / apksigner（$btRoot），中止发布。" -ForegroundColor Red
+        exit 1
+    }
+    $prevEA2 = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $badging = (& $aapt dump badging $apkFile.FullName 2>$null) -join "`n"
+    $certOut = (& $apksigner verify --print-certs $apkFile.FullName 2>$null | Out-String)
+    $ErrorActionPreference = $prevEA2
+
+    $expectedPkg = if ($Demo) { "com.qlapp.qinglong_app.demo" } else { "com.qlapp.qinglong_app" }
+    $expectedVerName = if ($Demo) { "$versionName-demo" } else { $versionName }
+    if ($badging -notmatch "name='$([regex]::Escape($expectedPkg))' versionCode='$versionCode' versionName='$([regex]::Escape($expectedVerName))'") {
+        Write-Host "[ERROR] APK manifest 校验失败，期望 $expectedPkg / $expectedVerName ($versionCode)，实际：" -ForegroundColor Red
+        Write-Host ($badging -split "`n")[0] -ForegroundColor Red
+        exit 1
+    }
+    $certMatch = [regex]::Match($certOut, 'certificate SHA-256 digest:\s*([0-9a-fA-F]{64})')
+    if (-not $certMatch.Success -or $certMatch.Groups[1].Value.ToLowerInvariant() -ne $expectedCertSha) {
+        Write-Host "[ERROR] 正式证书 SHA-256 与线上不一致（期望 $expectedCertSha，实际 $certOut），中止发布、不复制不安装！" -ForegroundColor Red
+        exit 1
+    }
+    Write-Host "formal verify ok: $expectedPkg $expectedVerName ($versionCode), cert SHA-256 matched" -ForegroundColor Green
+}
+
 # 4. copy to apk_output (NOT to desktop - user rule: 严禁动桌面文件)
 if ($NoCopy) {
     Write-Host ""
@@ -151,11 +264,19 @@ if ($NoCopy) {
     }
     $destName = if ($DebugMode) {
         "${productTag}_debug_${debugStamp}.apk"
+    } elseif ($isFormalRelease) {
+        if ($Demo) { "${productTag}_demo.apk" } else { "${productTag}.apk" }
     } else {
         "${productTag}_${channelTag}_${buildNo}.apk"
     }
     $destPath = Join-Path $apkOutputDir $destName
     Copy-Item $apkFile.FullName -Destination $destPath -Force
+    if ($isFormalRelease) {
+        $shaHex = (Get-FileHash -Algorithm SHA256 $destPath).Hash.ToLowerInvariant()
+        $shaPath = "$destPath.sha256"
+        [System.IO.File]::WriteAllText($shaPath, "$shaHex  $destName`n", (New-Object System.Text.UTF8Encoding($false)))
+        Write-Host "  sha256: $shaHex ($($shaPath | Split-Path -Leaf))" -ForegroundColor Gray
+    }
     Write-Host ""
     Write-Host "[3/4] copied to apk_output" -ForegroundColor Green
     Write-Host "  file: $destName" -ForegroundColor Gray

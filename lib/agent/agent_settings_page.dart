@@ -23,6 +23,8 @@ import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/utils/address_text.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/app_card.dart';
+import 'package:qinglong_app/base/ui/app_text_field.dart';
+import 'package:qinglong_app/base/ui/section_note.dart';
 
 /// Agent 设置：四档后端在客户端里收敛为「内置 / 远程」两个入口。
 /// 远程入口服务于自建 HTTP 端点与 KSU Agent Core，
@@ -206,6 +208,8 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
         context: context,
         title: '选择模型（${models.length}）',
         selectedValue: _model.text.trim().isEmpty ? null : _model.text.trim(),
+        enableSearch: true,
+        searchHint: '搜索模型名称 / 归属',
         options: <SelectorOption<String>>[
           for (final LlmModelOption m in models)
             SelectorOption<String>(value: m.id, label: m.id, subtitle: m.owner),
@@ -261,6 +265,8 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
       context: context,
       title: '选择模型服务商',
       selectedValue: selected,
+      enableSearch: true,
+      searchHint: '搜索服务商名称或地址',
       options: <SelectorOption<LlmBaseUrlPreset>>[
         for (final LlmBaseUrlPreset p in llmBaseUrlPresets)
           SelectorOption<LlmBaseUrlPreset>(
@@ -397,7 +403,9 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                       padding: EdgeInsets.zero,
                       child: SelectorCard(
                         title: _backend.label,
-                        subtitle: '选择对话后端',
+                        subtitle: _backend == AgentBackendType.builtin
+                            ? '本机直连模型，无需外部服务'
+                            : '连接自建端点或 KSU Core',
                         items: <SelectorCardItem>[
                           for (final t in AgentBackendType.values)
                             SelectorCardItem(
@@ -407,12 +415,6 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                             ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    _hintCard(
-                      '默认档零部署：填一个 OpenAI 兼容地址、API Key 和模型名，'
-                      '打开 App 即可用对话管理青龙，不需要 root、模块或外部服务。',
-                      descColor,
                     ),
                     const SizedBox(height: 20),
                     _sectionTitle('模型（内置档）', titleColor),
@@ -435,7 +437,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                         children: <Widget>[
                           Expanded(
                             child: Text(
-                              '协议：$_llmProtocolLabel（按服务商自动识别）',
+                              '协议：$_llmProtocolLabel',
                               style: TextStyle(fontSize: 12, color: descColor),
                             ),
                           ),
@@ -479,11 +481,11 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     _field(
                       _temperature,
                       'temperature',
-                      '留空则不传；不确定就留空',
+                      '留空不传',
                       titleColor,
                       descColor,
                       number: true,
-                      helper: '控制回答的随机程度：越低越固定，越高越多样；管理青龙任务建议 0 或 0.2。',
+                      helper: '数值越低越固定；管理任务建议 0 或 0.2',
                       action: _actionButton(
                         text: '选择',
                         loading: false,
@@ -493,6 +495,9 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ),
                     const SizedBox(height: 20),
                     _sectionTitle('远程服务（自建 / KSU Core）', titleColor),
+                    const SectionNote(
+                      text: '需兼容 /v1/agent 协议；QQ 机器人等后台消息由远程端处理',
+                    ),
                     _field(
                       _remoteEndpoint,
                       '服务地址',
@@ -508,23 +513,12 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                       descColor,
                       obscure: true,
                     ),
-                    const SizedBox(height: 8),
-                    _hintCard(
-                      '远程服务需实现 POST /v1/agent/message 与 /v1/agent/confirm，'
-                      '并返回统一事件 JSON。QQ 机器人与 7×24 无人值守必须依赖常驻后端，'
-                      '仅靠 App 内置档无法在 App 未打开时接收 QQ 消息。',
-                      descColor,
-                    ),
                     const SizedBox(height: 20),
-                    _sectionTitle('应用授权 scopes', titleColor),
+                    _sectionTitle('应用授权', titleColor),
                     ScopePicker(
                       selected: _scopes,
+                      description: '用于内置 AI 助手和本地 MCP 的工具权限；远程服务的权限由远程端决定。',
                       onChanged: (next) => setState(() => _scopes = next),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '当前已选 ${_scopes.length} 项：${(_scopes.toList()..sort()).join(', ')}',
-                      style: TextStyle(fontSize: 11, color: descColor),
                     ),
                     const SizedBox(height: 24),
                     _sectionTitle('MCP Server', titleColor),
@@ -537,8 +531,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                         style: TextStyle(color: titleColor, fontSize: 14),
                       ),
                       subtitle: Text(
-                        '把青龙工具以 MCP 协议暴露给 Cursor / Claude Code / '
-                        'Cherry Studio 等客户端，可选命令或多种配置文件格式。',
+                        '将青龙工具暴露给 Cursor、Claude Code 等外部客户端',
                         style: TextStyle(color: descColor, fontSize: 11),
                       ),
                     ),
@@ -569,26 +562,53 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                           const SizedBox(width: 4),
                           SizedBox(
                             width: 78,
-                            child: TextField(
-                              contextMenuBuilder: copyableEditableTextMenu,
-                              controller: _mcpPortCtrl,
-                              keyboardType: TextInputType.number,
-                              onSubmitted: (v) => setState(
-                                () => _mcpPort =
-                                    int.tryParse(v.trim()) ?? _mcpPort,
-                              ),
-                              style: TextStyle(color: titleColor, fontSize: 12),
-                              decoration: InputDecoration(
-                                isDense: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 6,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                            ),
+                            child:
+                                ref.watch(
+                                  themeProvider.select((t) => t.isWallpaper),
+                                )
+                                // 壁纸模式：统一新输入壳（独立输入框自动一层 prism 棱镜样式）
+                                ? AppTextField(
+                                    controller: _mcpPortCtrl,
+                                    keyboardType: TextInputType.number,
+                                    maxLines: 1,
+                                    onSubmitted: (v) => setState(
+                                      () => _mcpPort =
+                                          int.tryParse(v.trim()) ?? _mcpPort,
+                                    ),
+                                    style: TextStyle(
+                                      color: titleColor,
+                                      fontSize: 12,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 8,
+                                    ),
+                                  )
+                                : TextField(
+                                    contextMenuBuilder:
+                                        copyableEditableTextMenu,
+                                    controller: _mcpPortCtrl,
+                                    keyboardType: TextInputType.number,
+                                    onSubmitted: (v) => setState(
+                                      () => _mcpPort =
+                                          int.tryParse(v.trim()) ?? _mcpPort,
+                                    ),
+                                    style: TextStyle(
+                                      color: titleColor,
+                                      fontSize: 12,
+                                    ),
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 6,
+                                          ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                  ),
                           ),
                         ],
                       ),
@@ -605,10 +625,8 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                         ),
                         subtitle: Text(
                           _mcpLan
-                              ? '同网段设备用 $_localIp:$_mcpPort 接入，'
-                                    'CORS 已放开，注意 scopes 授权范围。'
-                              : '仅 127.0.0.1 可连。PC 上的 Cursor / Claude Code '
-                                    '需开启此项才能连入手机。',
+                              ? '局域网地址：$_localIp:$_mcpPort'
+                              : '仅本机可连；电脑端接入需开启',
                           style: TextStyle(color: descColor, fontSize: 11),
                         ),
                       ),
@@ -618,7 +636,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                         padding: EdgeInsets.zero,
                         child: SelectorCard(
                           title: _mcpStyleLabel,
-                          subtitle: '选择配置片段格式',
+                          subtitle: '配置片段格式',
                           items: <SelectorCardItem>[
                             SelectorCardItem(
                               title: 'Claude Code 命令',
@@ -649,8 +667,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                           child: SelectorCard(
                             title: mcpClientFormatOf(_mcpClient).name,
                             subtitle:
-                                '选择要接入的客户端 · '
-                                '${mcpClientFormatOf(_mcpClient).snippetType}',
+                                '目标客户端 · ${mcpClientFormatOf(_mcpClient).snippetType}',
                             items: mcpClientFormats
                                 .map<SelectorCardItem>(
                                   (f) => SelectorCardItem(
@@ -708,7 +725,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '$_mcpTarget。Core 的 MCP 端点为 http://127.0.0.1:18790/mcp。',
+                        _mcpTarget,
                         style: TextStyle(color: descColor, fontSize: 11),
                       ),
                     ],
@@ -723,8 +740,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                         style: TextStyle(color: titleColor, fontSize: 14),
                       ),
                       subtitle: Text(
-                        '内置档检索离线路由表（146 条）后再调 open_api，不靠猜、少报错；'
-                        '远程档由 Core 注入 openapi.md。关闭后退回纯工具描述模式。',
+                        '内置档先检索接口路由再调用，减少接口错误',
                         style: TextStyle(color: descColor, fontSize: 11),
                       ),
                     ),
@@ -734,14 +750,11 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                       padding: EdgeInsets.zero,
                       child: SelectorCard(
                         title: '$_keepDays 天',
-                        subtitle: '超期会话在下次进入 AI 助手时自动清理',
+                        subtitle: '超期会话自动清理',
                         items: const <int>[1, 3, 7]
                             .map<SelectorCardItem>(
                               (d) => SelectorCardItem(
                                 title: '$d 天',
-                                subtitle: d == 1
-                                    ? '只保留最近 24 小时'
-                                    : (d == 3 ? '保留最近 3 天' : '保留最近 7 天'),
                                 selected: _keepDays == d,
                                 onTap: () => setState(() => _keepDays = d),
                               ),
@@ -788,21 +801,48 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
     Widget? action,
     String? helper,
   }) {
-    final Widget input = G2TextField(
-      controller: controller,
-      obscureText: obscure,
-      keyboardType: number ? TextInputType.number : null,
-      style: TextStyle(color: titleColor),
-      // 带操作按钮时标题由外层标签行渲染，保证按钮与标题同一基线
-      labelText: action == null ? label : null,
-      labelStyle: TextStyle(fontSize: 12, color: descColor),
-      hintText: hint,
-      hintStyle: TextStyle(fontSize: 12, color: descColor),
-      fillColor: Colors.transparent,
-      borderColor: descColor.withValues(alpha: 0.3),
-      focusColor: titleColor,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    );
+    final bool wp = ref.watch(themeProvider.select((t) => t.isWallpaper));
+    final Widget input;
+    if (wp) {
+      // 壁纸模式统一新输入框：这些字段直接在页面背景上（外层非 prism 卡），
+      // AppTextField -> GlassTextField -> GlassInputFocusShell 自动识别只有一层 prism，渲染棱镜输入框。
+      final Widget fieldBox = AppTextField(
+        controller: controller,
+        obscureText: obscure,
+        maxLines: 1, // obscureText 密码掩码框必须显式 maxLines=1（否则 TextField 视为多行触发断言）
+        keyboardType: number ? TextInputType.number : null,
+        style: TextStyle(color: titleColor),
+        hintText: hint,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      );
+      input = action == null
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(label, style: TextStyle(fontSize: 12, color: descColor)),
+                const SizedBox(height: 6),
+                fieldBox,
+              ],
+            )
+          : fieldBox;
+    } else {
+      input = G2TextField(
+        controller: controller,
+        obscureText: obscure,
+        keyboardType: number ? TextInputType.number : null,
+        style: TextStyle(color: titleColor),
+        // 带操作按钮时标题由外层标签行渲染，保证按钮与标题同一基线
+        labelText: action == null ? label : null,
+        labelStyle: TextStyle(fontSize: 12, color: descColor),
+        hintText: hint,
+        hintStyle: TextStyle(fontSize: 12, color: descColor),
+        fillColor: Colors.transparent,
+        borderColor: descColor.withValues(alpha: 0.3),
+        focusColor: titleColor,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      );
+    }
     final Widget field = helper == null
         ? input
         : Column(
@@ -886,16 +926,5 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
         ],
       ),
     ),
-  );
-
-  Widget _hintCard(String text, Color color) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    // 提示卡片：连续曲率圆角（与全局卡片一致）
-    decoration: ShapeDecoration(
-      color: color.withValues(alpha: 0.08),
-      shape: appCornerBorder(radius: 12),
-    ),
-    child: Text(text, style: TextStyle(fontSize: 12, color: color)),
   );
 }

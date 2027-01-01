@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
-import 'package:qinglong_app/utils/sp_utils.dart';
+import 'package:qinglong_app/base/ui/card_glass_mode.dart';
+import 'package:qinglong_app/base/ui/prism_liquid_card.dart';
 
 /// 通用透明毛玻璃卡片组件。
 ///
@@ -76,17 +76,44 @@ class GlassCard extends ConsumerWidget {
     // 壁纸模式恒为深色配色（ADR-0002），和赛博一样按深色取值
     final isDark =
         themeMode == modeDark || ref.watch(themeProvider).usesCyberPalette;
+    final bool wallpaper = ref.watch(themeProvider.select((t) => t.isWallpaper));
+    final br = borderRadius ?? BorderRadius.circular(radius);
+    final bool cardGlass = ref.watch(cardGlassEnabledProvider);
 
+    // 壁纸毛玻璃卡（开关开启、非 forceOpaqueSolid）：demo 同款 prism 清透棱镜外壳并去青色描边；
+    // 纯色卡（开关关闭）、forceOpaqueSolid 或非壁纸外观保持原逻辑不变。
+    if (wallpaper && !forceOpaqueSolid && cardGlass) {
+      final ShapeBorder innerShape = appCornerBorder(
+        borderRadius: br,
+        style: cornerStyle,
+      );
+      final Widget innerContent = onTap != null
+          ? Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onTap,
+                customBorder: innerShape,
+                child: child,
+              ),
+            )
+          : child;
+      return Container(
+        margin: margin,
+        child: PrismLiquidCardShell(
+          borderRadius: br,
+          padding: padding,
+          child: innerContent,
+        ),
+      );
+    }
+
+    // 壁纸纯色卡强制 sigma=0 走 cardSolidColor（不依赖旧模糊滑块 SP）；其它外观仍用组件 sigma 参数
+    final double effectiveSigma = (wallpaper && !forceOpaqueSolid && !cardGlass)
+        ? 0
+        : sigma;
     // 全透明，仅保留 BackdropFilter 高斯模糊
     final effectiveColor = color ?? Colors.transparent;
-
-    // 默认边框色：统一明显青色描边（cardStroke），不分深浅
     final effectiveBorder = borderColor ?? CyberColors.cardStroke;
-
-    final br = borderRadius ?? BorderRadius.circular(radius);
-
-    // 卡片模糊：SP 有设置时覆盖默认 sigma（用户在设置页调节）
-    final effectiveSigma = SpUtil.getDouble(spCardBlurSigma, defValue: sigma);
     final ShapeBorder shape = appCornerBorder(
       borderRadius: br,
       style: cornerStyle,
@@ -105,8 +132,7 @@ class GlassCard extends ConsumerWidget {
         child: Container(
           decoration: ShapeDecoration(
             shape: shape,
-            color: effectiveColor,
-            // 顶部高光：模拟光线照射玻璃边缘
+            // 底色由外层 OptimizedFrostedGlass 提供；ShapeDecoration 不可同时传非空 color 与 gradient
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -122,14 +148,14 @@ class GlassCard extends ConsumerWidget {
           padding: padding,
           child: onTap != null
               ? Material(
-                  color: Colors.transparent,
+                  color: effectiveColor,
                   child: InkWell(
                     onTap: onTap,
                     customBorder: shape,
                     child: child,
                   ),
                 )
-              : child,
+              : (color != null ? ColoredBox(color: effectiveColor, child: child) : child),
         ),
       ),
     );
@@ -215,39 +241,12 @@ class GlassAppBarContainer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeProvider).themeMode;
-    // 壁纸模式恒为深色配色（ADR-0002），和赛博一样按深色取值
     final isDark =
         themeMode == modeDark || ref.watch(themeProvider).usesCyberPalette;
-
-    // 全透明，仅保留 BackdropFilter 高斯模糊
-    final effectiveColor = Colors.transparent;
-
-    final effectiveBorder = CyberColors.cardStroke;
-
-    // 卡片模糊：SP 有设置时覆盖默认 sigma（用户在设置页调节）
-    final effectiveSigma = SpUtil.getDouble(spCardBlurSigma, defValue: sigma);
-
-    return OptimizedFrostedGlass(
-      sigma: effectiveSigma,
-      tintColor: Colors.transparent,
-      child: Container(
-        decoration: BoxDecoration(
-          color: effectiveColor,
-          border: Border(
-            bottom: BorderSide(color: effectiveBorder, width: 0.5),
-          ),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.white.withValues(alpha: isDark ? 0.06 : 0.18),
-              Colors.white.withValues(alpha: 0.0),
-            ],
-            stops: const [0.0, 0.5],
-          ),
-        ),
-        child: child,
-      ),
+    // 旧高斯模糊已移除：顶部 AppBar 用高不透明主题色底保证可读性，零 BackdropFilter 离屏采样
+    return ColoredBox(
+      color: isDark ? const Color(0xD914171C) : const Color(0xF5FFFFFF),
+      child: child,
     );
   }
 }

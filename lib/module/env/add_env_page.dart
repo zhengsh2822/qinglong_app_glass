@@ -39,6 +39,18 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
   final TextEditingController _remarkController = TextEditingController();
   FocusNode focusNode = FocusNode();
 
+  /// 值框选择会话期间是否锁定外层隐式滚动（避免 SDK showOnScreen 把页面往上推）。
+  final ValueNotifier<bool> _valueScrollLock = ValueNotifier<bool>(false);
+  late final SessionLockScrollPhysics _pageScrollPhysics = SessionLockScrollPhysics(
+    lockListenable: _valueScrollLock,
+  );
+  bool _pageDisposed = false;
+
+  void _onValueScrollLockChanged(bool locked) {
+    if (_pageDisposed || _valueScrollLock.value == locked) return;
+    _valueScrollLock.value = locked;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -82,10 +94,9 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
       ),
       body: KeyboardAvoidingView(
         child: SingleChildScrollView(
-          child: SizedBox(
-            height: MediaQuery.of(context).size.height - kToolbarHeight,
-            child: Column(
-              mainAxisSize: MainAxisSize.max,
+          physics: _pageScrollPhysics,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
@@ -131,6 +142,7 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
                         minLines: 1,
                         decoration: const InputDecoration(hintText: "请输入值"),
                         autofocus: false,
+                        onOuterScrollLockChanged: _onValueScrollLockChanged,
                       ),
                     ],
                   ),
@@ -154,7 +166,6 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
                   ),
                 ),
               ],
-            ),
           ),
         ),
       ),
@@ -221,6 +232,8 @@ class _AddEnvPageState extends ConsumerState<AddEnvPage>
 
   @override
   void dispose() {
+    _pageDisposed = true;
+    _valueScrollLock.dispose();
     _nameController.dispose();
     _valueController.dispose();
     _remarkController.dispose();

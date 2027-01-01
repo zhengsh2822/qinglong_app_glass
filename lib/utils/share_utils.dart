@@ -73,9 +73,9 @@ class ShareUtils {
   }
 
   static Future<void> shareApp() async {
-    // 【版本专属】分享链接指向当前外观对应的发布仓库（见 edition.dart）
+    // 单版本统一发布仓库，与当前外观无关（见 edition.dart）
     final String shareText =
-        '分享一款好用的青龙客户端，快去点击下面的链接地址下载吧 https://github.com/$releaseRepo/releases';
+        '分享一款好用的青龙客户端，快去点击下面的链接地址下载吧 https://github.com/$kReleaseRepo/releases';
     await SharePlus.instance.share(
         ShareParams(text: shareText, subject: '青龙客户端'),
       );

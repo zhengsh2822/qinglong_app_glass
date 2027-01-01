@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:qinglong_app/base/appearance.dart';
@@ -175,15 +175,10 @@ class ContainerReveal extends StatelessWidget {
                   ),
                 ),
               ),
-              if (withBlur)
-                Positioned.fill(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(
-                      sigmaX: sourceBlurSigma,
-                      sigmaY: sourceBlurSigma,
-                    ),
-                    child: const SizedBox.expand(),
-                  ),
+              if (withBlur && sourceBlurSigma > 0.01)
+                const Positioned.fill(
+                  // 旧展开转场背景高斯模糊已移除，改用极轻非模糊暗罩避免生硬的色块跳变
+                  child: ColoredBox(color: Color(0x12000000)),
                 ),
               Positioned.fill(
                 child: IgnorePointer(

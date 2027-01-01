@@ -12,6 +12,32 @@ import 'package:qinglong_app/base/ui/focus_node_binding.dart';
 import 'package:qinglong_app/base/ui/glass_input_focus_shell.dart';
 import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 
+/// 选择会话期间锁外层页面「隐式滚动」的物理（不锁用户正常手动滚动表单）。
+///
+/// 必须保持固定 runtimeType：SDK `Scrollable` 在 physics.runtimeType 改变时
+/// 会重建整个 `ScrollPosition` 并 scheduleMicrotask dispose 旧 position，引发偏移。
+/// 这里实例类型不变，`allowImplicitScrolling` getter 实时读取 [lockListenable]：
+/// `RenderViewportBase.showOnScreen` 每次都会读 `offset.allowImplicitScrolling`，
+/// 外层拿到 false 后会 `super.showOnScreen` 继续向上传到根视图终止，不再对页面 `moveTo`。
+class SessionLockScrollPhysics extends ClampingScrollPhysics {
+  const SessionLockScrollPhysics({
+    required this.lockListenable,
+    super.parent,
+  });
+
+  final ValueListenable<bool> lockListenable;
+
+  @override
+  bool get allowImplicitScrolling => !lockListenable.value;
+
+  @override
+  SessionLockScrollPhysics applyTo(ScrollPhysics? ancestor) =>
+      SessionLockScrollPhysics(
+        lockListenable: lockListenable,
+        parent: buildParent(ancestor),
+      );
+}
+
 /// 选区滚动跟随多行文本框 —— 嵌套滚动 + 边缘自动滚动（A 方案，同步主题版）
 ///
 /// 解决的问题：
@@ -81,6 +107,10 @@ class SelectionFollowTextField extends ConsumerStatefulWidget {
   /// 屏幕角标：显示实时修正量。默认 kDebugMode 下开启。
   final bool showDebugBadge;
 
+  /// 选择/指针会话是否应锁定外层页面的隐式滚动（true 锁、false 解锁）。
+  /// 用于阻断 SDK showOnScreen 沿父级 viewport 向上 `moveTo` 页面层。
+  final ValueChanged<bool>? onOuterScrollLockChanged;
+
   const SelectionFollowTextField({
     super.key,
     required this.controller,
@@ -96,6 +126,7 @@ class SelectionFollowTextField extends ConsumerStatefulWidget {
     this.maxStepPerEvent = 8.0,
     this.scrollIntervalMs = 80,
     this.showDebugBadge = kDebugMode,
+    this.onOuterScrollLockChanged,
   });
 
   @override
@@ -178,8 +209,14 @@ class _SelectionFollowTextFieldState
   Timer? _ticker;
   int _lastTickMs = 0;
 
-  /// 本次触摸是否按在值框窗口内
+  /// 本次触摸是否按在值框窗口内（严格文字可视区，用于区分滑动查看）
   bool _pdInBox = false;
+
+  /// 本次触摸是否属于本值框的选择会话（含手柄热区扩边矩形；工具栏等框外区域为 false）
+  bool _pdOwned = false;
+
+  /// 当前是否已向宿主发出外层锁通知
+  bool _outerLockActive = false;
 
   /// 本次触摸是否主动扩展过选区（手柄拖拽/长按拖选）
   bool _pdSelectionDrag = false;
@@ -309,11 +346,16 @@ class _SelectionFollowTextFieldState
           _onGlobalPointer,
         );
       }
+      _syncOuterLock();
     }
   }
 
   @override
   void dispose() {
+    if (_outerLockActive) {
+      _outerLockActive = false;
+      widget.onOuterScrollLockChanged?.call(false);
+    }
     _focusBinding.dispose();
     widget.controller.removeListener(_onSelectionChanged);
     final modal = _modal;
@@ -445,14 +487,19 @@ class _SelectionFollowTextFieldState
         _pdMoved = true; // 真的拖起来了：此后才允许接管滚动/钳制端点
       }
       if (_pdFrameworkCaret) {
-        // 滑动查看：框架抢走了这次拖动（当成移动光标），内容由我们 1:1 跟手滚
+        // 滑动查看：框架抢走了这次拖动（当成移动光标），内容只在内层跟手滚
         _dragScrollBy(_pointer.dy - _pdLastY);
         _pdLastY = _pointer.dy;
       } else if (_ticker == null && _edgeDragActive()) {
-        // 手指还在动就说明拖拽没结束：ticker 若已停（滚到顶/底后手指又往回拖）
-        // 需要重启，否则会表现为"不再跟随"
-        _startTicker();
+        // 重启前先确认端点还能推进，避免「已到底/已卡住」被微抖反复空重启
+        final _Probe? pr = _probe();
+        if (pr != null) {
+          final ({double top, double bottom}) edges = _dragEdges(pr.re);
+          final int dir = _pointer.dy > edges.bottom ? 1 : -1;
+          if (!_activeStuck(dir)) _startTicker();
+        }
       }
+      _syncOuterLock();
       return;
     }
     if (event is PointerUpEvent || event is PointerCancelEvent) {
@@ -462,12 +509,14 @@ class _SelectionFollowTextFieldState
       _stopTicker('松手');
       if (wasEdge) _finalizeOnRelease();
       _endPointerSession();
+      _syncOuterLock();
     }
   }
 
   // ── 「滑动查看」会话 ──────────────────────────────────────────
   void _beginPointerSession(Offset down) {
     _pdSelectionDrag = false;
+    _pdOwned = false;
     _pdScrollView = false;
     _pdFrameworkCaret = false;
     _pdSnapshot = null;
@@ -478,11 +527,15 @@ class _SelectionFollowTextFieldState
     _pdLastY = down.dy;
     if (!widget.enableFollow) {
       _pdInBox = false;
+      _pdOwned = false;
+      _syncOuterLock();
       return;
     }
     final _Probe? probe = _probe();
     if (probe == null) {
       _pdInBox = false;
+      _pdOwned = false;
+      _syncOuterLock();
       return;
     }
     final Rect vp = _viewportOf(probe.re);
@@ -491,9 +544,17 @@ class _SelectionFollowTextFieldState
         down.dy <= vp.bottom &&
         down.dx >= vp.left - 12 &&
         down.dx <= vp.right + 12;
+    // 会话归属热区：外扩覆盖水滴手柄 48x48 触控区（手柄常略超出 RenderEditable 上下沿），
+    // 又不把页面远处/工具栏上的触摸当成值框选择会话。
+    _pdOwned =
+        down.dy >= vp.top - 24 &&
+        down.dy <= vp.bottom + 48 &&
+        down.dx >= vp.left - 24 &&
+        down.dx <= vp.right + 24;
     final TextSelection sel = widget.controller.selection;
     // 只有"已有选区"时才走滑动查看：没有选区时拖动光标是正常需求
     _pdSnapshot = sel.isValid && !sel.isCollapsed ? sel : null;
+    _syncOuterLock();
   }
 
   void _endPointerSession() {
@@ -512,6 +573,7 @@ class _SelectionFollowTextFieldState
       }
     }
     _pdInBox = false;
+    _pdOwned = false;
     _pdSelectionDrag = false;
     _pdScrollView = false;
     _pdFrameworkCaret = false;
@@ -519,6 +581,16 @@ class _SelectionFollowTextFieldState
     _pdCaretSel = null;
     _pdSideBase = false;
     _pdDown = null;
+  }
+
+  void _syncOuterLock() {
+    final bool want =
+        widget.enableFollow &&
+        _pointerDown &&
+        (_pdOwned || _pdSelectionDrag || _pdScrollView || _edgeDragActive());
+    if (want == _outerLockActive) return;
+    _outerLockActive = want;
+    widget.onOuterScrollLockChanged?.call(want);
   }
 
   /// 记下本次拖拽正在被拖的是哪一端（选区起点 base / 终点 extent）。
@@ -576,8 +648,8 @@ class _SelectionFollowTextFieldState
     // 框架会把这次拖动解释成"移动光标"，一滑就把选区弄没了。这里先复原
     // 按下时的选区，改由我们让内容跟手滚动（点一下不拖的情况在松手时还原）。
     if (_pointerDown && widget.enableFollow) {
-      if (!sel.isCollapsed) {
-        // 手柄拖拽 / 长按拖选：按原逻辑处理，并记下正在被拖的是哪一端
+      if (!sel.isCollapsed && _pdOwned) {
+        // 手柄拖拽 / 长按拖选（必须起于本值框热区）：按原逻辑处理，并记下正在被拖的是哪一端
         _pdSelectionDrag = true; // 同时也是"滚动交给我们接管"的标志
         _noteDraggedSide(sel, prev);
       } else if (_pdInBox && _pdSnapshot != null && !_pdFrameworkCaret) {
@@ -595,6 +667,8 @@ class _SelectionFollowTextFieldState
         return;
       }
     }
+
+    _syncOuterLock();
 
     // 非指针期间（IME 方向键延伸/输入）：否决框架自己的"让光标可见"滚动，
     // 由本组件逐层修正（等价于旧版把框架滚动按回原位的抑制机制，但不拉锯）
@@ -724,22 +798,16 @@ class _SelectionFollowTextFieldState
         'layers=${scrollables.length}',
       );
 
-      // 自内向外逐层合成修正（同一事件一次遍历，不叠加）。
-      // 注意：不引入 Ticker/lerp —— 之前 lerp 会让 cur 滞后 target，方向切换时
-      // target 基于滞后的 cur 重算导致"超前堆积 + 猛冲乱跳"。改为每事件直接
-      // jumpTo 单步（≤1 行），连续事件自然跟手，方向切换立即响应，松手即停。
+      // 只在内层单层修正（layers 已由 _collectLayers 收口为仅值框内层一项，绝不回退外层页面）。
+      // 不引入 Ticker/lerp，每事件直接按真实 applied 计算单步，连续事件自然跟手、松手即停。
       for (var li = 0; li < scrollables.length; li++) {
         if (!widget.enableFollow) break;
         final ScrollableState layer = scrollables[li];
         final ScrollPosition pos = layer.position;
         final double max = pos.maxScrollExtent;
         final double cur = pos.pixels;
-        // viewport 顶/高：
-        //  - 内层（li==0，含 renderEditable）：RenderEditable 本身就是内层
-        //    viewport（size 即可视窗口，滚动量只作用在文字绘制上 _paintOffset），
-        //    localToGlobal 拿到的是**固定不动**的窗口矩形 —— 千万别再加 pixels，
-        //    加了判定边界会随滚动向下漂移（越界判定失效、ticker 中途停摆）。
-        //  - 外层：用其自身 RenderBox（页面级 viewport，尺寸可靠）。
+        // viewport 顶/高：内层 RenderEditable 本身就是内层可视窗口（滚动只作用在 _paintOffset），
+        // 不引入外层页面 viewport。
         final Rect vp = li == 0 ? _viewportOf(re) : _boxOf(layer);
         if (vp.isEmpty) continue;
         final double edge = widget.edgePadding;
@@ -762,7 +830,7 @@ class _SelectionFollowTextFieldState
         }
         if (delta == 0) continue;
 
-        final double nextCur = (cur + delta).clamp(0.0, max);
+        final double nextCur = (cur + delta).clamp(pos.minScrollExtent, max);
         // 限频：IME 长按连发频率固定且很高，若每事件都滚会飞滚无法控制。
         // 每 scrollIntervalMs 最多实际滚动一次，按住时长决定滚动距离、松手即停。
         final int now = DateTime.now().millisecondsSinceEpoch;
@@ -772,17 +840,25 @@ class _SelectionFollowTextFieldState
         if (didScroll) {
           pos.jumpTo(nextCur);
           _lastScrollAtMs = now;
+          final double applied = nextCur - cur;
+          caretTop += applied;
+          caretBottom += applied;
+          totalDelta += applied;
+          sb.write(
+            '\n  [${layer.runtimeType.toString().split('.').last}] '
+            'vp=${vp.top.toStringAsFixed(0)}~${vp.bottom.toStringAsFixed(0)} '
+            'cur=${cur.toStringAsFixed(0)} next=${nextCur.toStringAsFixed(0)} '
+            'applied=${applied.toStringAsFixed(1)} max=${max.toStringAsFixed(0)} scrolled',
+          );
+        } else {
+          // 被限频未滚动：绝不把未发生的 delta 累加进 caretTop，避免后续补偿失真
+          sb.write(
+            '\n  [${layer.runtimeType.toString().split('.').last}] '
+            'vp=${vp.top.toStringAsFixed(0)}~${vp.bottom.toStringAsFixed(0)} '
+            'cur=${cur.toStringAsFixed(0)} want=${nextCur.toStringAsFixed(0)} '
+            'delta=${delta.toStringAsFixed(0)} max=${max.toStringAsFixed(0)} throttled',
+          );
         }
-        caretTop += delta;
-        caretBottom += delta;
-        totalDelta += delta;
-        sb.write(
-          '\n  [${layer.runtimeType.toString().split('.').last}] '
-          'vp=${vp.top.toStringAsFixed(0)}~${vp.bottom.toStringAsFixed(0)} '
-          'cur=${cur.toStringAsFixed(0)} next=${nextCur.toStringAsFixed(0)} '
-          'delta=${delta.toStringAsFixed(0)} max=${max.toStringAsFixed(0)} '
-          '${didScroll ? "scrolled" : "throttled"}',
-        );
       }
 
       if (totalDelta != 0) {
@@ -806,6 +882,7 @@ class _SelectionFollowTextFieldState
     // 没移动过 = 只是点了一下（工具栏按钮、点一下文字）：绝不能当成边缘拖拽，
     // 否则松手时的收尾钳制会改写选区、把刚点的工具栏按钮"点没了"
     if (!_pdMoved) return false;
+    if (!_pdOwned) return false; // 手柄/会话必须起于本值框（含手柄热区），防框外滑动劫持
     // 手指按在文字上、且全程没有主动扩展过选区 → 这是「滑动查看」，不接管
     if (_pdInBox && !_pdSelectionDrag) return false;
     final TextSelection sel = widget.controller.selection;
@@ -956,6 +1033,12 @@ class _SelectionFollowTextFieldState
     final double cap = re.preferredLineHeight; // 单帧最多一行，防卡顿后跳
     if (step.abs() > cap) step = step.sign * cap;
 
+    // 先判端点是否已到文本边界：已到就不再滚动，避免「先滚一步再停机」的爬行。
+    if (_activeStuck(dir)) {
+      _stopTicker('已选到文本末尾/开头');
+      return;
+    }
+
     final double applied = _scrollLayers(probe.layers, step);
     // 先按手指位置重写端点，再决定是否停表：已经滚到顶/底时 applied==0，
     // 若在这里直接 return 就再也不会重写端点 —— "滚到底后想把端点挪到最后
@@ -974,16 +1057,19 @@ class _SelectionFollowTextFieldState
     }
   }
 
-  /// 逐层滚动：先滚值框内层，滚不动了再滚外层页面
+  /// 只滚值框内层唯一滚动层：选择/跟手期间绝不回退 spill 到外层页面层。
+  /// `layers` 已由 _collectLayers 收口为只含内层的一项。
   double _scrollLayers(List<ScrollableState> layers, double step) {
-    for (final ScrollableState s in layers) {
-      final ScrollPosition pos = s.position;
-      final double next = (pos.pixels + step).clamp(0.0, pos.maxScrollExtent);
-      final double applied = next - pos.pixels;
-      if (applied.abs() > 0.01) {
-        pos.jumpTo(next);
-        return applied;
-      }
+    if (layers.isEmpty) return 0;
+    final ScrollPosition pos = layers.first.position;
+    final double next = (pos.pixels + step).clamp(
+      pos.minScrollExtent,
+      pos.maxScrollExtent,
+    );
+    final double applied = next - pos.pixels;
+    if (applied.abs() > 0.01) {
+      pos.jumpTo(next);
+      return applied;
     }
     return 0;
   }
@@ -1082,16 +1168,16 @@ class _SelectionFollowTextFieldState
     return result;
   }
 
-  /// 滚动层集合：内层（TextField 内容滚动）→ 祖先层（页面滚动），去重。
+  /// 滚动层集合：只含值框内层（TextField 内容滚动）唯一一层。
+  ///
+  /// 严禁把祖先 SingleChildScrollView 收进来：手柄拖选/滑动查看/IME 延伸时
+  /// 只允许值框内部内容滚动，外层页面层绝不参与跟随滚动。
   List<ScrollableState> _collectLayers(BuildContext editableCtx) {
-    final list = <ScrollableState>[];
-    final inner = _findInnerScrollable(editableCtx);
-    if (inner != null) list.add(inner);
-    for (final s in _ancestorScrollables(editableCtx)) {
-      if (!list.contains(s)) list.add(s);
+    final ScrollableState? inner = _findInnerScrollable(editableCtx);
+    if (inner == null || !inner.position.hasContentDimensions) {
+      return const <ScrollableState>[];
     }
-    list.retainWhere((s) => s.position.hasContentDimensions);
-    return list;
+    return <ScrollableState>[inner];
   }
 
   /// 从 TextField 子树中找到 EditableTextState（其 context 在内部 Scrollable 内，

@@ -2,14 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slidable.dart';
 import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
-import 'package:qinglong_app/utils/sp_utils.dart';
+import 'package:qinglong_app/base/ui/card_glass_mode.dart';
+import 'package:qinglong_app/base/ui/prism_liquid_card.dart';
 
 /// 单条滑动操作：只描述内容和颜色，长什么样由 [SwipeGlassCard] 按外观决定。
 class SwipeActionSpec {
@@ -52,15 +52,8 @@ enum ThemeSwipeStyle {
 
 /// 统一「列表卡片 + 滑动操作」组件：各列表页只描述一次操作（[SwipeActionSpec]），外壳按外观由它自己定。
 ///
-/// - 壁纸模式：毛玻璃外壳（壁纸版写法）。固定层级（解决"按钮跑到卡片外"的根因）：
-///   ```text
-///   Container(margin)
-///    └ OptimizedFrostedGlass（静态毛玻璃外壳）
-///       └ Container（静态描边/置顶描边）
-///          └ ClipPath（同时裁剪内容与 ActionPane）
-///             └ CyberSlidable（只滑内容）
-///                └ child（纯内容，不能再自带毛玻璃/描边）
-///   ```
+/// - 壁纸模式毛玻璃卡（sigma>0）：`PrismLiquidCardShell`（prism 清透棱镜，无青色描边）
+///   └ `CyberSlidable`（只滑内容）└ 业务 `child`；纯色卡（sigma<=0）仍走原 OptimizedFrostedGlass + 描边。
 /// - 其它外观：主题版的实色卡片外壳 [CapsuleGlowCard.continuous]（赛博发光 / 浅色实色由它自己取）。
 ///   滑动层按 [themeStyle] 分三种（见 [ThemeSwipeStyle]）；内容用 [themeChild]，不传用 [child]。
 ///
@@ -110,7 +103,7 @@ class SwipeGlassCard extends ConsumerWidget {
 
   // ---------- 只影响壁纸模式 ----------
 
-  /// 壁纸模式的外壳顶部加一层白色渐变高光（依赖页原来用的 GlassListItemCard 自带）
+  /// 仅纯色卡外壳顶部加白色渐变高光；prism 毛玻璃卡不加（对齐 demo 原生折光边）
   final bool topHighlight;
 
   const SwipeGlassCard({
@@ -151,10 +144,31 @@ class SwipeGlassCard extends ConsumerWidget {
     }
 
     final BorderRadius borderRadius = BorderRadius.circular(radius);
-    final double effectiveSigma = SpUtil.getDouble(
-      spCardBlurSigma,
-      defValue: sigma,
+    final bool cardGlass = ref.watch(cardGlassEnabledProvider);
+
+    // 壁纸模式恒为深色配色（ADR-0002），滑动层固定是 CyberSlidable；
+    // 由它自身以 radius - 1 裁剪到卡片轮廓内。
+    final Widget slidable = CyberSlidable(
+      slidableKey: slidableKey,
+      enabled: enabled,
+      borderRadius: radius - 1,
+      startActions: _toCyberActions(startActions),
+      endActions: _toCyberActions(endActions),
+      child: child,
     );
+
+    // 壁纸毛玻璃卡：与 Demo 方案 A 一致的 prism 清透棱镜外壳（无青色描边、无额外白渐变），
+    // 卡片内部业务内容与左右滑按钮完全不动；纯色卡由独立开关控制，保留原有纯色与描边样式。
+    if (cardGlass) {
+      return Container(
+        margin: margin,
+        child: PrismLiquidCardShell(
+          borderRadius: borderRadius,
+          child: slidable,
+        ),
+      );
+    }
+
     final bool pinnedHighlight = highlightPinned && isPinned;
     final ShapeBorder shape = appCornerBorder(
       borderRadius: borderRadius,
@@ -167,29 +181,17 @@ class SwipeGlassCard extends ConsumerWidget {
       ),
     );
 
-    // 壁纸模式恒为深色配色（ADR-0002），滑动层固定是 CyberSlidable
-    final Widget slidable = CyberSlidable(
-      slidableKey: slidableKey,
-      enabled: enabled,
-      borderRadius: radius,
-      startActions: _toCyberActions(startActions),
-      endActions: _toCyberActions(endActions),
-      child: child,
-    );
-
+    // 纯色卡固定传 sigma=0 走 cardSolidColor 纯色分支（不依赖旧模糊滑块 SP）
     return Container(
       margin: margin,
       child: OptimizedFrostedGlass(
-        sigma: effectiveSigma,
-        // 与「我的」页 GlassCard 一致：全透明仅保留模糊，
-        // 不再叠加默认 15% 白膜，避免列表卡片比其它卡片偏白
+        sigma: 0,
         tintColor: Colors.transparent,
         borderRadius: borderRadius,
         cornerStyle: cornerStyle,
         child: Container(
           decoration: ShapeDecoration(
             shape: shape,
-            // 和 GlassListItemCard 同款：顶部 15% 处一层 5% 白，往下淡出
             gradient: topHighlight
                 ? LinearGradient(
                     begin: Alignment.topCenter,
@@ -202,12 +204,7 @@ class SwipeGlassCard extends ConsumerWidget {
                   )
                 : null,
           ),
-          child: ClipPath(
-            clipper: ShapeBorderClipper(
-              shape: appCornerBorder(radius: radius - 1, style: cornerStyle),
-            ),
-            child: slidable,
-          ),
+          child: slidable,
         ),
       ),
     );

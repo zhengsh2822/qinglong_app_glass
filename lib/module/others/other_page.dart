@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:qinglong_app/base/ui/card_glass_mode.dart';
 
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
@@ -285,7 +286,7 @@ class OtherPageState extends ConsumerState<OtherPage>
       sourceRect: rect,
       sourceChild: sourceChild,
       followAppearance: true,
-      sourceBlurSigma: SpUtil.getDouble(spCardBlurSigma, defValue: 10),
+      sourceBlurSigma: kFixedGlassBlurSigma,
       pageBuilder: (context, animation) =>
           ChangeAccountPage(animation: animation),
       onContainerStart: () {
@@ -793,7 +794,7 @@ class OtherPageState extends ConsumerState<OtherPage>
       },
     );
     final Widget blurButton = _buildFeatureButton(
-      title: "模糊调节",
+      title: "卡片样式",
       icon: CupertinoIcons.circle_grid_3x3,
       onTap: () {
         Navigator.of(context)

@@ -240,7 +240,7 @@ void main() {
       expect(c.warningAmberColor(), const Color(0xFFFFC107));
       expect(c.purpleChipColor(), const Color(0xFF333333));
       expect(c.featureIconAccent(), const Color(0xFF7CF8FF));
-      expect(c.idleStateColor(), const Color(0xFF57575D));
+      expect(c.idleStateColor(), const Color(0xFFCCCCCC));
       expect(c.fontSizeBody(), 12);
       expect(c.fontSizeTitle(), 15);
       expect(c.fontSizeCaption(), 11);

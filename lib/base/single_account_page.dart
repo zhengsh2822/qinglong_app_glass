@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -25,15 +24,10 @@ import 'package:qinglong_app/utils/utils.dart';
 
 import 'routes.dart';
 
-
-
 class SingleAccountPage extends StatefulWidget {
   final int index;
 
-  const SingleAccountPage({
-    super.key,
-    required this.index,
-  });
+  const SingleAccountPage({super.key, required this.index});
 
   @override
   State<SingleAccountPage> createState() => SingleAccountPageState();
@@ -66,10 +60,12 @@ class SingleAccountPageState extends State<SingleAccountPage> {
   late int index;
 
   late ChangeNotifierProviderFamily<ConfigViewModel, String?> configProvider;
-  late ChangeNotifierProviderFamily<DependencyViewModel, String?> dependencyProvider;
+  late ChangeNotifierProviderFamily<DependencyViewModel, String?>
+  dependencyProvider;
   late ChangeNotifierProviderFamily<EnvViewModel, String?> envProvider;
   late ChangeNotifierProviderFamily<TaskViewModel, String?> taskProvider;
-  late ChangeNotifierProviderFamily<SubscribeViewModel, String?> subscribeProvider;
+  late ChangeNotifierProviderFamily<SubscribeViewModel, String?>
+  subscribeProvider;
   late ChangeNotifierProviderFamily<AppKeyViewModel, String?> appKeyProvider;
   late StateProviderFamily<int, String?> homeIndexProvider;
   late StateProviderFamily<String, String?> codeSearchProvider;
@@ -84,51 +80,106 @@ class SingleAccountPageState extends State<SingleAccountPage> {
 
   void registerProvider() {
     // Register default SystemBean so other pages can access it immediately
-    if (!getIt.isRegistered<SystemBean>(instanceName: widget.index.toString())) {
+    if (!getIt.isRegistered<SystemBean>(
+      instanceName: widget.index.toString(),
+    )) {
       getIt.registerSingleton(
-          SystemBean(version: "2.13.0", fromAutoGet: false),
-          instanceName: widget.index.toString());
+        SystemBean(version: "2.13.0", fromAutoGet: false),
+        instanceName: widget.index.toString(),
+      );
     }
-    configProvider = ChangeNotifierProvider.family((ref, _) => ConfigViewModel(), name: getProviderName(context));
-    dependencyProvider = ChangeNotifierProvider.family((ref, _) => DependencyViewModel(), name: getProviderName(context));
-    envProvider = ChangeNotifierProvider.family((ref, _) => EnvViewModel(), name: getProviderName(context));
-    taskProvider = ChangeNotifierProvider.family((ref, _) => TaskViewModel(), name: getProviderName(context));
-    subscribeProvider = ChangeNotifierProvider.family((ref, _) => SubscribeViewModel(), name: getProviderName(context));
-    appKeyProvider = ChangeNotifierProvider.family((ref, _) => AppKeyViewModel(), name: getProviderName(context));
-    homeIndexProvider = StateProvider.family((ref, _) => 0, name: getProviderName(context));
-    codeSearchProvider = StateProvider.family((ref, _) => "", name: getProviderName(context));
+    configProvider = ChangeNotifierProvider.family(
+      (ref, _) => ConfigViewModel(),
+      name: getProviderName(context),
+    );
+    dependencyProvider = ChangeNotifierProvider.family(
+      (ref, _) => DependencyViewModel(),
+      name: getProviderName(context),
+    );
+    envProvider = ChangeNotifierProvider.family(
+      (ref, _) => EnvViewModel(),
+      name: getProviderName(context),
+    );
+    taskProvider = ChangeNotifierProvider.family(
+      (ref, _) => TaskViewModel(),
+      name: getProviderName(context),
+    );
+    subscribeProvider = ChangeNotifierProvider.family(
+      (ref, _) => SubscribeViewModel(),
+      name: getProviderName(context),
+    );
+    appKeyProvider = ChangeNotifierProvider.family(
+      (ref, _) => AppKeyViewModel(),
+      name: getProviderName(context),
+    );
+    homeIndexProvider = StateProvider.family(
+      (ref, _) => 0,
+      name: getProviderName(context),
+    );
+    codeSearchProvider = StateProvider.family(
+      (ref, _) => "",
+      name: getProviderName(context),
+    );
   }
 
-  static StateProviderFamily<String, String?> ofCodeSearchProvider(BuildContext context) {
-    return context.findAncestorStateOfType<SingleAccountPageState>()!.codeSearchProvider;
+  static StateProviderFamily<String, String?> ofCodeSearchProvider(
+    BuildContext context,
+  ) {
+    return context
+        .findAncestorStateOfType<SingleAccountPageState>()!
+        .codeSearchProvider;
   }
 
-  static StateProviderFamily<int, String?> ofHomeIndexProvider(BuildContext context) {
-    return context.findAncestorStateOfType<SingleAccountPageState>()!.homeIndexProvider;
+  static StateProviderFamily<int, String?> ofHomeIndexProvider(
+    BuildContext context,
+  ) {
+    return context
+        .findAncestorStateOfType<SingleAccountPageState>()!
+        .homeIndexProvider;
   }
 
-  static ChangeNotifierProviderFamily<SubscribeViewModel, String?> ofSubscribeProvider(BuildContext context) {
-    return context.findAncestorStateOfType<SingleAccountPageState>()!.subscribeProvider;
+  static ChangeNotifierProviderFamily<SubscribeViewModel, String?>
+  ofSubscribeProvider(BuildContext context) {
+    return context
+        .findAncestorStateOfType<SingleAccountPageState>()!
+        .subscribeProvider;
   }
 
-  static ChangeNotifierProviderFamily<TaskViewModel, String?> ofTaskProvider(BuildContext context) {
-    return context.findAncestorStateOfType<SingleAccountPageState>()!.taskProvider;
+  static ChangeNotifierProviderFamily<TaskViewModel, String?> ofTaskProvider(
+    BuildContext context,
+  ) {
+    return context
+        .findAncestorStateOfType<SingleAccountPageState>()!
+        .taskProvider;
   }
 
-  static ChangeNotifierProviderFamily<AppKeyViewModel, String?> ofAppKeyProvider(BuildContext context) {
-    return context.findAncestorStateOfType<SingleAccountPageState>()!.appKeyProvider;
+  static ChangeNotifierProviderFamily<AppKeyViewModel, String?>
+  ofAppKeyProvider(BuildContext context) {
+    return context
+        .findAncestorStateOfType<SingleAccountPageState>()!
+        .appKeyProvider;
   }
 
-  static ChangeNotifierProviderFamily<EnvViewModel, String?> ofEnvProvider(BuildContext context) {
-    return context.findAncestorStateOfType<SingleAccountPageState>()!.envProvider;
+  static ChangeNotifierProviderFamily<EnvViewModel, String?> ofEnvProvider(
+    BuildContext context,
+  ) {
+    return context
+        .findAncestorStateOfType<SingleAccountPageState>()!
+        .envProvider;
   }
 
-  static ChangeNotifierProviderFamily<ConfigViewModel, String?> ofConfigProvider(BuildContext context) {
-    return context.findAncestorStateOfType<SingleAccountPageState>()!.configProvider;
+  static ChangeNotifierProviderFamily<ConfigViewModel, String?>
+  ofConfigProvider(BuildContext context) {
+    return context
+        .findAncestorStateOfType<SingleAccountPageState>()!
+        .configProvider;
   }
 
-  static ChangeNotifierProviderFamily<DependencyViewModel, String?> ofDependencyProvider(BuildContext context) {
-    return context.findAncestorStateOfType<SingleAccountPageState>()!.dependencyProvider;
+  static ChangeNotifierProviderFamily<DependencyViewModel, String?>
+  ofDependencyProvider(BuildContext context) {
+    return context
+        .findAncestorStateOfType<SingleAccountPageState>()!
+        .dependencyProvider;
   }
 
   static SingleAccountPageState? of(BuildContext context) {
@@ -148,7 +199,9 @@ class SingleAccountPageState extends State<SingleAccountPage> {
     final index = _slotIndex(context);
 
     if (index == null) return UserInfoViewModel();
-    if (!getIt.isRegistered<UserInfoViewModel>(instanceName: index.toString())) {
+    if (!getIt.isRegistered<UserInfoViewModel>(
+      instanceName: index.toString(),
+    )) {
       return UserInfoViewModel();
     }
 
@@ -179,9 +232,8 @@ class SingleAccountPageState extends State<SingleAccountPage> {
   /// 2.25 新能力门控统一走这里，避免各页面重复复制 try/catch + getIt 逻辑。
   static bool isPanel25(BuildContext context) {
     try {
-      return getIt<SystemBean>(
-        instanceName: ofIndex(context).toString(),
-      ).isUpperVersion2_25_0();
+      return getIt<SystemBean>(instanceName: ofIndex(context).toString())
+          .isUpperVersion2_25_0();
     } catch (_) {
       return false;
     }
@@ -269,31 +321,37 @@ class SingleAccountPageState extends State<SingleAccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Builder(builder: (context) {
-      return Navigator(
-        key: navigator,
-        restorationScopeId: index.toString(),
-        // 退场键盘错峰（并行优化 B 方案）：手势返回/pop 开始瞬间即收键盘，
-        // 键盘动画与退场动画时间重叠被吸收。必须挂在本自建 Navigator 上——
-        // MaterialApp.navigatorObservers 只对默认 Navigator 生效，业务页面
-        // 全部在本 Navigator 内，挂错位置 observer 不会触发（实测仍掉帧）
-        observers: [KeyboardDismissNavigatorObserver()],
-        onGenerateRoute: (setting) {
-          return Routes.generateRoute(setting);
-        },
-        initialRoute: ofUserInfo(context).isLogined() ? Routes.routeHomePage : Routes.routeLogin,
-      );
-    });
+    return Builder(
+      builder: (context) {
+        return Navigator(
+          key: navigator,
+          restorationScopeId: index.toString(),
+          // 退场键盘错峰（并行优化 B 方案）：手势返回/pop 开始瞬间即收键盘，
+          // 键盘动画与退场动画时间重叠被吸收。必须挂在本自建 Navigator 上——
+          // MaterialApp.navigatorObservers 只对默认 Navigator 生效，业务页面
+          // 全部在本 Navigator 内，挂错位置 observer 不会触发（实测仍掉帧）
+          observers: [KeyboardDismissNavigatorObserver()],
+          onGenerateRoute: (setting) {
+            return Routes.generateRoute(setting);
+          },
+          initialRoute: ofUserInfo(context).isLogined()
+              ? Routes.routeHomePage
+              : Routes.routeLogin,
+        );
+      },
+    );
   }
 
-  void findLoginInfo() {
-    registerProvider();
-    if (getIt<MultiAccountUserInfoViewModel>().tokenBeans.isNotEmpty && getIt<MultiAccountUserInfoViewModel>().tokenBeans.length > widget.index) {
-      var bean = getIt<MultiAccountUserInfoViewModel>().tokenBeans[index];
-      UserInfoBean history = getIt<MultiAccountUserInfoViewModel>().historyAccounts.firstWhere((element) => element.host == bean.host, orElse: () {
-        return UserInfoBean();
-      });
-      UserInfoViewModel userInfoViewModel = UserInfoViewModel(
+  /// 从本地持久化数据（`tokenBeans` / `historyAccounts`）构造指定槽位的 `UserInfoViewModel`（纯内存构造，不注册 GetIt）。
+  static UserInfoViewModel buildUserInfoFromStorage(int slotIndex) {
+    final multi = getIt<MultiAccountUserInfoViewModel>();
+    if (multi.tokenBeans.isNotEmpty && multi.tokenBeans.length > slotIndex) {
+      final bean = multi.tokenBeans[slotIndex];
+      final UserInfoBean history = multi.historyAccounts.firstWhere(
+        (element) => element.host == bean.host,
+        orElse: () => UserInfoBean(),
+      );
+      return UserInfoViewModel(
         token: bean.token,
         useSecret: bean.useSecretLogined,
         host: bean.host,
@@ -304,15 +362,10 @@ class SingleAccountPageState extends State<SingleAccountPage> {
         alias: history.alias ?? bean.alias,
         allowSelfSigned: bean.allowSelfSigned || history.allowSelfSigned,
       );
-
-      getIt.registerSingleton(
-        userInfoViewModel,
-        instanceName: widget.index.toString(),
-      );
-    } else if (getIt<MultiAccountUserInfoViewModel>().historyAccounts.isNotEmpty &&
-        getIt<MultiAccountUserInfoViewModel>().historyAccounts.length > widget.index) {
-      var history = getIt<MultiAccountUserInfoViewModel>().historyAccounts[index];
-      UserInfoViewModel userInfoViewModel = UserInfoViewModel(
+    } else if (multi.historyAccounts.isNotEmpty &&
+        multi.historyAccounts.length > slotIndex) {
+      final history = multi.historyAccounts[slotIndex];
+      return UserInfoViewModel(
         host: history.host,
         useSecret: history.useSecretLogined,
         name: history.userName,
@@ -320,17 +373,50 @@ class SingleAccountPageState extends State<SingleAccountPage> {
         alias: history.alias,
         allowSelfSigned: history.allowSelfSigned,
       );
-      getIt.registerSingleton(
-        userInfoViewModel,
-        instanceName: widget.index.toString(),
-      );
-    } else {
-      getIt.registerSingleton(
-        UserInfoViewModel(),
-        instanceName: widget.index.toString(),
-      );
     }
-    getIt.registerSingleton(Url(widget.index), instanceName: widget.index.toString());
+    return UserInfoViewModel();
+  }
+
+  /// 为本地已配置的账号槽位预注册轻量会话元数据（仅 `UserInfoViewModel` 与 `Url`）。
+  ///
+  /// 用途：配合 `LazyIndexedStack` 惰性挂载页面——未访问过的槽位首页尚未 initState，
+  /// 但「有哪些账号 / 是否已登录 / 别名是什么」应全局可查（切换账号页、AI 工具 `hasAccount` 等）。
+  /// 注意：不注册 `Http`（连接池保持按需创建）、不挂载任何 Widget、不发任何网络请求、不起 Ticker。
+  static void ensureLightweightSlotsRegistered() {
+    if (!getIt.isRegistered<MultiAccountUserInfoViewModel>()) return;
+    final multi = getIt<MultiAccountUserInfoViewModel>();
+    for (int i = 0; i < MultiAccountUserInfoViewModel.maxAccount; i++) {
+      if (i >= multi.tokenBeans.length) break;
+      if ((multi.tokenBeans[i].host ?? '').isEmpty) continue;
+      final name = i.toString();
+      if (!getIt.isRegistered<UserInfoViewModel>(instanceName: name)) {
+        getIt.registerSingleton(
+          buildUserInfoFromStorage(i),
+          instanceName: name,
+        );
+      }
+      if (!getIt.isRegistered<Url>(instanceName: name)) {
+        getIt.registerSingleton(Url(i), instanceName: name);
+      }
+    }
+  }
+
+  void findLoginInfo() {
+    registerProvider();
+    final String name = widget.index.toString();
+    final UserInfoViewModel userInfoViewModel = buildUserInfoFromStorage(
+      widget.index,
+    );
+    // 幂等注册：槽位可能已被 ensureLightweightSlotsRegistered 预注册过，先释放旧实例再按最新 tokenBeans 覆盖，避免 already registered 异常
+    if (getIt.isRegistered<UserInfoViewModel>(instanceName: name)) {
+      getIt.unregister<UserInfoViewModel>(instanceName: name);
+    }
+    getIt.registerSingleton(userInfoViewModel, instanceName: name);
+
+    if (getIt.isRegistered<Url>(instanceName: name)) {
+      getIt.unregister<Url>(instanceName: name);
+    }
+    getIt.registerSingleton(Url(widget.index), instanceName: name);
   }
 
   void registerSystemBean(String version, bool autoGet) {
@@ -338,11 +424,9 @@ class SingleAccountPageState extends State<SingleAccountPage> {
       getIt.unregister<SystemBean>(instanceName: widget.index.toString());
     }
     getIt.registerSingleton(
-        SystemBean(
-          version: version,
-          fromAutoGet: autoGet,
-        ),
-        instanceName: widget.index.toString());
+      SystemBean(version: version, fromAutoGet: autoGet),
+      instanceName: widget.index.toString(),
+    );
   }
 
   void registerHttp(String host) {
@@ -357,25 +441,34 @@ class SingleAccountPageState extends State<SingleAccountPage> {
         getIt.isRegistered<UserInfoViewModel>(instanceName: name) &&
         getIt<UserInfoViewModel>(instanceName: name).allowSelfSigned;
     getIt.registerSingleton(
-      Http(
-        host,
-        widget.index,
-        allowSelfSigned: trustSelfSigned,
-      ),
-      instanceName: widget.index.toString());
+      Http(host, widget.index, allowSelfSigned: trustSelfSigned),
+      instanceName: widget.index.toString(),
+    );
   }
 
   void registerGlobalKey() {
-    if (getIt.isRegistered<GlobalKey<NavigatorState>>(instanceName: widget.index.toString())) {
-      getIt.unregister<GlobalKey<NavigatorState>>(instanceName: widget.index.toString());
+    if (getIt.isRegistered<GlobalKey<NavigatorState>>(
+      instanceName: widget.index.toString(),
+    )) {
+      getIt.unregister<GlobalKey<NavigatorState>>(
+        instanceName: widget.index.toString(),
+      );
     }
-    getIt.registerSingleton<GlobalKey<NavigatorState>>(navigator, instanceName: widget.index.toString());
+    getIt.registerSingleton<GlobalKey<NavigatorState>>(
+      navigator,
+      instanceName: widget.index.toString(),
+    );
   }
 
   void registerICloud() {
-    if (getIt.isRegistered<ICloudUtils>(instanceName: widget.index.toString())) {
+    if (getIt.isRegistered<ICloudUtils>(
+      instanceName: widget.index.toString(),
+    )) {
       getIt.unregister<ICloudUtils>(instanceName: widget.index.toString());
     }
-    getIt.registerSingleton<ICloudUtils>(ICloudUtils(widget.index), instanceName: widget.index.toString());
+    getIt.registerSingleton<ICloudUtils>(
+      ICloudUtils(widget.index),
+      instanceName: widget.index.toString(),
+    );
   }
 }

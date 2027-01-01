@@ -4,11 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qinglong_app/agent/agent_config.dart';
 import 'package:qinglong_app/agent/agent_session_store.dart';
 import 'package:qinglong_app/agent/agent_page.dart';
+import 'package:qinglong_app/agent/agent_settings_page.dart';
+import 'package:qinglong_app/base/ui/app_text_field.dart';
+import 'package:qinglong_app/base/ui/g2_text_field.dart';
 import 'package:qinglong_app/base/appearance.dart';
-import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart' show modeCyber, modeLight;
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+import 'package:qinglong_app/base/ui/prism_liquid_dock.dart';
+import 'package:prism_ui/prism_ui.dart' as prism;
 import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -53,7 +57,7 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: mode == modeLight ? ThemeData.light() : ThemeData.dark(),
-          home: const AgentPage(),
+          home: PrismLiquidBackdropHost(child: const AgentPage()),
         ),
       ),
     );
@@ -72,19 +76,34 @@ void main() {
       find.byKey(const ValueKey<String>('agent-composer'), skipOffstage: false);
 
   group('AI 助手悬浮输入框背景与列表穿透', () {
-    testWidgets('壁纸深色模式：背景 alpha=1 纯色无渐变层，列表底边进入输入框内部且首屏最新消息不被遮', (
-      tester,
-    ) async {
+    testWidgets('壁纸模式：输入框为 prism 磨砂棱镜玻璃，列表底边进入输入框内部且首屏最新消息不被遮', (tester) async {
       await pumpAgent(tester, modeWallpaper);
       expect(find.byType(TextField), findsOneWidget);
       expect(find.byType(ListView), findsOneWidget);
 
       final Container box = tester.widget<Container>(composerFinder());
-      final ShapeDecoration deco = box.decoration! as ShapeDecoration;
-      expect(deco.color, isNotNull);
-      expect(deco.color!.a, 1.0, reason: '输入框背景必须为完全不透明实色');
-      expect(deco.color, CyberColors.cardBg);
-      expect(box.foregroundDecoration, isNull, reason: '不应再有顶部渐变层造成色差');
+      expect(
+        box.decoration,
+        isNull,
+        reason: '壁纸棱镜输入框外不再有实色 ShapeDecoration 覆盖玻璃',
+      );
+      final glassFinder = find.descendant(
+        of: composerFinder(),
+        matching: find.byType(prism.LiquidGlass),
+      );
+      expect(glassFinder, findsOneWidget);
+      final prism.LiquidGlass glass = tester.widget<prism.LiquidGlass>(
+        glassFinder,
+      );
+      expect(
+        glass.style.blur,
+        greaterThan(5.0),
+        reason: '使用足够磨砂模糊避免背后气泡文字干扰输入',
+      );
+      expect(glass.style.haze, 0);
+      expect(glass.style.tint.a, closeTo(0.76, 0.02));
+      expect(glass.style.rimSaturation, 0.5);
+      expect(find.byType(BackdropFilter), findsNothing, reason: '不使用旧高斯模糊层');
 
       final Rect composerRect = tester.getRect(composerFinder());
       final Rect listRect = tester.getRect(find.byType(ListView));
@@ -175,5 +194,41 @@ void main() {
       expect(find.text('你好，帮我查一下任务'), findsOneWidget);
       await tearDownPage(tester);
     });
+  });
+
+  testWidgets('AI 设置页壁纸模式输入框走统一新壳（AppTextField/棱镜壳），非壁纸保持原样', (tester) async {
+    await initEnv(modeWallpaper);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: ThemeData.dark(),
+          home: PrismLiquidBackdropHost(child: const AgentSettingsPage()),
+        ),
+      ),
+    );
+    for (int i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(tester.takeException(), isNull);
+    // 壁纸下不再使用透明灰框 G2TextField
+    expect(find.byType(G2TextField), findsNothing);
+    expect(find.byType(AppTextField, skipOffstage: false), findsWidgets);
+    expect(find.byType(BackdropFilter), findsNothing);
+    await tearDownPage(tester);
+
+    await initEnv(modeCyber);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: ThemeData.dark(),
+          home: const AgentSettingsPage(),
+        ),
+      ),
+    );
+    for (int i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(G2TextField, skipOffstage: false), findsWidgets);
+    await tearDownPage(tester);
   });
 }

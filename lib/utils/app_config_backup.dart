@@ -2,10 +2,17 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qinglong_app/agent/agent_config.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
+import 'package:qinglong_app/base/services/wallpaper_service.dart';
+import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
+import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/blur_effect.dart';
+import 'package:qinglong_app/base/ui/card_glass_mode.dart';
 import 'package:qinglong_app/base/userinfo_viewmodel.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/utils/crypto_utils.dart';
@@ -56,6 +63,7 @@ class AppConfigBackup {
     spBgBlurSigma,
     spBlurEffect,
     spCardBlurSigma,
+    spCardGlassEnabled,
     spCardSolidOpacity,
     spCardSolidColor,
     spOpenAuth,
@@ -292,6 +300,51 @@ class AppConfigBackup {
     try {
       getIt<MultiAccountUserInfoViewModel>().reload();
     } catch (_) {}
+  }
+
+  /// 导入完成后把恢复的设置立即应用到当前运行会话（免重启）。
+  ///
+  /// 覆盖：主题/跟随系统/自定义字色、壁纸配置（含本地壁纸文件）、全局字重与字号缩放、
+  /// 卡片液态玻璃/纯色样式开关与纯色参数、底部液态玻璃开关、账号列表与新增账号槽位元数据。
+  /// 返回 true = 全部立即生效；返回 false = 仅「单实例模式」开关较当前运行结构有变化，该项需重启生效。
+  static Future<bool> applyRestoredSettingsLive(BuildContext context) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+
+    // 先就绪并热重载壁纸配置，保证切到壁纸模式时壁纸服务已拿到恢复后的配置
+    await WallpaperService.instance.reloadFromStorage();
+    if (!context.mounted) return false;
+
+    // 刷新账号轻量元数据（为恢复合并新增的槽位预注册 VM，已存在槽位保持不动）
+    SingleAccountPageState.ensureLightweightSlotsRegistered();
+
+    // 外观主题 / 自定义字色（无过渡直落，避免恢复瞬间闪色）
+    container.read(themeProvider).reloadFromStorage();
+
+    // 卡片样式（液态玻璃卡/纯色卡）、纯色参数与底部液态玻璃开关
+    container.read(cardGlassEnabledProvider.notifier).state = SpUtil.getBool(
+      spCardGlassEnabled,
+      defValue: true,
+    );
+    container.read(blurEffectProvider.notifier).state = SpUtil.getBool(
+      spBlurEffect,
+      defValue: true,
+    );
+
+    // 全局字重与字号缩放
+    context.findAncestorStateOfType<QlAppState>()?.reloadTypographyFromSp();
+
+    // 单实例开关涉及槽位结构（1 个槽位 vs N 个槽位），运行中硬切会破坏内层导航栈，保留重启生效
+    final navState = MultiAccountPageState.activeInstance;
+    if (navState != null && navState.mounted) {
+      final bool restoredSingle = SpUtil.getBool(
+        spSingleInstance,
+        defValue: false,
+      );
+      if (restoredSingle != navState.isSingleInstanceMode) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /// 账号按 host 合并，避免覆盖当前已有账号。

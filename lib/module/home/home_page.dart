@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/base_viewmodel.dart';
@@ -8,15 +8,11 @@ import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
-import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
+import 'package:qinglong_app/base/ui/blur_effect.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
-import 'package:qinglong_app/base/ui/liquid_glass_shapes.dart';
 import 'package:qinglong_app/base/ui/spring_depth_page_track.dart';
-import 'package:qinglong_app/base/cupertino_sheet.dart';
-import 'package:qinglong_app/base/ui/glow_sheet.dart';
-import 'package:qinglong_app/base/ui/spring_sheet.dart';
+import 'package:qinglong_app/base/ui/prism_liquid_dock.dart';
 import 'package:qinglong_app/base/ui/slidable_close_notifier.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/module/config/config_page.dart';
@@ -28,38 +24,10 @@ import 'package:qinglong_app/module/others/about_page.dart';
 import 'package:qinglong_app/module/task/task_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/login_helper.dart';
-import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/utils/utils.dart';
 
-import '../../base/multi_account_userinfo_viewmodel.dart';
-import '../../base/userinfo_viewmodel.dart';
 
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
-
-// 底部导航液态玻璃的材质：深色配色（赛博 / 壁纸模式）和浅色配色两套，
-// 数值见 liquid_glass_shapes.dart；赛博和壁纸模式取值相同，用 sameWallpaper。
-final AppToken<LiquidGlassShape> _navGlassShape = AppToken.sameWallpaper(
-  light: (c) => glassShape(30),
-  white: (c) => glassShape(30),
-  cyber: (c) => cyberShape(30),
-);
-final AppToken<LiquidGlassLight> _navGlassSpecular = AppToken.sameWallpaper(
-  light: (c) => glassSpecular,
-  white: (c) => glassSpecular,
-  cyber: (c) => cyberSpecular,
-);
-final AppToken<LiquidGlassLight> _navGlassGlow = AppToken.sameWallpaper(
-  light: (c) => glassGlow,
-  white: (c) => glassGlow,
-  cyber: (c) => cyberGlow,
-);
-
-/// 浅色背景阴影加深，避免大胶囊与背景融为一体；深色配色略浅
-final AppToken<LiquidGlassShadow> _navGlassShadow = AppToken.sameWallpaper(
-  light: (c) => const LiquidGlassShadow(blur: 9, opacity: 0.22),
-  white: (c) => const LiquidGlassShadow(blur: 9, opacity: 0.22),
-  cyber: (c) => const LiquidGlassShadow(blur: 9, opacity: 0.2),
-);
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -68,11 +36,38 @@ class HomePage extends ConsumerStatefulWidget {
   HomePageState createState() => HomePageState();
 }
 
-class HomePageState extends ConsumerState<HomePage> {
-  // 底部 tab 页面轨道：底部胶囊的 travel 弹簧是唯一物理源（连续页位置外发到
-  // _navTravel），页面景深轨道直接跟随 —— 点击/连点打断/长按拖拽抓取全场景同步。
+class HomePageState extends ConsumerState<HomePage> with TickerProviderStateMixin {
+  // 底部 tab 页面轨道：页面连续位置写入 _navTravel 供 SpringDepthPageTrack 跟随。
+  // 改用 prism.NavigationDock 后透镜弹簧在底栏内部，这里用同参数弹簧（kPrismDockTravelSpring）
+  // 驱动页面轨道位置，保证点击切页、连点打断与底栏透镜时序一致；外部 provider 改 index 也同步跟随。
   // 惰性初始化：initial 值需读 provider，等首次 build 再建
   ValueNotifier<double>? _navTravel;
+  AnimationController? _navTravelController;
+
+  void _animateNavTravelTo(double target) {
+    final ValueNotifier<double>? nav = _navTravel;
+    if (nav == null) return;
+    AnimationController? c = _navTravelController;
+    if (c == null) {
+      final AnimationController created = AnimationController.unbounded(
+        vsync: this,
+        value: nav.value,
+      );
+      created.addListener(() {
+        final ValueNotifier<double>? v = _navTravel;
+        if (v != null) v.value = created.value;
+      });
+      _navTravelController = created;
+      c = created;
+    }
+    if (!c.isAnimating && (nav.value - target).abs() < 0.001) {
+      nav.value = target;
+      return;
+    }
+    final double velocity = c.isAnimating ? c.velocity.clamp(-40.0, 40.0) : 0.0;
+    c.stop();
+    c.animateWith(SpringSimulation(kPrismDockTravelSpring, nav.value, target, velocity));
+  }
 
   /// 本账号的 Http：用来挂「面板证书被允许」的回调
   Http? _http;
@@ -300,150 +295,11 @@ class HomePageState extends ConsumerState<HomePage> {
         http.onSelfSignedTrustGranted == _onSelfSignedTrustGranted) {
       http.onSelfSignedTrustGranted = null;
     }
+    _navTravelController?.dispose();
     _navTravel?.dispose();
     if (identical(_slots[_slot], this)) _slots.remove(_slot);
     MultiAccountPageState.clearAction();
     super.dispose();
-  }
-
-  /// 长按「我的」→ 账号切换弹层（与配置文件长按弹层同款组件，
-  /// 弹簧动效/拖拽收起/取消胶囊由 showMoreOperate 内置）
-  /// 弹层重入防抖：长按手势会触发两次 onLongTapItem（间隔 ~30ms，组件双报），
-  /// 不防抖会压入两张叠着的弹层路由（翻两次才能关完）
-  DateTime? _lastSheetAt;
-
-  void _showAccountSheet() {
-    final DateTime now = DateTime.now();
-    if (_lastSheetAt != null &&
-        now.difference(_lastSheetAt!) < const Duration(milliseconds: 800)) {
-      return;
-    }
-    _lastSheetAt = now;
-    HapticFeedback.mediumImpact();
-    final viewModel = getIt<MultiAccountUserInfoViewModel>();
-    final List<Widget> rows = [];
-
-    if (SpUtil.getBool(spSingleInstance, defValue: false)) {
-      // 单账号模式：历史账号重登 + 登录新账号
-      final int count = SpUtil.getInt(spVIP, defValue: typeNormal) == typeVIP
-          ? (viewModel.historyAccounts.length > 3
-                ? 3
-                : viewModel.historyAccounts.length)
-          : viewModel.historyAccounts.length;
-      for (int index = 0; index < count; index++) {
-        final userInfo = viewModel.historyAccounts[index];
-        rows.add(
-          CupertinoSheer(
-            title: (userInfo.host ?? "")
-                .replaceAll("http://", "")
-                .replaceAll("https://", ""),
-            onTap: () {
-              // 与当前面板相同：仅收起弹层
-              if (SingleAccountPageState.ofHttp(context)?.host ==
-                  userInfo.host) {
-                return;
-              }
-              WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
-                await EasyLoading.show(status: " 登录中");
-                if (!mounted) return;
-
-                LoginHelper loginHelper = LoginHelper(
-                  userInfo.host!,
-                  userInfo.userName!,
-                  userInfo.password!,
-                  true,
-                  userInfo.alias,
-                  allowSelfSigned: userInfo.allowSelfSigned,
-                );
-                var response = await loginHelper.login(context);
-                if (!mounted) return;
-
-                EasyLoading.dismiss();
-
-                dealLoginResponse(loginHelper, response);
-              });
-            },
-          ),
-        );
-      }
-      rows.add(
-        CupertinoSheer(
-          title: "登录新账号",
-          onTap: () {
-            Navigator.of(context).pushNamed(Routes.routeLogin, arguments: true);
-          },
-        ),
-      );
-    } else {
-      // 多账号模式：账号切换 + 添加账户
-      final int maxAccount = MultiAccountUserInfoViewModel.maxAccount;
-      int count = viewModel.tokenBeans.length + 1;
-      if (count > maxAccount) {
-        count = maxAccount;
-      }
-      for (int index = 0; index < count; index++) {
-        final bool isAddRow =
-            index >= viewModel.tokenBeans.length ||
-            (viewModel.tokenBeans.length < count && index == count - 1);
-        if (isAddRow) {
-          rows.add(
-            CupertinoSheer(
-              title: "添加账户",
-              onTap: () {
-                WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-                  context
-                      .findAncestorStateOfType<MultiAccountPageState>()
-                      ?.updateIndex(index);
-                });
-              },
-            ),
-          );
-        } else {
-          final userInfo = getIt<UserInfoViewModel>(
-            instanceName: index.toString(),
-          );
-          rows.add(
-            CupertinoSheer(
-              title: (userInfo.host ?? "")
-                  .replaceAll("http://", "")
-                  .replaceAll("https://", ""),
-              onTap: () {
-                WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-                  context
-                      .findAncestorStateOfType<MultiAccountPageState>()
-                      ?.updateIndex(index);
-                });
-              },
-            ),
-          );
-        }
-      }
-    }
-
-    // 单卡结构：取消行并入主卡（不用 showMoreOperate 的"主卡+取消胶囊"两层式）
-    showSpringSheet<void>(
-      context: context,
-      builder: (ctx) => SpringSheetBody(
-        child: GlowSheetContainer(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const DragHandle(),
-              ...rows.asMap().entries.map((entry) {
-                final int index = entry.key;
-                final CupertinoSheer item = entry.value as CupertinoSheer;
-                return CupertinoSheer(
-                  title: item.title,
-                  onTap: item.onTap,
-                  danger: item.danger,
-                  showDivider: index != rows.length - 1,
-                );
-              }),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -453,11 +309,13 @@ class HomePageState extends ConsumerState<HomePage> {
         getProviderName(context),
       ),
     );
-    // 惰性创建 travel 值（首次 build 时 provider 才可读）；胶囊弹簧是唯一驱动源，
-    // provider 只改 selectedIndex → 胶囊弹簧 → 页面跟随，无需 ref.listen 驱动画
+    // 惰性创建 travel 值（首次 build 时 provider 才可读）；监听 provider 索引变化驱动页面轨道弹簧，
+    // 覆盖底栏点击切页与其它入口（如任务页内部跳转）修改 homeIndex 的全部场景。
     _navTravel ??= ValueNotifier<double>(homeIndex.toDouble());
-    // 底部导航"我的"按钮几何（与官方 LiquidGlassTabBar 的胶囊侧边距 16 +
-    // itemPadding=3 保持一致），用于长按"我的"弹窗对齐悬浮"我的"位置
+    ref.listen<int>(
+      SingleAccountPageState.ofHomeIndexProvider(context)(getProviderName(context)),
+      (int? previous, int next) => _animateNavTravelTo(next.toDouble()),
+    );
     return PopScope(
       canPop: true,
       child: Material(
@@ -486,8 +344,13 @@ class HomePageState extends ConsumerState<HomePage> {
                 ),
               ),
             ),
-            // 官方液态玻璃底部导航（withImpeller：双管道自包含，实时采样页面背景）
-            _buildLiquidGlassNav(context, homeIndex),
+            // 方案 A 液态玻璃底栏：100% 原生 prism.NavigationDock + 项目原版 outlined 字形
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _buildPrismLiquidNav(context, homeIndex),
+            ),
             // 安卓双击状态栏区域回到顶部：
             // 沉浸式 edgeToEdge 下内容延伸到状态栏后方，此处放状态栏高度的
             // 透明双击层，双击即让当前激活 tab 页面回到顶部（仅拦截双击，
@@ -509,164 +372,51 @@ class HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  /// 底部导航安全区 inset 封顶
+  /// 方案 A 液态玻璃底部导航（100% 原生 `prism.NavigationDock`，图标为项目原版 outlined 精确字形）。
   ///
-  /// 胶囊本身 60dp 已足够避开系统手势区，系统 inset 再全额叠加会让整块导航
-  /// 显高（实测安卓 35.5dp inset → 整块 97.5dp；iOS 34pt + 2 → 整块 96pt，
-  /// 而 iOS 原生 TabBar 是 49+34=83pt、澎湃OS3 悬浮 dock 约 83dp）。
-  /// 封顶规则与底部弹层共用 [cappedBottomInset]（见 base/ui/spring_sheet.dart），
-  /// 避免两处各写一套数值。
-
-  /// 官方液态玻璃底部导航（withImpeller 双管道：实时采样页面背景，
-  /// morph pill 滑动 + 长按拖拽抓取 + 变形，对齐 demo 效果）
-  Widget _buildLiquidGlassNav(BuildContext context, int homeIndex) {
+  /// 保留原有交互与业务语义：
+  /// - 点击切换 tab：关闭已展开 Slidable 卡片、重置双击回顶记录并更新 homeIndex；
+  /// - 点击当前已选 tab / 500ms 双击当前 tab：`_onNavTapRepeated`（双击回顶）；
+  /// - 账号切换统一走页面顶部标题入口，底栏长按「我的」不再弹出账号切换窗（按用户要求移除）；
+  /// - 全局毛玻璃开关 `blurEffectProvider`：关闭时底栏走非玻璃实色回退，不建立背景采样；
+  /// - 标签颜色沿用未选 `plainText()` / 选中主色青，字重跟随全局 `textWeightProvider`。
+  Widget _buildPrismLiquidNav(BuildContext context, int homeIndex) {
     final theme = ref.watch(themeProvider);
     final ThemeColors navColors = theme.themeColor;
-    final double screenW = MediaQuery.of(context).size.width;
-    final double barWidth = (screenW - 16 * 2).clamp(280.0, 560.0);
-    final activeColor = theme.primaryColor;
-    // 导航未选中色改为主题独立常量（2026-11-23，用户要求不再跟随字体/主题
-    // 色调节）：赛博=纯白、浅色=纯黑；选中态两主题统一主色（青）
-    final inactiveColor = ref.watch(themeProvider).themeColor.plainText();
+    final Color activeColor = theme.primaryColor;
+    final Color inactiveColor = navColors.plainText();
+    final bool blurEnabled = ref.watch(blurEffectProvider);
+    final bool dark = theme.themeMode == modeDark || theme.usesCyberPalette;
 
-    // 胶囊底边距：withImpeller 内部把 MediaQuery.padding.bottom 全额加到
-    // bottomMargin 上，这里用封顶后的 inset 包一层 MediaQuery，让悬浮胶囊
-    // 距屏幕底 ≈ 22dp（与系统悬浮 dock 一致），不影响页面其它安全区避让
-    final EdgeInsets mediaPadding = MediaQuery.of(context).padding;
-
-    final LiquidGlassTabBar bar = LiquidGlassTabBar(
-      items: _navItems,
+    return PrismLiquidDock(
       selectedIndex: homeIndex,
-      // 5.2：点击已选中 tab 走 onReselected（不再回调 onChanged）
+      selectedColor: activeColor,
+      unselectedColor: inactiveColor,
+      dark: dark,
+      blurEnabled: blurEnabled,
+      wallpaper: wallpaperMode,
+      labelFontWeight: FontWeight(ref.watch(textWeightProvider)),
       onReselected: _onNavTapRepeated,
-      onChanged: (index) async {
-        final currentIdx = ref.read<int>(
-          SingleAccountPageState.ofHomeIndexProvider(context)(
-            getProviderName(context),
-          ),
+      onSelected: (int index) {
+        final int currentIdx = ref.read<int>(
+          SingleAccountPageState.ofHomeIndexProvider(context)(getProviderName(context)),
         );
         if (currentIdx == index) {
-          // 点击当前 tab：双击判定（500ms 内第二次点击 → 回顶）
           _onNavTapRepeated(index);
           return;
-        } else {
-          // 切换 tab：重置双击记录，双击语义只针对"连续两次点击当前 tab"
-          _lastNavTapIndex = -1;
-          _lastNavTapAt = DateTime.fromMillisecondsSinceEpoch(0);
-          // 切换 tab 时关闭所有打开的 Slidable 卡片
-          SlidableCloseNotifier.notify();
-          ref
-                  .read(
-                    SingleAccountPageState.ofHomeIndexProvider(context)(
-                      getProviderName(context),
-                    ).notifier,
-                  )
-                  .state =
-              index;
         }
-      },
-      width: barWidth,
-      height: 60,
-      itemPadding: 3,
-      // 悬浮胶囊下边距 2（safe-area inset 由 withImpeller 内部自动加）
-      margin: const EdgeInsets.only(bottom: 2),
-      // 5.2: LiquidGlassStyle 扁平化（Appearance/Refraction 移除）；形状只保留
-      // 轮廓，边框光由 specular/glow 承担（数值见 liquid_glass_shapes.dart）。
-      style: LiquidGlassStyle(
-        shape: navColors.resolve(_navGlassShape),
-        specular: navColors.resolve(_navGlassSpecular),
-        glow: navColors.resolve(_navGlassGlow),
-        // 赛博：半透明深色 60%（调参 2026-11-23：40% 太透看不清文案，70%→60%）
-        // 色值 = CyberColors.cardBg 的 60%
-        // 苹果：浅色背景 60%（调参 2026-11-23：40% 太透，70%→60%）
-        color: ref.watch(themeProvider).themeColor.navGlassColor(),
-        // 旧 OpticalBorder.borderSaturation：苹果 1.4 / 赛博 1.2
-        saturation: ref.watch(themeProvider).themeColor.navGlassSaturation(),
-        blur: 1, // 旧 LiquidGlassBlur(sigmaX: 1, sigmaY: 1)
-        shadow: navColors.resolve(_navGlassShadow),
-        // 旧 LiquidGlassRefraction(distortion: 0.06, distortionWidth: 26)
-        // 4.x→5.x 迁移表：distortion 0.05–0.14 ≈ 1.02–1.025；0.06 → 1.021
-        // （2026-12-22 曾微调为 1.04/24，实机放大镜大胶囊缩小异常，已回退 302 参数）
-        refractionIndex: 1.021,
-        refractionWidth: 26,
-      ),
-      itemStyle: LiquidGlassTabItemStyle(
-        selectedColor: activeColor,
-        unselectedColor: inactiveColor,
-        iconSize: 24,
-        labelFontSize: 10,
-        iconLabelGap: 2,
-        underGlassIconSize: 30,
-        underGlassLabelFontSize: 10,
-        selectedFontWeight: FontWeight(ref.watch(textWeightProvider)),
-        unselectedFontWeight: FontWeight(ref.watch(textWeightProvider)),
-      ),
-      // ── 主应用仅保留两项交互定制，其余手感全部走 5.2 原生默认 ──
-      // ① 长按「我的」0.5s 弹账号窗（仅该 tab 延后识别；其余 tab 原生按下即抬起）
-      // ② travelListenable：每帧外发胶囊连续位置 → 页面景深轨道跟随
-      // pillStyle / behavior / swell 均不传：原生 0.4s/0.15 飞行弹簧、原生
-      // 3%/0.75grip swell 弹簧、原生胶囊外观与落定 wobble、原生拖拽 scrub。
-      // （2026-12-22 曾传 pillStyle 微调折射 1.03/24，实机放大镜大胶囊缩小异常，
-      //  已回退：不传 pillStyle，走原生默认 1.015/24）
-      travelListenable: _navTravel,
-      longPressDurationByIndex: const {3: Duration(milliseconds: 500)},
-      onLongTapItem: (i) {
-        if (i == 3) {
-          _showAccountSheet();
-          return true;
-        }
-        return false;
+        // 切换 tab：重置双击记录，双击语义只针对"连续两次点击当前 tab"
+        _lastNavTapIndex = -1;
+        _lastNavTapAt = DateTime.fromMillisecondsSinceEpoch(0);
+        // 切换 tab 时关闭所有打开的 Slidable 卡片
+        SlidableCloseNotifier.notify();
+        ref
+            .read(
+              SingleAccountPageState.ofHomeIndexProvider(context)(getProviderName(context)).notifier,
+            )
+            .state = index;
       },
     );
-
-    // 只对导航栏子树封顶底部 inset（页面其它地方仍用系统原值做安全区避让）
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        padding: mediaPadding.copyWith(
-          bottom: cappedBottomInset(mediaPadding.bottom),
-        ),
-      ),
-      child: bar,
-    );
-  }
-
-  /// 底部导航项（图标与 demo 一致，随 active 着色 + 选中发光）
-  static final List<LiquidGlassTabBarItem> _navItems = _buildNavItems();
-
-  static List<LiquidGlassTabBarItem> _buildNavItems() {
-    const labels = ['定时任务', '环境变量', '配置文件', '我的'];
-    const icons = [
-      (Icons.schedule_outlined, Icons.schedule),
-      (Icons.settings_ethernet_outlined, Icons.settings_ethernet),
-      (Icons.description_outlined, Icons.description),
-      (Icons.person_outline, Icons.person),
-    ];
-    return List.generate(4, (i) {
-      final (outlined, filled) = icons[i];
-      return LiquidGlassTabBarItem(
-        label: labels[i],
-        // 标签颜色与图标同源（2026-11-23 用户要求：不再跟随字体设置）——
-        // label.color 即 itemStyle.colorFor(selected)：未选中主题独立白/黑、
-        // 选中两主题统一主色（青）；仅保留全局字重
-        labelBuilder: (context, label) {
-          final FontWeight fw = FontWeight(
-            ProviderScope.containerOf(context).read(textWeightProvider),
-          );
-          return Text(
-            label.text ?? '',
-            style: label.textStyle.copyWith(color: label.color, fontWeight: fw),
-          );
-        },
-        iconBuilder: (context, g) => Icon(
-          g.selected ? filled : outlined,
-          size: g.underGlass == true ? 24 : 24,
-          color: g.color,
-          shadows: g.selected
-              ? [Shadow(color: g.color.withValues(alpha: 0.85), blurRadius: 14)]
-              : null,
-        ),
-      );
-    });
   }
 
   /// 两步验证（壁纸模式）：壁纸版写法，公共 showInputDialog + mounted 守卫

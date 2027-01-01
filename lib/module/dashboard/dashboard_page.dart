@@ -12,11 +12,12 @@ import 'package:qinglong_app/base/http/api.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
-import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
 import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
+import 'package:qinglong_app/base/ui/card_glass_mode.dart';
+import 'package:qinglong_app/base/ui/prism_liquid_card.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/glass_segmented_tab.dart';
@@ -24,10 +25,10 @@ import 'package:qinglong_app/base/ui/loading_widget.dart';
 import 'package:qinglong_app/base/ui/log_entry_button.dart';
 import 'package:qinglong_app/base/ui/pauseable_timer_mixin.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
+import 'package:qinglong_app/module/dashboard/schedule_labels.dart';
 import 'package:qinglong_app/module/home/system_bean.dart';
 import 'package:qinglong_app/module/task/intime_log/intime_log_page.dart';
 import 'package:qinglong_app/utils/utils.dart';
-import 'package:qinglong_app/utils/sp_utils.dart';
 
 import '../../main.dart';
 import 'schedule_anomalies_page.dart';
@@ -599,7 +600,7 @@ class DashboardPageState extends ConsumerState<DashboardPage>
           const SizedBox(height: 12),
           if (hasBoth) ...[
             GlassSegmentedTab(
-              tabs: const ['内置调度', '系统调度（crond）'],
+              tabs: const [kScheduleLabelPanel, kScheduleLabelSystem],
               tabController: _scheduleTabController,
             ),
             const SizedBox(height: 12),
@@ -1737,11 +1738,19 @@ class DashboardPageState extends ConsumerState<DashboardPage>
   // 基础卡片容器
   Widget _buildCard({required Widget child}) {
     if (wallpaperMode) {
-      // 统一毛玻璃封装：sigma<=0 时自动退化为纯色（无 BackdropFilter）
+      final bool cardGlass = ref.watch(cardGlassEnabledProvider);
+      if (cardGlass) {
+        // 壁纸毛玻璃卡：prism 清透棱镜外壳（无青色描边），保留 16 内边距与满宽
+        return PrismLiquidCardShell(
+          radius: AppleColors.radiusCard,
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          child: child,
+        );
+      }
+      // 纯色卡保留原纯色与描边样式
       return OptimizedFrostedGlass(
-        sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
-        // 与 GlassCard/GlassListItemCard 一致：全透明仅模糊，
-        // 不叠加默认 15% 白膜
+        sigma: 0, // 纯色卡固定走 cardSolidColor
         tintColor: Colors.transparent,
         borderRadius: BorderRadius.circular(AppleColors.radiusCard),
         child: Container(

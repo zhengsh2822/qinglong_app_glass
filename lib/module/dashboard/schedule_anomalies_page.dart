@@ -13,6 +13,7 @@ import 'package:qinglong_app/base/ui/capsule_glow_card.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
+import 'package:qinglong_app/module/dashboard/schedule_labels.dart';
 import 'package:qinglong_app/module/task/intime_log/intime_log_page.dart';
 import 'package:qinglong_app/utils/utils.dart';
 
@@ -79,7 +80,8 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load(page: 1));
   }
 
-  String get _sourceName => widget.source == 'system' ? '系统调度（crond）' : '内置调度';
+  String get _sourceName =>
+      widget.source == 'system' ? kScheduleLabelSystem : kScheduleLabelPanel;
 
   String get _kindTitle => _kindTitles[widget.kind] ?? widget.kind;
 
@@ -180,11 +182,11 @@ class ScheduleAnomaliesPageState extends ConsumerState<ScheduleAnomaliesPage> {
   String _sourceLabel(String source) {
     switch (source) {
       case 'system':
-        return '系统调度（crond）';
+        return kScheduleLabelSystem;
       case 'recovery':
         return '重启补跑';
       default:
-        return '内置调度';
+        return kScheduleLabelPanel;
     }
   }
 

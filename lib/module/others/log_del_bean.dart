@@ -1,6 +1,3 @@
-
-
-
 class LogDelBean {
   int? id;
   String? type;
@@ -45,8 +42,6 @@ class LogDelBean {
     return LogDelBean.fromJson(json);
   }
 }
-
-class Data {}
 
 class Info {
   int? frequency;

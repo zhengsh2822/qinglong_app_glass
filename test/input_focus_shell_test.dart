@@ -94,8 +94,7 @@ void main() {
       expect(nameShell, findsOneWidget);
 
       // 初始未聚焦：普通描边
-      expect(sideOfShell(tester, valueShell).color, CyberColors.borderGlow);
-      expect(sideOfShell(tester, valueShell).width, 0.5);
+      expect(sideOfShell(tester, valueShell).width, 0.0, reason: '新 UI 平时无描边');
 
       // 聚焦值框（内部 focusNode）：外框变为与名称一致的高亮
       final TextField valueTextField = tester.widget<TextField>(
@@ -121,8 +120,7 @@ void main() {
       nameTextField.focusNode!.requestFocus();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(sideOfShell(tester, valueShell).width, 0.5);
-      expect(sideOfShell(tester, valueShell).color, CyberColors.borderGlow);
+      expect(sideOfShell(tester, valueShell).width, 0.0, reason: '切走焦点后恢复无描边');
       expect(sideOfShell(tester, nameShell).width, 1.0);
       expect(sideOfShell(tester, nameShell).color, focusedSide.color);
 
@@ -174,7 +172,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       extNode.requestFocus();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(sideOfShell(tester, valueShell).width, 0.5);
+      expect(sideOfShell(tester, valueShell).width, 0.0);
 
       final TextField inner = tester.widget<TextField>(find.byType(TextField));
       inner.focusNode!.requestFocus();

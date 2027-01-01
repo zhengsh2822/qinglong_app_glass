@@ -218,12 +218,12 @@ void main() {
       expect(m.frostSigma, 10);
     });
 
-    testWidgets('壁纸模式：不描边、结霜跟随卡片模糊设置', (tester) async {
+    testWidgets('壁纸模式：不描边、结霜固定默认 4（忽略旧模糊滑块 SP）', (tester) async {
       await setPrefs({spCardBlurSigma: 14.0});
       appearanceMode.value = modeWallpaper;
       final m = await material(tester, pageBackground: clearBg);
       expect(m.stroke, Colors.transparent);
-      expect(m.frostSigma, 14);
+      expect(m.frostSigma, 4.0);
     });
 
     testWidgets('壁纸模式：路由自己给了模糊值就用它的', (tester) async {

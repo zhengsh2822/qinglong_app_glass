@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:qinglong_app/base/app_lifecycle_provider.dart';
 import 'package:qinglong_app/base/base_viewmodel.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
@@ -19,6 +20,15 @@ class DependencyViewModel extends BaseViewModel {
 
   Timer? _installPollTimer;
   int _installPollCount = 0;
+  DateTime? _installPollStartedAt;
+  StreamSubscription<AppLifecycleState>? _installLifecycleSub;
+
+  /// 安装轮询真实墙钟超时上限（原代码 450 次 × 3s ≈ 22.5 分钟，与注释的 ~15 分钟不符，这里统一为 15 分钟）。
+  static const Duration kMaxInstallPollDuration = Duration(minutes: 15);
+
+  /// 纯函数：是否超出安装轮询时间上限（便于单元测试精确验证）。
+  static bool isInstallPollExpired(DateTime startedAt, DateTime now) =>
+      now.difference(startedAt) > kMaxInstallPollDuration;
 
   /// 依赖页页面级 context：刷新/轮询统一用它，而不是卡片自身 context。
   /// 单卡片「重装」会立即打开日志页，卡片 context 可能随之失效（mounted=false），
@@ -35,7 +45,10 @@ class DependencyViewModel extends BaseViewModel {
     _pageContext = null;
     _installPollTimer?.cancel();
     _installPollTimer = null;
+    _installLifecycleSub?.cancel();
+    _installLifecycleSub = null;
     _installPollCount = 0;
+    _installPollStartedAt = null;
   }
 
   @override
@@ -90,12 +103,33 @@ class DependencyViewModel extends BaseViewModel {
     };
     if (pending.isEmpty) {
       debugPrint('[dep] poll clear (no pending)');
-      _installPollTimer?.cancel();
-      _installPollTimer = null;
-      _installPollCount = 0;
+      _cancelInstallPoll();
       return;
     }
-    if (_installPollTimer != null || _installPollCount > 450) return;
+    _installPollStartedAt ??= DateTime.now();
+    if (isInstallPollExpired(_installPollStartedAt!, DateTime.now())) {
+      debugPrint('[dep] poll stop: 15min timeout reached');
+      _cancelInstallPoll();
+      return;
+    }
+
+    // 保留业务语义：用户从依赖页点开「日志页」看安装输出时轮询仍继续（不按 ModalRoute.isCurrent 停）；
+    // 但 App 进入后台/息屏时立即取消 Timer 暂停请求，回到前台后自动恢复排期。
+    _installLifecycleSub ??= AppLifecycleProvider.instance.stream.listen((state) {
+      if (state == AppLifecycleState.background) {
+        _installPollTimer?.cancel();
+        _installPollTimer = null;
+      } else if (state == AppLifecycleState.foreground) {
+        if (pollContext.mounted) _syncInstallStatus(pollContext);
+      }
+    });
+
+    if (_installPollTimer != null) return;
+    if (!isAppForegroundNow()) {
+      debugPrint('[dep] poll paused (app in background)');
+      return;
+    }
+
     // 安装中 2s；纯排队阶段 3s（排队可能较久，降低无效请求频率）
     final Duration interval =
         installing.isNotEmpty
@@ -108,16 +142,35 @@ class DependencyViewModel extends BaseViewModel {
     );
     _installPollTimer = Timer(interval, () async {
       _installPollTimer = null;
-      _installPollCount++;
       // 页面已退出时停止轮询，防止 context 失效
       if (!pollContext.mounted) {
         debugPrint('[dep] poll stop: page unmounted');
         _installPollCount = 0;
+        _installPollStartedAt = null;
         return;
       }
+      if (!isAppForegroundNow()) {
+        debugPrint('[dep] poll skip tick (app not foreground)');
+        _syncInstallStatus(pollContext);
+        return;
+      }
+      _installPollCount++;
       debugPrint('[dep] poll tick #$_installPollCount types=${pending.join(",")}');
       await Future.wait(pending.map((t) => loadData(pollContext, t)));
+      if (!pollContext.mounted) return;
+      // loadData 成功内部已尝试 _syncInstallStatus（受 _installPollTimer 非空守卫防重）；
+      // 这里兜底确保多类型 Future.wait 完成后下一轮仍被排上。
+      _syncInstallStatus(pollContext);
     });
+  }
+
+  void _cancelInstallPoll() {
+    _installPollTimer?.cancel();
+    _installPollTimer = null;
+    _installLifecycleSub?.cancel();
+    _installLifecycleSub = null;
+    _installPollCount = 0;
+    _installPollStartedAt = null;
   }
 
   String _statusSummary(String type) {
@@ -203,8 +256,9 @@ class DependencyViewModel extends BaseViewModel {
         !list.any((e) => e.mustId == bean.mustId)) {
       list.insert(0, bean);
     }
-    // 新任务从 0 开始计轮询次数，避免上一轮达到上限后不再刷新
+    // 新任务从 0 开始计轮询次数并重置超时起点，避免上一轮达到上限后不再刷新
     _installPollCount = 0;
+    _installPollStartedAt = null;
     success();
   }
 
@@ -222,6 +276,7 @@ class DependencyViewModel extends BaseViewModel {
     if (!apiContext.mounted) return;
     // 重装后重新计时轮询，保证排队→安装→结果全程刷新
     _installPollCount = 0;
+    _installPollStartedAt = null;
     await loadData(apiContext, type);
   }
 

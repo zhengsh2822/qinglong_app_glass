@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qinglong_app/base/ui/app_text_field.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -13,19 +14,16 @@ import 'package:path/path.dart';
 import 'package:qinglong_app/utils/address_text.dart';
 import 'package:qinglong_app/utils/download_dir_utils.dart';
 import 'package:qinglong_app/utils/extension.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/app_card.dart';
 
 class ScriptDownloadPage extends ConsumerStatefulWidget {
   const ScriptDownloadPage({super.key});
-
   @override
   ConsumerState<ScriptDownloadPage> createState() => _ScriptDownloadPageState();
 }
 
 class _ScriptDownloadPageState extends ConsumerState<ScriptDownloadPage> {
   late TextEditingController controller;
-
   @override
   void initState() {
     controller = TextEditingController(text: "");
@@ -34,7 +32,6 @@ class _ScriptDownloadPageState extends ConsumerState<ScriptDownloadPage> {
   }
 
   FocusNode focusNode = FocusNode();
-
   @override
   Widget build(BuildContext context) {
     final Widget bodyContent = Container(
@@ -44,14 +41,12 @@ class _ScriptDownloadPageState extends ConsumerState<ScriptDownloadPage> {
         children: [
           const TitleWidget("远程地址"),
           const SizedBox(height: 15),
-          TextField(
-            contextMenuBuilder: copyableEditableTextMenu,
+          AppTextField(
             focusNode: focusNode,
             controller: controller,
             maxLines: 3,
             minLines: 1,
-            decoration: const InputDecoration(hintText: "请输入远程地址"),
-            autofocus: false,
+            hintText: "请输入远程地址",
           ),
         ],
       ),

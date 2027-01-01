@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:qinglong_app/base/ui/app_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
 import 'package:qinglong_app/base/http/http.dart';
@@ -19,7 +20,6 @@ import 'package:qinglong_app/module/login/user_bean.dart';
 import 'package:qinglong_app/module/others/two_factor_sheet.dart';
 import 'package:qinglong_app/module/subscribe/add_subscribe_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 
 /// 两步验证按钮宽度（页面私有令牌，ADR-0009）：壁纸模式撑满卡片（壁纸版写法），
 /// 其它外观按内容自适应（主题版写法）
@@ -32,7 +32,6 @@ final AppToken<double?> _twoFactorButtonWidth = AppToken(
 
 class UpdatePasswordPage extends ConsumerStatefulWidget {
   const UpdatePasswordPage({super.key});
-
   @override
   ConsumerState<UpdatePasswordPage> createState() => _UpdatePasswordPageState();
 }
@@ -43,13 +42,11 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _passwordAgainController =
       TextEditingController();
-
   FocusNode focusNode = FocusNode();
 
   /// 两步验证状态：null = 无法读取（老面板 / 应用密钥登录）
   bool? _twoFactorActivated;
   bool _loadingTwoFactor = true;
-
   @override
   void initState() {
     super.initState();
@@ -71,39 +68,32 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         const SizedBox(height: 15),
         const TitleWidget("用户名", required: true),
         const SizedBox(height: 10),
-        TextField(
-          contextMenuBuilder: copyableEditableTextMenu,
+        AppTextField(
           focusNode: focusNode,
           controller: _nameController,
-          decoration: const InputDecoration(hintText: "请输入用户名"),
-          autofocus: false,
+          hintText: "请输入用户名",
         ),
         const SizedBox(height: 15),
         const TitleWidget("新密码", required: true),
         const SizedBox(height: 10),
-        TextField(
-          contextMenuBuilder: copyableEditableTextMenu,
+        AppTextField(
           obscureText: true,
           controller: _passwordController,
           maxLines: 1,
-          decoration: const InputDecoration(hintText: "请输入新密码"),
-          autofocus: false,
+          hintText: "请输入新密码",
         ),
         const SizedBox(height: 15),
         const TitleWidget("再次输入新密码", required: true),
         const SizedBox(height: 10),
-        TextField(
-          contextMenuBuilder: copyableEditableTextMenu,
+        AppTextField(
           obscureText: true,
           maxLines: 1,
           controller: _passwordAgainController,
-          decoration: const InputDecoration(hintText: "再次输入新密码"),
-          autofocus: false,
+          hintText: "再次输入新密码",
         ),
         const SizedBox(height: 15),
       ],
     );
-
     final Widget scaffold = Scaffold(
       // 壁纸模式页面底色恒透明；主题版：赛博透明 / 其它外观用主题默认底色
       backgroundColor: ref.watch(themeProvider).themeColor.scaffoldBg(),
@@ -167,12 +157,10 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
       "密码不能为空".toast();
       return;
     }
-
     if (_passwordAgainController.text != _passwordController.text) {
       "两次输入的密码不一致".toast();
       return;
     }
-
     commitReal();
   }
 
@@ -183,10 +171,8 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
       context,
     ).updatePassword(name, password);
     if (!mounted) return;
-
     if (response.success) {
       "更新成功".toast();
-
       if (!SingleAccountPageState.ofUserInfo(context).useSecretLogined) {
         SingleAccountPageState.ofUserInfo(context).updateUserName(
           SingleAccountPageState.ofUserInfo(context).host ?? "",
@@ -215,7 +201,6 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
       });
       return;
     }
-
     HttpResponse<UserBean> response = await SingleAccountPageState.ofApi(
       context,
     ).user();
@@ -233,7 +218,6 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
       "应用密钥登录的账号不支持两步验证".toast();
       return;
     }
-
     final bool? ok = await showTwoFactorSheet(context);
     if (!mounted) return;
     if (ok == true) {
@@ -252,7 +236,6 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
     );
     if (!mounted) return;
     if (confirmed != true) return;
-
     HttpResponse<String> response = await SingleAccountPageState.ofApi(context)
         .twoFactorDeactivate();
     if (!mounted) return;
@@ -286,7 +269,6 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         : activated == null
         ? "无法读取状态"
         : (activated ? "已启用" : "未启用");
-
     // 两步验证卡片：内容四种外观共用，外壳按外观分流
     // （壁纸模式 GlassCard(margin) + Padding，上下各 15 留白；其它外观 OtherPageCard）
     final Widget content = Column(
@@ -329,7 +311,6 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         if (wallpaperMode) const SizedBox(height: 15),
       ],
     );
-
     if (wallpaperMode) {
       return GlassCard(
         margin: const EdgeInsets.fromLTRB(15, 0, 15, 15),
@@ -339,7 +320,6 @@ class _UpdatePasswordPageState extends ConsumerState<UpdatePasswordPage>
         ),
       );
     }
-
     return OtherPageCard.continuous(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: content,

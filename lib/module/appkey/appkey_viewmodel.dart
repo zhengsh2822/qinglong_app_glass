@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:qinglong_app/base/base_viewmodel.dart';
 import 'package:qinglong_app/base/http/http.dart';
+import 'package:qinglong_app/base/ui/scope_picker.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
 
@@ -71,72 +72,26 @@ class AppKeyViewModel extends BaseViewModel {
     }
   }
 
+  /// key/label 映射唯一来源为 base/ui/scope_picker.dart 的 [kScopeOptions]，
+  /// 与 AI 设置「应用授权」共用同一映射，避免两份表逐渐漂移。
+  static final Map<String, String> _keyToLabel = <String, String>{
+    for (final ScopeOption o in kScopeOptions) o.key: o.label,
+  };
+
+  static final Map<String, String> _labelToKey = <String, String>{
+    for (final ScopeOption o in kScopeOptions) o.label: o.key,
+  };
+
   static List<String> getScopeNames(List<dynamic>? scopeKeys) {
-    //"crons","envs","configs","scripts","logs","dependencies","subscriptions","system","dashboard"
-    //配置文件脚本管理环境变量任务日志订阅管理
-    Map<String, String> keyMaps = {
-      "crons": "定时任务",
-      "envs": "环境变量",
-      "configs": "配置文件",
-      "scripts": "脚本管理",
-      "logs": "任务日志",
-      "dependencies": "依赖管理",
-      "subscriptions": "订阅管理",
-      "system": "系统信息",
-      // 青龙 2.22 新增 scope
-      "dashboard": "仪表盘",
-      // 青龙 2.25 新增只读 scope（:read 仅允许 GET 读取）
-      "crons:read": "定时任务（只读）",
-      "envs:read": "环境变量（只读）",
-      "configs:read": "配置文件（只读）",
-      "scripts:read": "脚本管理（只读）",
-      "logs:read": "任务日志（只读）",
-      "dependencies:read": "依赖管理（只读）",
-      "subscriptions:read": "订阅管理（只读）",
-      "dashboard:read": "仪表盘（只读）",
-    };
-
-    List<String> result = [];
-
     if (scopeKeys == null) return [];
-    // 未识别的自定义 scope key 原样返回（青龙新增权限时无需等 App 更新，
-    // 手动输入的自定义 key 也能正常展示）
-    result.addAll(
-      scopeKeys.map((e) => keyMaps[e.toString()] ?? e.toString()).toList(),
-    );
-
-    return result;
+    // 未识别的自定义 scope key 原样返回（保持原行为）
+    return <String>[
+      for (final e in scopeKeys) _keyToLabel[e.toString()] ?? e.toString(),
+    ];
   }
 
   static List<String> getScopeKeys(List<String> scopeNames) {
-    //"crons","envs","configs","scripts","logs","dependencies","subscriptions","system","dashboard"
-    //配置文件脚本管理环境变量任务日志订阅管理
-    Map<String, String> keyMaps = {
-      "定时任务": "crons",
-      "环境变量": "envs",
-      "配置文件": "configs",
-      "脚本管理": "scripts",
-      "任务日志": "logs",
-      "依赖管理": "dependencies",
-      "订阅管理": "subscriptions",
-      "系统信息": "system",
-      // 青龙 2.22 新增 scope
-      "仪表盘": "dashboard",
-      // 青龙 2.25 新增只读 scope
-      "定时任务（只读）": "crons:read",
-      "环境变量（只读）": "envs:read",
-      "配置文件（只读）": "configs:read",
-      "脚本管理（只读）": "scripts:read",
-      "任务日志（只读）": "logs:read",
-      "依赖管理（只读）": "dependencies:read",
-      "订阅管理（只读）": "subscriptions:read",
-      "仪表盘（只读）": "dashboard:read",
-    };
-
-    List<String> result = [];
-
-    result.addAll(scopeNames.map((e) => keyMaps[e.toString()] ?? "").toList());
-
-    return result;
+    // 未识别的中文名沿用原返回值 ''（调用方兼容）
+    return <String>[for (final e in scopeNames) _labelToKey[e] ?? ''];
   }
 }

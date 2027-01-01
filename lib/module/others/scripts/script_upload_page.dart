@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:qinglong_app/base/ui/app_text_field.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
@@ -14,19 +15,16 @@ import 'package:qinglong_app/module/task/add_task_page.dart';
 import 'package:qinglong_app/module/task/task_bean.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/base/ui/app_page_route.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/app_card.dart';
 
 class ScriptUploadPage extends ConsumerStatefulWidget {
   const ScriptUploadPage({super.key});
-
   @override
   ConsumerState<ScriptUploadPage> createState() => ScriptUploadPageState();
 }
 
 class ScriptUploadPageState extends ConsumerState<ScriptUploadPage> {
   final TextEditingController _nameController = TextEditingController();
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -51,11 +49,9 @@ class ScriptUploadPageState extends ConsumerState<ScriptUploadPage> {
                 const SizedBox(height: 30),
                 const TitleWidget("脚本名称"),
                 const SizedBox(height: 10),
-                TextField(
-                  contextMenuBuilder: copyableEditableTextMenu,
+                AppTextField(
                   controller: _nameController,
-                  decoration: const InputDecoration(hintText: "上传脚本可自动识别脚本名称"),
-                  autofocus: false,
+                  hintText: "上传脚本可自动识别脚本名称",
                 ),
                 const SizedBox(height: 30),
                 UploadScriptWidget(
@@ -87,14 +83,12 @@ class ScriptUploadPageState extends ConsumerState<ScriptUploadPage> {
   }
 
   GlobalKey<UploadScriptWidgetState> fileKey = GlobalKey();
-
   void submit(BuildContext context) async {
     try {
       if (_nameController.text.isEmpty) {
         "请输入文件名称".toast();
         return;
       }
-
       if (fileKey.currentState?.file == null) {
         Navigator.of(context)
             .pushNamed(
@@ -124,10 +118,8 @@ class ScriptUploadPageState extends ConsumerState<ScriptUploadPage> {
         if (!context.mounted) return;
         if (response.success) {
           "提交成功".toast();
-
           String command =
               "task ${fileKey.currentState?.scriptPath}${(fileKey.currentState?.scriptPath != null && fileKey.currentState!.scriptPath.isNotEmpty) ? separator : ""}${_nameController.text} ";
-
           String? cron = getCronString(content, _nameController.text);
           Navigator.of(context)
               .push(
@@ -163,7 +155,6 @@ class ScriptUploadPageState extends ConsumerState<ScriptUploadPage> {
       RegExp regExp = RegExp(reg);
       RegExpMatch? result = regExp.firstMatch(pre);
       String? find = result?[0]?.replaceAll(fileName, "").trim();
-
       String regNext =
           "([\\d\\*]*[\\*-\\/,\\d]*[\\d\\*] ){4,5}[\\d\\*]*[\\*-\\/,\\d]*[\\d\\*]( |,|\")";
       RegExp regExpNext = RegExp(regNext);

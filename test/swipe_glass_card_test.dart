@@ -12,6 +12,11 @@ import 'package:qinglong_app/base/ui/cyber/cyber_slidable.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
 import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
 import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
+import 'package:qinglong_app/base/ui/prism_liquid_card.dart';
+import 'package:prism_ui/prism_ui.dart' as prism;
+import 'package:qinglong_app/base/sp_const.dart';
+import 'package:qinglong_app/utils/sp_utils.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const Color _cyan = Color(0xFF00F0FF);
 const Color _amber = Color(0xFFFFC107);
@@ -329,21 +334,33 @@ void main() {
     expect(button.innerGap, 6);
   });
 
-  testWidgets('壁纸模式：毛玻璃外壳，主题版参数都不生效', (tester) async {
+  testWidgets('壁纸模式毛玻璃：prism 清透棱镜外壳（无 OptimizedFrostedGlass），主题版参数与滑动层保留', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await SpUtil.getInstance();
+    await SpUtil.putBool(spCardGlassEnabled, true);
+
     await tester.pumpWidget(
       _host(mode: modeWallpaper, colors: WallpaperThemeColors(), card: _card()),
     );
+    for (int i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
 
-    expect(find.byType(OptimizedFrostedGlass), findsOneWidget);
+    expect(find.byType(PrismLiquidCardShell), findsOneWidget);
+    expect(find.byType(prism.LiquidGlass), findsOneWidget);
+    expect(find.byType(OptimizedFrostedGlass), findsNothing);
     expect(find.byType(CapsuleGlowCard), findsNothing);
     expect(find.byType(CyberSlidable), findsOneWidget);
     expect(find.text('壁纸版内容'), findsOneWidget);
     expect(find.text('主题版内容'), findsNothing);
-    // 默认外壳没有顶部高光
-    expect(_hasTopHighlight(tester), isFalse);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('壁纸模式 topHighlight：外壳顶部加白色渐变高光', (tester) async {
+  testWidgets('壁纸模式 topHighlight：prism 毛玻璃卡不叠白渐变，纯色卡（sigma<=0）保留原描边与高光', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await SpUtil.getInstance();
+    await SpUtil.putBool(spCardGlassEnabled, true);
+
     await tester.pumpWidget(
       _host(
         mode: modeWallpaper,
@@ -351,8 +368,27 @@ void main() {
         card: _card(topHighlight: true),
       ),
     );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(PrismLiquidCardShell), findsOneWidget);
+    expect(_hasTopHighlight(tester), isFalse);
 
+    // 切到纯色卡样式：回到原 OptimizedFrostedGlass 路径，topHighlight 保留
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await SpUtil.putBool(spCardGlassEnabled, false);
+    await tester.pumpWidget(
+      _host(
+        mode: modeWallpaper,
+        colors: WallpaperThemeColors(),
+        card: _card(topHighlight: true),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(PrismLiquidCardShell), findsNothing);
+    expect(find.byType(OptimizedFrostedGlass), findsOneWidget);
     expect(_hasTopHighlight(tester), isTrue);
+
+    await SpUtil.putBool(spCardGlassEnabled, true);
   });
 }
 

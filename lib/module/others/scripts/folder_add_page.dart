@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:qinglong_app/base/ui/app_text_field.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
@@ -8,19 +9,16 @@ import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/upload_script_widget.dart';
 import 'package:qinglong_app/module/subscribe/add_subscribe_page.dart';
 import 'package:qinglong_app/utils/extension.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/app_card.dart';
 
 class FloderAddPage extends ConsumerStatefulWidget {
   const FloderAddPage({super.key});
-
   @override
   ConsumerState<FloderAddPage> createState() => ScriptUploadPageState();
 }
 
 class ScriptUploadPageState extends ConsumerState<FloderAddPage> {
   final TextEditingController _nameController = TextEditingController();
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -45,12 +43,7 @@ class ScriptUploadPageState extends ConsumerState<FloderAddPage> {
                 const SizedBox(height: 30),
                 const TitleWidget("文件夹名称"),
                 const SizedBox(height: 10),
-                TextField(
-                  contextMenuBuilder: copyableEditableTextMenu,
-                  controller: _nameController,
-                  decoration: const InputDecoration(hintText: "请输入文件夹名称"),
-                  autofocus: false,
-                ),
+                AppTextField(controller: _nameController, hintText: "请输入文件夹名称"),
                 const SizedBox(height: 30),
                 UploadScriptWidget(
                   key: fileKey,
@@ -80,14 +73,12 @@ class ScriptUploadPageState extends ConsumerState<FloderAddPage> {
   }
 
   GlobalKey<UploadScriptWidgetState> fileKey = GlobalKey();
-
   void submit(BuildContext context) async {
     try {
       if (_nameController.text.isEmpty) {
         "请输入文件夹名称".toast();
         return;
       }
-
       addFloder(context, fileKey.currentState?.scriptPath ?? "");
     } catch (e) {
       e.toString().toast();

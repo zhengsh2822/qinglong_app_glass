@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:async';
 
 import 'package:qinglong_app/utils/sp_utils.dart';
+import 'package:synchronized/synchronized.dart';
 
 /// 会话的一段时间窗口（按块读盘结果）。
 class AgentSessionWindow {
@@ -37,6 +38,9 @@ class AgentSessionWindow {
 /// 升级后首次读取时统一清理，绝不跨账号接管。
 class AgentSessionStore {
   AgentSessionStore._();
+
+  /// 串行化分块写入、历史写入与清空，防止清空途中旧异步落盘重建 `:meta` 复活旧记录。
+  static final Lock _writeLock = Lock();
 
   /// 会话保留天数，设置页可选 1/3/7 天，过期自动清理。
   static const String keepDaysKey = 'agent_session_keep_days';
@@ -86,9 +90,29 @@ class AgentSessionStore {
     return h;
   }
 
+  static const String _remoteSessionIdPrefix = 'qas.remote.sessionId.';
+
   static String _metaKey(String p) => '$p:meta';
   static String _entryChunkKey(String p, int i) => '$p:e:$i';
   static String _historyChunkKey(String p, int i) => '$p:h:$i';
+  static String _remoteSessionIdKey(String sessionKey) =>
+      '$_remoteSessionIdPrefix$sessionKey';
+
+  /// 远程服务会话 ID（按后端 label + 账号槽位 + 面板 host 隔离）。
+  static String loadRemoteSessionId(String sessionKey) =>
+      SpUtil.getString(_remoteSessionIdKey(sessionKey));
+
+  static Future<void> saveRemoteSessionId(
+    String sessionKey,
+    String sessionId,
+  ) async {
+    final String storageKey = _remoteSessionIdKey(sessionKey);
+    if (sessionId.trim().isEmpty) {
+      await SpUtil.remove(storageKey);
+    } else {
+      await SpUtil.putString(storageKey, sessionId);
+    }
+  }
 
   /// v3 单 key（仅用于迁移）
   static String _legacyKeyOf(String key) => key.startsWith('agent_session_v5_')
@@ -197,34 +221,36 @@ class AgentSessionStore {
     String key,
     List<Map<String, dynamic>> entries, {
     required int atIndex,
-  }) async {
-    if (entries.isEmpty) return;
-    final Map<String, dynamic> meta =
-        _readMeta(key) ?? <String, dynamic>{};
-    int i = 0;
-    while (i < entries.length) {
-      final int abs = atIndex + i;
-      final int chunk = abs ~/ entryChunkSize;
-      final int offset = abs % entryChunkSize;
-      final List<Map<String, dynamic>> merged =
-          offset == 0
-              ? <Map<String, dynamic>>[]
-              : _readChunk(_entryChunkKey(key, chunk));
-      while (i < entries.length && merged.length < entryChunkSize) {
-        merged.add(entries[i]);
-        i++;
+  }) {
+    if (entries.isEmpty) return Future<void>.value();
+    return _writeLock.synchronized(() async {
+      final Map<String, dynamic> meta =
+          _readMeta(key) ?? <String, dynamic>{};
+      int i = 0;
+      while (i < entries.length) {
+        final int abs = atIndex + i;
+        final int chunk = abs ~/ entryChunkSize;
+        final int offset = abs % entryChunkSize;
+        final List<Map<String, dynamic>> merged =
+            offset == 0
+                ? <Map<String, dynamic>>[]
+                : _readChunk(_entryChunkKey(key, chunk));
+        while (i < entries.length && merged.length < entryChunkSize) {
+          merged.add(entries[i]);
+          i++;
+        }
+        await SpUtil.putString(
+          _entryChunkKey(key, chunk),
+          jsonEncode(merged),
+        );
       }
-      await SpUtil.putString(
-        _entryChunkKey(key, chunk),
-        jsonEncode(merged),
+      await _writeMeta(
+        key,
+        meta,
+        entryCount: atIndex + entries.length,
+        savedAt: DateTime.now().millisecondsSinceEpoch,
       );
-    }
-    await _writeMeta(
-      key,
-      meta,
-      entryCount: atIndex + entries.length,
-      savedAt: DateTime.now().millisecondsSinceEpoch,
-    );
+    });
   }
 
   /// 读取全部模型历史（用于内置后端恢复上下文）。
@@ -245,42 +271,48 @@ class AgentSessionStore {
   static Future<void> saveHistory(
     String key,
     List<Map<String, dynamic>> history,
-  ) async {
-    final Map<String, dynamic> meta =
-        _readMeta(key) ?? <String, dynamic>{};
-    if (history.isEmpty) {
+  ) {
+    return _writeLock.synchronized(() async {
+      final Map<String, dynamic>? existing = _readMeta(key);
+      if (history.isEmpty && existing == null) return;
+      final Map<String, dynamic> meta =
+          existing ?? <String, dynamic>{};
+      if (history.isEmpty) {
+        await _writeMeta(
+          key,
+          meta,
+          historyCount: 0,
+          savedAt: DateTime.now().millisecondsSinceEpoch,
+        );
+        return;
+      }
+      final int prev = (meta['historyCount'] as num?)?.toInt() ?? 0;
+      final int chunkSize =
+          (meta['historyChunk'] as num?)?.toInt() ?? historyChunkSize;
+      // 最后一块可能被追加过：从上一块边界开始重写，保证块内内容完整
+      int abs = prev > 0 ? ((prev - 1) ~/ chunkSize) * chunkSize : 0;
+      while (abs < history.length) {
+        final int end =
+            abs + chunkSize > history.length ? history.length : abs + chunkSize;
+        await SpUtil.putString(
+          _historyChunkKey(key, abs ~/ chunkSize),
+          jsonEncode(history.sublist(abs, end)),
+        );
+        abs = end;
+      }
       await _writeMeta(
         key,
         meta,
-        historyCount: 0,
+        historyCount: history.length,
         savedAt: DateTime.now().millisecondsSinceEpoch,
       );
-      return;
-    }
-    final int prev = (meta['historyCount'] as num?)?.toInt() ?? 0;
-    final int chunkSize =
-        (meta['historyChunk'] as num?)?.toInt() ?? historyChunkSize;
-    // 最后一块可能被追加过：从上一块边界开始重写，保证块内内容完整
-    int abs = prev > 0 ? ((prev - 1) ~/ chunkSize) * chunkSize : 0;
-    while (abs < history.length) {
-      final int end =
-          abs + chunkSize > history.length ? history.length : abs + chunkSize;
-      await SpUtil.putString(
-        _historyChunkKey(key, abs ~/ chunkSize),
-        jsonEncode(history.sublist(abs, end)),
-      );
-      abs = end;
-    }
-    await _writeMeta(
-      key,
-      meta,
-      historyCount: history.length,
-      savedAt: DateTime.now().millisecondsSinceEpoch,
-    );
+    });
   }
 
-  static Future<void> clear(String key) async {
-    await _clearKey(key);
+  static Future<void> clear(String key) {
+    return _writeLock.synchronized(() async {
+      await _clearKey(key);
+    });
   }
 
   static Future<void> _clearKey(String key) async {
@@ -296,6 +328,7 @@ class AgentSessionStore {
       await SpUtil.remove(_historyChunkKey(key, c));
     }
     await SpUtil.remove(_metaKey(key));
+    await SpUtil.remove(_remoteSessionIdKey(key));
     final String legacy = _legacyKeyOf(key);
     if (legacy.isNotEmpty) await SpUtil.remove(legacy);
   }

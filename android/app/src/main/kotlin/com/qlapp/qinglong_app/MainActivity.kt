@@ -119,6 +119,53 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    // 息屏暂停悬浮时钟 50ms 刷新与 NTP 定时校准，亮屏立即恢复（保留原毫秒格式与精度，零样式变化）。
+    // 仅随悬浮窗开启注册、关闭注销，未开悬浮窗时零广播监听开销。
+    private var screenStateReceiver: BroadcastReceiver? = null
+
+    private fun registerScreenStateReceiver() {
+        if (screenStateReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    Intent.ACTION_SCREEN_OFF -> {
+                        timeHandler.removeCallbacks(timeRunnable)
+                        ntpSyncHandler.removeCallbacks(ntpSyncRunnable)
+                    }
+                    Intent.ACTION_SCREEN_ON -> {
+                        if (!isDestroyed && !isFinishing && floatingView != null) {
+                            timeHandler.removeCallbacks(timeRunnable)
+                            timeHandler.post(timeRunnable)
+                            ntpSyncHandler.removeCallbacks(ntpSyncRunnable)
+                            ntpSyncHandler.post(ntpSyncRunnable)
+                        }
+                    }
+                }
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(receiver, filter)
+        }
+        screenStateReceiver = receiver
+    }
+
+    private fun unregisterScreenStateReceiver() {
+        screenStateReceiver?.let {
+            try {
+                unregisterReceiver(it)
+            } catch (_: Exception) {
+                // 已注销时忽略
+            }
+        }
+        screenStateReceiver = null
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         
@@ -522,10 +569,13 @@ class MainActivity : FlutterFragmentActivity() {
                 // 应用进入后台，UI 不可见
                 // Flutter 端会通过 ProcessLifecycleObserver 收到 background 事件
             }
-            ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW,
+            ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
+                // 轻度内存紧张：只收缩未在屏图片 LRU 与部分过期/超额 HTTP 缓存，
+                // 避免一刀切清空图片和全部 HTTP 缓存导致回前台重解码/重拉耗电
+                lifecycleSink?.success("memory_pressure_light")
+            }
             ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> {
-                // 内存紧张，触发 Flutter 端清理缓存
-                // 通过 lifecycleSink 复用同一个 channel 推送内存压力事件
+                // 极度内存紧张：保留原彻底清理策略
                 lifecycleSink?.success("memory_pressure")
             }
         }
@@ -696,8 +746,11 @@ class MainActivity : FlutterFragmentActivity() {
         }
 
         floatingWindowManager?.addView(floatingView, floatingParams)
+        registerScreenStateReceiver()
+        timeHandler.removeCallbacks(timeRunnable)
         timeHandler.post(timeRunnable)
         // 开启悬浮窗即触发独立时间校准（立即一次 + 每 30 分钟周期校准）
+        ntpSyncHandler.removeCallbacks(ntpSyncRunnable)
         ntpSyncHandler.post(ntpSyncRunnable)
     }
 
@@ -710,6 +763,7 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private fun stopFloatingWindow() {
+        unregisterScreenStateReceiver()
         timeHandler.removeCallbacks(timeRunnable)
         ntpSyncHandler.removeCallbacks(ntpSyncRunnable)
         try {

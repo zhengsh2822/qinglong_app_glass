@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/appearance.dart';
+import 'package:qinglong_app/base/http/url.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/sp_const.dart';
@@ -15,6 +16,8 @@ import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/account_page_transition.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
+import 'package:qinglong_app/base/ui/card_glass_mode.dart';
+import 'package:qinglong_app/base/ui/prism_liquid_card.dart';
 import 'package:qinglong_app/base/ui/swipe_glass_card.dart';
 import 'package:qinglong_app/base/ui/shared_page_entrance.dart';
 import 'package:qinglong_app/base/userinfo_viewmodel.dart';
@@ -58,15 +61,12 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
   @override
   Widget build(BuildContext context) {
     final viewModel = getIt<MultiAccountUserInfoViewModel>();
-    // 有效账号槽位：host 非空 + 槽位单例已注册（删除账号后槽位会被重置为空）
+    // 有效账号槽位以本地持久化 tokenBeans 的 host 非空为准（不依赖槽位页面是否被 LazyIndexedStack 挂载）。
     // 注意：tokenBeans 是按"槽位下标"定位的，删除后槽位会留空，
     // 所以列表展示 index 与槽位 index 必须分开，避免串位。
     final List<int> usedSlots = [];
     for (int i = 0; i < viewModel.tokenBeans.length; i++) {
       if ((viewModel.tokenBeans[i].host ?? "").isEmpty) continue;
-      if (!getIt.isRegistered<UserInfoViewModel>(instanceName: i.toString())) {
-        continue;
-      }
       usedSlots.add(i);
     }
     // 第一个空闲槽位 → 唯一的"添加账号"入口；槽位满了就不显示（避免出现两个添加按钮）
@@ -173,9 +173,16 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
                         item = addAccount(context, freeSlot!);
                       } else {
                         final int slot = usedSlots[index];
-                        final userInfo = getIt<UserInfoViewModel>(
-                          instanceName: slot.toString(),
-                        );
+                        final userInfo =
+                            getIt.isRegistered<UserInfoViewModel>(
+                              instanceName: slot.toString(),
+                            )
+                            ? getIt<UserInfoViewModel>(
+                                instanceName: slot.toString(),
+                              )
+                            : SingleAccountPageState.buildUserInfoFromStorage(
+                                slot,
+                              );
                         item = GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
@@ -226,8 +233,13 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
     void switchOnce() {
       if (switched) return;
       switched = true;
-      if (navState != null && navState.mounted) {
-        navState.updateIndex(slot);
+      // 祖先链找不到时（例如跨层导航器推入），用 MultiAccountPageState 存活实例兜底，保证切换一定生效
+      final MultiAccountPageState? target =
+          (navState != null && navState.mounted)
+          ? navState
+          : MultiAccountPageState.activeInstance;
+      if (target != null && target.mounted) {
+        target.updateIndex(slot);
       }
     }
 
@@ -304,12 +316,18 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
         if (!sharedByOtherSlot) {
           viewModel.removeHistoryAccount(model.host);
         }
-        // 槽位单例可能已被清理过，查询前先判断注册状态，避免抛异常
+        // 槽位单例若未挂载（LazyIndexedStack 未实例化），直接清理本地 tokenBeans 持久化槽位；
+        // 已注册单例则走 clearCurrentInfo 同时重置内存与 Http 连接池。
         if (getIt.isRegistered<UserInfoViewModel>(
           instanceName: index.toString(),
         )) {
           getIt<UserInfoViewModel>(instanceName: index.toString())
               .clearCurrentInfo(index);
+        } else {
+          viewModel.removeTokenBean(index);
+          if (getIt.isRegistered<Url>(instanceName: index.toString())) {
+            getIt.unregister<Url>(instanceName: index.toString());
+          }
         }
         setState(() {});
       }
@@ -400,7 +418,7 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
     }
 
     final Rect rect = box.localToGlobal(Offset.zero) & box.size;
-    final double sigma = SpUtil.getDouble(spCardBlurSigma, defValue: 4);
+    const double sigma = kFixedGlassBlurSigma;
 
     HapticFeedback.lightImpact();
     pushAccountFlowRoute(
@@ -458,24 +476,33 @@ class _ChangeAccountPageState extends ConsumerState<ChangeAccountPage> {
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: KeyedSubtree(
               key: _addAccountKey,
-              child: OptimizedFrostedGlass(
-                sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
-                borderRadius: BorderRadius.circular(18),
-                child: Container(
-                  decoration: ShapeDecoration(
-                    color: Colors.transparent,
-                    shape: appCornerBorder(
+              child: ref.watch(cardGlassEnabledProvider)
+                  ? PrismLiquidCardShell(
                       radius: 18,
-                      side: BorderSide(color: CyberColors.cardStroke),
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(18),
+                        child: _buildAddAccountContent(accentColor),
+                      ),
+                    )
+                  : OptimizedFrostedGlass(
+                      sigma: 0,
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        decoration: ShapeDecoration(
+                          color: Colors.transparent,
+                          shape: appCornerBorder(
+                            radius: 18,
+                            side: BorderSide(color: CyberColors.cardStroke),
+                          ),
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(18),
+                          child: _buildAddAccountContent(accentColor),
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(18),
-                    child: _buildAddAccountContent(accentColor),
-                  ),
-                ),
-              ),
             ),
           ),
         ),

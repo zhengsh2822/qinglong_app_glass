@@ -6,6 +6,51 @@ import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/theme_scope.dart';
 
+/// 滑动操作按钮内部统一的「图标 + 文案」内容与字重唯一入口
+/// （`CyberSlidable` 与 `AppSlideButton` 共用，消除两套重复的图标/文字 Column 与 TextStyle）。
+///
+/// 历史 bug：两套滑钮各自写了 `const TextStyle(fontWeight: FontWeight.w500)`，导致设置里调
+/// 「字体粗细」（400/500/600/700）时滑出按钮文案纹丝不动。这里统一 watch [textWeightProvider]，
+/// 字号 11、图标尺寸默认 22、白色与 2px 间距均保持原视觉基准，只有字重跟随全局调节。
+class SlideActionContent extends ConsumerWidget {
+  final IconData icon;
+  final String label;
+  final double iconSize;
+
+  const SlideActionContent({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.iconSize = 22,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FontWeight fontWeight = FontWeight(ref.watch(textWeightProvider));
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: Colors.white, size: iconSize),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.clip,
+          softWrap: false,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 11,
+            fontWeight: fontWeight,
+            height: 1.1,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// 通用滑动操作按钮 — 圆角 + 主题自适应
 ///
 /// 风格：
@@ -93,27 +138,10 @@ class AppSlideButton extends StatelessWidget {
             child: Center(
               child: label == null
                   ? Icon(icon, color: Colors.white, size: iconSize)
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(icon, color: Colors.white, size: iconSize),
-                        if (label != null) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            label!,
-                            maxLines: 1,
-                            overflow: TextOverflow.clip,
-                            softWrap: false,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              height: 1.1,
-                            ),
-                          ),
-                        ],
-                      ],
+                  : SlideActionContent(
+                      icon: icon,
+                      label: label!,
+                      iconSize: iconSize,
                     ),
             ),
           ),

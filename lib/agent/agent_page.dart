@@ -7,6 +7,7 @@ import 'package:qinglong_app/agent/agent_backend_builtin.dart';
 import 'package:qinglong_app/agent/agent_backend_remote.dart';
 import 'package:qinglong_app/agent/agent_capability.dart';
 import 'package:qinglong_app/agent/agent_config.dart';
+import 'package:qinglong_app/agent/agent_context.dart';
 import 'package:qinglong_app/agent/agent_protocol.dart';
 import 'package:qinglong_app/agent/agent_session_store.dart';
 import 'package:qinglong_app/base/ui/agent_toast.dart';
@@ -24,6 +25,9 @@ import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/utils.dart';
 import 'package:qinglong_app/base/ui/app_card.dart';
+import 'package:prism_ui/prism_ui.dart' as prism;
+import 'package:prism_ui/color_scheme.dart' as prism_cs;
+import 'package:prism_ui/theme_data.dart' as prism_theme;
 
 class _ChatEntry {
   final bool fromUser;
@@ -66,7 +70,19 @@ class AgentPage extends ConsumerStatefulWidget {
   /// 为空时由页面上下文解析，避免跨账号读到同一份会话。
   final int? accountIndex;
 
-  const AgentPage({super.key, this.accountIndex});
+  /// 测试注入：模拟本地窗口读盘延迟（验证历史未恢复完成时的发送边界）。
+  final Future<AgentSessionWindow> Function(String key, int limit)?
+  sessionLoader;
+
+  /// 等待本地历史恢复的最大时长，超时后远程发送省略 `history` 走服务端兜底。
+  final Duration contextRestoreTimeout;
+
+  const AgentPage({
+    super.key,
+    this.accountIndex,
+    @visibleForTesting this.sessionLoader,
+    @visibleForTesting this.contextRestoreTimeout = kAgentContextRestoreTimeout,
+  });
 
   @override
   ConsumerState<AgentPage> createState() => _AgentPageState();
@@ -116,6 +132,16 @@ class _AgentPageState extends ConsumerState<AgentPage>
 
   /// 内置后端完整历史恢复（发送前 await，避免丢上下文）
   Future<void>? _historyReady;
+
+  /// 覆盖「本地 UI 条目恢复 + 模型历史恢复」的完整就绪 Future。
+  Future<void>? _contextReady;
+  bool _contextRestoreSucceeded = false;
+
+  /// 用户点过「清空会话」且尚未发送新消息：下一次远程发送必须显式传 `history: []`。
+  bool _contextCleared = false;
+
+  /// 后端初始化代际，防 `_reload` 重入时旧 `_initBackend` 回写新页面状态。
+  int _initToken = 0;
 
   bool _persisting = false;
   bool _persistPending = false;
@@ -272,46 +298,80 @@ class _AgentPageState extends ConsumerState<AgentPage>
   }
 
   Future<void> _initBackend() async {
-    final config = await AgentConfigStore.load();
-    final index = _accountIndex; // 已由页面上下文解析，固定不变
-    final AgentBackend backend;
-    if (config.backendType == AgentBackendType.builtin) {
-      backend = BuiltinAgentBackend(
-        config: config,
-        executor: QingLongToolExecutor(index, scopes: config.scopes),
+    final int token = ++_initToken;
+    final Completer<void> readyCompleter = Completer<void>();
+    _contextReady = readyCompleter.future;
+    _contextRestoreSucceeded = false;
+    try {
+      final config = await AgentConfigStore.load();
+      final index = _accountIndex; // 已由页面上下文解析，固定不变
+      if (!mounted || token != _initToken) return;
+      final AgentBackend backend;
+      if (config.backendType == AgentBackendType.builtin) {
+        backend = BuiltinAgentBackend(
+          config: config,
+          executor: QingLongToolExecutor(index, scopes: config.scopes),
+        );
+      } else {
+        final String remoteSessionKey = AgentSessionStore.keyFor(
+          AgentBackendType.remote.label,
+          index,
+          host: _accountHost,
+        );
+        backend = RemoteAgentBackend(
+          config: config,
+          initialSessionId: _contextCleared
+              ? ''
+              : AgentSessionStore.loadRemoteSessionId(remoteSessionKey),
+          onSessionIdChanged: (String sid) {
+            unawaited(
+              AgentSessionStore.saveRemoteSessionId(remoteSessionKey, sid),
+            );
+          },
+        );
+      }
+      _sessionKey = AgentSessionStore.keyFor(
+        backend.label,
+        index,
+        host: _accountHost,
       );
-    } else {
-      backend = RemoteAgentBackend(config: config);
-    }
-    _sessionKey = AgentSessionStore.keyFor(
-      backend.label,
-      index,
-      host: _accountHost,
-    );
 
-    // 先让页面立刻可用，再异步恢复会话与探测能力，避免初始化阻塞发送。
-    if (!mounted) return;
-    setState(() {
-      _backend = backend;
-      _ready = true;
-    });
+      // 先让页面立刻可用，再异步恢复会话与探测能力；恢复完成前发送会等 _contextReady。
+      setState(() {
+        _backend = backend;
+        _ready = true;
+      });
 
-    final int epoch = _sessionEpoch;
-    final String key = _effectiveSessionKey;
-    // 首帧同步预载可能因「存储档位与实际后端不一致」而读错 key：
-    // 不一致时按真实 key 重读；预载为空时再补一次异步读取。
-    if (key != _preloadedKey) {
-      await _restoreEntries(key, epoch, replace: true);
-    } else if (_entries.isEmpty) {
-      await _restoreEntries(key, epoch);
-    } else {
-      setState(() => _restoring = false);
+      final int epoch = _sessionEpoch;
+      final String key = _effectiveSessionKey;
+      // 首帧同步预载可能因「存储档位与实际后端不一致」而读错 key：
+      // 不一致时按真实 key 重读；预载为空时再补一次异步读取。
+      if (key != _preloadedKey || _entries.isEmpty) {
+        setState(() => _restoring = true);
+        await _restoreEntries(key, epoch);
+      } else {
+        setState(() => _restoring = false);
+      }
+      if (!mounted || _backend != backend || epoch != _sessionEpoch) return;
+      _scrollToBottom(force: true);
+      // 模型上下文恢复纳入同一个 _contextReady，发送前统一等待，避免半恢复状态。
+      final historyFuture = _restoreHistory(backend, key);
+      _historyReady = historyFuture;
+      await historyFuture;
+      if (!mounted || _backend != backend || epoch != _sessionEpoch) return;
+      _contextRestoreSucceeded = true;
+      unawaited(_detectCapabilities(backend, index));
+    } catch (_) {
+      // 恢复异常时不把不完整窗口当作完整上下文发给 Core，发送侧会省略 history 兜底。
+      if (mounted && token == _initToken) {
+        setState(() {
+          _restoring = false;
+          _contextRestoreSucceeded = false;
+        });
+      }
+    } finally {
+      if (!readyCompleter.isCompleted) readyCompleter.complete();
     }
-    if (!mounted || _backend != backend || epoch != _sessionEpoch) return;
-    _scrollToBottom(force: true);
-    // 模型上下文（完整历史）后台恢复；发送前会 await，通常此时已完成
-    _historyReady = _restoreHistory(backend, key);
-    unawaited(_detectCapabilities(backend, index));
   }
 
   /// 首帧同步预载最近会话：后端档位可同步读取，不需要等 API Key 解密。
@@ -339,54 +399,54 @@ class _AgentPageState extends ConsumerState<AgentPage>
   }
 
   /// 只恢复消息列表（不依赖后端实例），供预载与真实 key 校正复用。
-  Future<void> _restoreEntries(
-    String key,
-    int epoch, {
-    bool replace = false,
-  }) async {
+  Future<void> _restoreEntries(String key, int epoch) async {
+    // 记录读盘前已存在的条目：读盘期间超时/并发送入的新消息必须保留并排在恢复结果之后。
+    final List<_ChatEntry> oldItems = List<_ChatEntry>.of(_entries);
     // 按块读盘：只解最近 _pageSize 条，内存不加载整段会话
-    final AgentSessionWindow win = await AgentSessionStore.loadRecent(
-      key,
-      limit: _pageSize,
-    );
+    final AgentSessionWindow win = widget.sessionLoader != null
+        ? await widget.sessionLoader!(key, _pageSize)
+        : await AgentSessionStore.loadRecent(key, limit: _pageSize);
     if (!mounted || epoch != _sessionEpoch) return;
-    if (replace && _entries.isNotEmpty) {
-      // 预载到了错误档位的会话：丢弃，避免串记录
-      setState(() {
-        _entries.clear();
-        _windowStart = 0;
-        _persistedCount = 0;
-      });
-    }
-    // 只在页面上还没有消息时才填充，避免把用户刚发的消息覆盖掉
-    if (_entries.isEmpty) {
-      final List<_ChatEntry> parsed = <_ChatEntry>[];
-      for (final e in win.entries) {
-        parsed.add(_ChatEntry.fromJson(e));
-      }
-      setState(() {
-        _entries.addAll(parsed);
-        _windowStart = win.startIndex;
-        _persistedCount = win.total;
-        _restoring = false;
-      });
-    } else {
-      setState(() => _restoring = false);
-    }
+    final List<_ChatEntry> freshItems = _entries
+        .where((e) => !oldItems.any((old) => identical(old, e)))
+        .toList();
+    final List<_ChatEntry> parsed = <_ChatEntry>[
+      for (final e in win.entries) _ChatEntry.fromJson(e),
+    ];
+    setState(() {
+      _entries
+        ..clear()
+        ..addAll(parsed)
+        ..addAll(freshItems);
+      _windowStart = win.startIndex;
+      _persistedCount = win.total;
+      _restoring = false;
+    });
+    if (freshItems.isNotEmpty) _schedulePersist();
   }
 
   /// 后台恢复内置后端的完整对话历史（按块读盘 + 大 JSON 后台解码）
   Future<void> _restoreHistory(AgentBackend backend, String key) async {
     if (backend is! BuiltinAgentBackend) return;
     final int epoch = _sessionEpoch;
+    final int initialCount = backend.historySnapshot().length;
     final history = await AgentSessionStore.loadHistory(key);
     if (!mounted || _backend != backend || epoch != _sessionEpoch) return;
-    backend.restoreHistory(history);
+    final current = backend.historySnapshot();
+    final additions = current.length > initialCount
+        ? current.sublist(initialCount)
+        : const <Map<String, dynamic>>[];
+    backend.restoreHistory(<Map<String, dynamic>>[...history, ...additions]);
   }
 
   /// 反向列表滑到顶部附近：从磁盘读上一页更早记录
   void _onScrollLoadEarlier() {
-    if (!_scroll.hasClients || _loadingEarlier || _windowStart <= 0) return;
+    if (_restoring ||
+        !_scroll.hasClients ||
+        _loadingEarlier ||
+        _windowStart <= 0) {
+      return;
+    }
     final ScrollPosition p = _scroll.position;
     if (p.pixels < p.maxScrollExtent - 240) return;
     unawaited(_loadEarlier());
@@ -457,6 +517,7 @@ class _AgentPageState extends ConsumerState<AgentPage>
     await _persist();
     _persistTimer?.cancel();
     _sessionEpoch++;
+    _initToken++;
     _subscription?.cancel();
     _backend?.dispose();
     setState(() {
@@ -467,6 +528,8 @@ class _AgentPageState extends ConsumerState<AgentPage>
       _windowStart = 0;
       _persistedCount = 0;
       _historyReady = null;
+      _contextReady = null;
+      _contextRestoreSucceeded = false;
       _restoring = true;
     });
     await _initBackend();
@@ -492,8 +555,8 @@ class _AgentPageState extends ConsumerState<AgentPage>
 
   Future<void> _persistNow() async {
     final key = _effectiveSessionKey;
-    // 还没完成初始化（key 仍是占位值）时不写，避免落到错误 key
-    if (key == 'ai_session_default') return;
+    // 初始化未完成或本地历史仍在恢复时不落盘，避免以错误下标覆盖原会话块。
+    if (key == 'ai_session_default' || _restoring) return;
     final int epoch = _sessionEpoch;
     final backend = _backend;
     try {
@@ -510,7 +573,8 @@ class _AgentPageState extends ConsumerState<AgentPage>
         if (epoch != _sessionEpoch) return;
         _persistedCount += fresh.length;
       }
-      if (backend is BuiltinAgentBackend) {
+      if (backend is BuiltinAgentBackend &&
+          (_entries.isNotEmpty || _persistedCount > 0)) {
         await AgentSessionStore.saveHistory(key, backend.historySnapshot());
       }
     } catch (_) {
@@ -522,19 +586,39 @@ class _AgentPageState extends ConsumerState<AgentPage>
     _persistTimer?.cancel();
     _sessionEpoch++;
     final key = _effectiveSessionKey;
-    await AgentSessionStore.clear(key);
-    if (_backend is BuiltinAgentBackend) {
-      (_backend as BuiltinAgentBackend).restoreHistory(
-        <Map<String, dynamic>>[],
-      );
+    final backend = _backend;
+    // 立即重置后端内存上下文（远程 sessionId 归零并丢弃未返回旧请求），
+    // 同时置标志确保下一次远程发送显式带 history: [] 清空 Core 端继承快照。
+    if (backend is RemoteAgentBackend) {
+      backend.resetSession();
+    } else if (backend is BuiltinAgentBackend) {
+      backend.restoreHistory(<Map<String, dynamic>>[]);
     }
-    setState(() {
-      _entries.clear();
-      _pendingAction = null;
-      _windowStart = 0;
-      _persistedCount = 0;
-      _historyReady = null;
-    });
+    await _subscription?.cancel();
+    _subscription = null;
+    if (mounted) {
+      setState(() {
+        _entries.clear();
+        _pendingAction = null;
+        _windowStart = 0;
+        _persistedCount = 0;
+        _historyReady = null;
+        _busy = false;
+        _restoring = false;
+        _contextRestoreSucceeded = true;
+        _contextCleared = true;
+      });
+    }
+    await AgentSessionStore.clear(key);
+    // 兜底清理初始化未完成时按占位 key 清空的盲区（远程 sessionId 绝不残留）。
+    await AgentSessionStore.saveRemoteSessionId(
+      AgentSessionStore.keyFor(
+        AgentBackendType.remote.label,
+        _accountIndex,
+        host: _accountHost,
+      ),
+      '',
+    );
   }
 
   /// 定位到最新记录。反向列表下 offset 0 即底部，用 jumpTo 无滚动过程；
@@ -547,6 +631,38 @@ class _AgentPageState extends ConsumerState<AgentPage>
     });
   }
 
+  /// 构建远程 `history`：按引用排除本次正要发送的用户消息（同文本重复问也不误删旧句），
+  /// 其余过滤与 30 条截断交给共用的 [resolveAgentSendHistory]。
+  List<Map<String, String>>? _buildHistoryForRemote({
+    required bool restoreCompleted,
+    _ChatEntry? currentEntry,
+  }) {
+    final sources = <AgentContextSource>[
+      for (final e in _entries)
+        if (currentEntry == null || !identical(e, currentEntry))
+          (
+            fromUser: e.fromUser,
+            text: e.text,
+            hasCandidates: e.candidates.isNotEmpty,
+          ),
+    ];
+    return resolveAgentSendHistory(
+      contextCleared: _contextCleared,
+      restoreCompleted: restoreCompleted,
+      entries: sources,
+      excludeLatestUser: false,
+    );
+  }
+
+  Future<void> _waitContextFutures() async {
+    final ready = _contextReady;
+    if (ready != null) await ready;
+    // _initBackend 在 _contextReady 完成前设置 _historyReady，这里兜底再读一次，
+    // 保证两条恢复链任意一条尚未完成都不会被漏等。
+    final history = _historyReady;
+    if (history != null) await history;
+  }
+
   Future<void> _send() async {
     final text = _input.text.trim();
     if (text.isEmpty || _busy) return;
@@ -555,18 +671,25 @@ class _AgentPageState extends ConsumerState<AgentPage>
       '正在初始化，请稍候…'.toast();
       return;
     }
-    // 历史上下文可能还在按块恢复：等它完成再发送，避免模型丢上下文
-    final historyReady = _historyReady;
-    if (historyReady != null) {
-      try {
-        await historyReady;
-      } catch (_) {}
-      if (!mounted) return;
+
+    // 本地历史恢复竞态防护：等待 UI 条目 + 后端模型历史都恢复完成。
+    // 超时仍未完成时远程档返回 null（省略 history，走服务端记忆兜底），绝不误传 [] 清掉 Core。
+    bool restoreCompleted = true;
+    if (!_contextCleared) {
+      final restoreOk = await waitForAgentContextRestore(
+        contextReady: _waitContextFutures(),
+        timeout: widget.contextRestoreTimeout,
+      );
+      if (!mounted || !identical(_backend, backend)) return;
+      restoreCompleted = restoreOk && _contextRestoreSucceeded && !_restoring;
     }
+
     _input.clear();
     _subscription?.cancel();
+    final currentEntry = _ChatEntry(fromUser: true, text: text);
+    final int sendEpoch = _sessionEpoch;
     setState(() {
-      _entries.add(_ChatEntry(fromUser: true, text: text));
+      _entries.add(currentEntry);
       _busy = true;
       _pendingAction = null;
       _trimWindow();
@@ -574,75 +697,85 @@ class _AgentPageState extends ConsumerState<AgentPage>
     _scrollToBottom(force: true);
     _schedulePersist();
 
-    _subscription = backend
-        .send(text)
-        .listen(
-          (event) {
-            if (!mounted) return;
-            setState(() {
-              switch (event.type) {
-                case AgentEventType.candidates:
-                  _entries.add(
-                    _ChatEntry(
-                      fromUser: false,
-                      text: event.text,
-                      candidates: event.candidates,
-                    ),
-                  );
-                  break;
-                case AgentEventType.needConfirmation:
-                  _pendingAction = event.pending;
-                  if (event.text.isNotEmpty) {
-                    _entries.add(_ChatEntry(fromUser: false, text: event.text));
-                  }
-                  break;
-                case AgentEventType.error:
-                  _entries.add(
-                    _ChatEntry(
-                      fromUser: false,
-                      text: event.text,
-                      isError: true,
-                    ),
-                  );
-                  break;
-                default:
-                  if (event.text.isNotEmpty) {
-                    _entries.add(_ChatEntry(fromUser: false, text: event.text));
-                  }
-              }
-              _trimWindow();
-            });
-            _scrollToBottom();
-            _schedulePersist();
-          },
-          onError: (Object error) {
-            if (!mounted) return;
-            setState(() {
+    // 不改变 AgentBackend 抽象签名：仅实现了可选接口的后端（远程档）走 history，
+    // 内置档等其他实现保持原样调用 send(text)。
+    final Stream<AgentEvent> stream;
+    if (backend is ContextAwareAgentBackend) {
+      final history = _buildHistoryForRemote(
+        restoreCompleted: restoreCompleted,
+        currentEntry: currentEntry,
+      );
+      // 标志仅在本次显式空数组随请求发出后复位，后续发送恢复正常对话列表。
+      _contextCleared = false;
+      stream = backend.sendWithHistory(text, history: history);
+    } else {
+      stream = backend.send(text);
+    }
+
+    _subscription = stream.listen(
+      (event) {
+        if (!mounted || sendEpoch != _sessionEpoch) return;
+        setState(() {
+          switch (event.type) {
+            case AgentEventType.candidates:
               _entries.add(
-                _ChatEntry(fromUser: false, text: '发生错误：$error', isError: true),
+                _ChatEntry(
+                  fromUser: false,
+                  text: event.text,
+                  candidates: event.candidates,
+                ),
               );
-              _busy = false;
-            });
-            _schedulePersist();
-          },
-          onDone: () {
-            if (!mounted) return;
-            setState(() => _busy = false);
-            _schedulePersist();
-          },
-        );
+              break;
+            case AgentEventType.needConfirmation:
+              _pendingAction = event.pending;
+              if (event.text.isNotEmpty) {
+                _entries.add(_ChatEntry(fromUser: false, text: event.text));
+              }
+              break;
+            case AgentEventType.error:
+              _entries.add(
+                _ChatEntry(fromUser: false, text: event.text, isError: true),
+              );
+              break;
+            default:
+              if (event.text.isNotEmpty) {
+                _entries.add(_ChatEntry(fromUser: false, text: event.text));
+              }
+          }
+          _trimWindow();
+        });
+        _scrollToBottom();
+        _schedulePersist();
+      },
+      onError: (Object error) {
+        if (!mounted || sendEpoch != _sessionEpoch) return;
+        setState(() {
+          _entries.add(
+            _ChatEntry(fromUser: false, text: '发生错误：$error', isError: true),
+          );
+          _busy = false;
+        });
+        _schedulePersist();
+      },
+      onDone: () {
+        if (!mounted || sendEpoch != _sessionEpoch) return;
+        setState(() => _busy = false);
+        _schedulePersist();
+      },
+    );
   }
 
   Future<void> _confirm(bool approved) async {
     final action = _pendingAction;
     final backend = _backend;
     if (action == null || backend == null) return;
+    final int confirmEpoch = _sessionEpoch;
     setState(() {
       _pendingAction = null;
       _busy = true;
     });
     final event = await backend.confirm(action, approved);
-    if (!mounted) return;
+    if (!mounted || confirmEpoch != _sessionEpoch) return;
     setState(() {
       _entries.add(
         _ChatEntry(
@@ -658,9 +791,6 @@ class _AgentPageState extends ConsumerState<AgentPage>
     _scrollToBottom(force: true);
     await _persist();
   }
-
-  bool _composerHeightNeedsSync(double measuredH) =>
-      (_measuredComposerHeight - measuredH).abs() > 0.5;
 
   @override
   Widget build(BuildContext context) {
@@ -693,7 +823,7 @@ class _AgentPageState extends ConsumerState<AgentPage>
         ? composerRo.size.height
         : _measuredComposerHeight;
     final double composerHeight = measuredH;
-    if (_composerHeightNeedsSync(measuredH)) {
+    if ((_measuredComposerHeight - measuredH).abs() > 0.5) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if ((_measuredComposerHeight - measuredH).abs() > 0.5) {
@@ -1028,19 +1158,123 @@ class _AgentPageState extends ConsumerState<AgentPage>
     );
   }
 
+  /// 壁纸模式悬浮输入框的 prism 磨砂棱镜样式（预览评估参数）：
+  /// - 边缘沿用用户在卡片上拍定的棱镜参数（rim/rimSaturation/rimAdded/rimWidth 等）；
+  /// - 因为消息列表会滑进输入框背后一小段（`listViewportBottom`），`blur` 提到 14 走 prism 宿主图集预模糊，
+  ///   让滑入背后的气泡变成柔和模糊色影而看不清字形，配合稍厚的 `tint` 0.76 保证输入文字清晰可读；
+  /// - 不使用旧 `BackdropFilter`，不画额外内层输入框边框（内层 `TextField` 恒为 `InputBorder.none`）。
+  static prism.LiquidGlassStyle composerGlassStyle(prism_cs.ColorScheme cs) {
+    final base = prism.LiquidGlassStyle.regular(cs);
+    return base.copyWith(
+      tint: base.tint.withValues(alpha: 0.76),
+      blur: 14.0,
+      haze: 0,
+      hazeBlur: 0,
+      saturation: 2.84,
+      rim: 0.40,
+      rimSaturation: 0.50,
+      rimAdded: 0.40,
+      rimWidth: 1.80,
+      rimFocus: 1.00,
+      rimTail: 0.17,
+      brightness: 1.00,
+      contrast: -0.40,
+      refraction: 60.0,
+      bevel: 20.0,
+      hairline: 0.00,
+      hairlineSide: 0.0,
+      dispersion: 0.00,
+    );
+  }
+
   Widget _buildComposer(Color titleColor, Color descColor, Color accent) {
-    // 单一层次（对齐 demo）：胶囊是唯一视觉层，TextField 自身不画边框/底色。
-    // 必须显式关闭 enabled/focused 等各状态 border —— 全局 InputDecorationTheme
-    // 的 focusedBorder 会在聚焦时再画一个内层胶囊（"套着两层 UI"的来源）。
-    //
-    // 不透明纯色底：用官方不透明卡片色令牌 cardBg()（浅色/白色 Colors.white，
-    // 赛博/壁纸 CyberColors.cardBg #121212，alpha 恒为 1，无半透明透底、无顶部渐变层），
-    // 完整覆盖输入框从顶部到底部的整个区域；背后会话滚动进入此区域时被纯色自然遮住。
+    // 单一层次：胶囊是唯一视觉层，TextField 自身不画边框/底色。
+    // 非壁纸保持原不透明实色 panelColor（遮住滑入背后的消息）；壁纸模式改 prism 磨砂棱镜玻璃预览。
+    final bool wallpaper = ref.watch(
+      themeProvider.select((t) => t.isWallpaper),
+    );
     final Color panelColor = ref.watch(themeProvider).themeColor.cardBg();
     final BorderRadius radius = BorderRadius.circular(24);
-    return KeyedSubtree(
-      key: _composerMeasureKey,
-      child: Container(
+
+    final Widget innerRow = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: TextField(
+              contextMenuBuilder: copyableEditableTextMenu,
+              controller: _input,
+              minLines: 1,
+              maxLines: 4,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _send(),
+              // 点击输入框立即关闭浮动提示，避免遮挡
+              onTap: () => AgentToast.hide(),
+              style: TextStyle(color: titleColor, fontSize: 14),
+              decoration: InputDecoration(
+                hintText: '说点什么，如：今天运行哪些任务？',
+                hintMaxLines: 1,
+                hintStyle: TextStyle(fontSize: 13, color: descColor),
+                filled: false,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton.filled(
+            style: IconButton.styleFrom(backgroundColor: accent),
+            onPressed: _busy ? null : _send,
+            icon: const Icon(Icons.send_rounded),
+            tooltip: '发送',
+          ),
+        ],
+      ),
+    );
+
+    Widget body;
+    if (wallpaper) {
+      final Color primaryColor = ref.watch(
+        themeProvider.select((t) => t.primaryColor),
+      );
+      final prism_cs.ColorScheme cs = prism_cs.ColorScheme.fromSeed(
+        seedColor: primaryColor,
+        brightness: Brightness.dark,
+        style: prism.ColorStyle.vivid,
+      ).copyWith(primary: primaryColor);
+      final IconThemeData outerIconTheme = IconTheme.of(context);
+      body = Container(
+        key: const ValueKey<String>('agent-composer'),
+        child: prism_theme.Theme(
+          data: prism.ThemeData(
+            colorScheme: cs,
+            brightness: Brightness.dark,
+            fontFamily: 'MiSans',
+          ),
+          child: IconTheme(
+            data: outerIconTheme,
+            child: ClipRRect(
+              borderRadius: radius,
+              child: prism.LiquidGlass(
+                style: composerGlassStyle(cs),
+                borderRadius: radius,
+                child: innerRow,
+              ),
+            ),
+          ),
+        ),
+      );
+    } else {
+      body = Container(
         key: const ValueKey<String>('agent-composer'),
         clipBehavior: Clip.antiAlias,
         decoration: ShapeDecoration(
@@ -1050,51 +1284,10 @@ class _AgentPageState extends ConsumerState<AgentPage>
             side: BorderSide(color: accent.withValues(alpha: 0.20)),
           ),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: TextField(
-                contextMenuBuilder: copyableEditableTextMenu,
-                controller: _input,
-                minLines: 1,
-                maxLines: 4,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _send(),
-                // 点击输入框立即关闭浮动提示，避免遮挡
-                onTap: () => AgentToast.hide(),
-                style: TextStyle(color: titleColor, fontSize: 14),
-                decoration: InputDecoration(
-                  hintText: '说点什么，如：今天运行哪些任务？',
-                  // 提示文案最多 1 行（默认跟随 maxLines:4，长文案会把输入框
-                  // 撑高并压住会话卡片）；超出用省略号，输入框高度恒定
-                  hintMaxLines: 1,
-                  hintStyle: TextStyle(fontSize: 13, color: descColor),
-                  filled: false,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  disabledBorder: InputBorder.none,
-                  errorBorder: InputBorder.none,
-                  focusedErrorBorder: InputBorder.none,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              style: IconButton.styleFrom(backgroundColor: accent),
-              onPressed: _busy ? null : _send,
-              icon: const Icon(Icons.send_rounded),
-              tooltip: '发送',
-            ),
-          ],
-        ),
-      ),
-    );
+        child: innerRow,
+      );
+    }
+
+    return KeyedSubtree(key: _composerMeasureKey, child: body);
   }
 }

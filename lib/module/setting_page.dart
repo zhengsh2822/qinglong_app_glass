@@ -761,7 +761,7 @@ class _SettingPageState extends ConsumerState<SettingPage>
                               showConfirmDialog(
                                 context,
                                 title: '温馨提示',
-                                content: '开启后可关闭多容器同时在线功能，减少APP对系统内存的消耗，通过长按首页 我的 切换账号',
+                                content: '只保留一个账号在线，节省内存；切换账号可点顶部标题',
                                 cancelLabel: '知道了',
                                 confirmLabel: '确定',
                                 danger: false,
@@ -898,10 +898,10 @@ class _SettingPageState extends ConsumerState<SettingPage>
                       ),
                     ),
                     settingsDivider,
-                    // 毛玻璃效果开关
+                    // 液态玻璃效果开关
                     SettingsSwitchRow(
                       icon: CupertinoIcons.sparkles,
-                      title: "毛玻璃效果",
+                      title: "液态玻璃效果",
                       value: SpUtil.getBool(spBlurEffect, defValue: true),
                       onChanged: (open) async {
                         await setBlurEffect(ref, open);

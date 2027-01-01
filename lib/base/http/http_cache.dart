@@ -90,6 +90,37 @@ class HttpCache {
     _instances.clear();
   }
 
+  /// 内存压力下的轻量清理：清除过期条目并把每个账号的 LRU 缓存裁剪到 [keepEntriesPerAccount] 条以内。
+  ///
+  /// 与 [clearAll] 的区别：保留账号实例、前缀索引和热数据（前 100 条），不清空全部业务缓存，
+  /// 避免回前台后因缓存全空导致的接口重拉与二次功耗尖峰。返回清理掉的条目数（供测试与诊断）。
+  static int pruneForMemoryPressure({int keepEntriesPerAccount = 100}) {
+    int removed = 0;
+    for (final cache in _instances.values) {
+      removed += cache._pruneExpiredAndTrim(keepEntriesPerAccount);
+    }
+    return removed;
+  }
+
+  int _pruneExpiredAndTrim(int targetMax) {
+    int removed = 0;
+    final now = DateTime.now();
+    for (final key in _cache.keys.toList()) {
+      final entry = _cache[key];
+      if (entry == null) continue;
+      if (now.difference(entry.timestamp) > entry.ttl) {
+        _removeEntry(key);
+        removed++;
+      }
+    }
+    while (_cache.length > targetMax && _cache.isNotEmpty) {
+      final oldestKey = _cache.keys.first;
+      _removeEntry(oldestKey);
+      removed++;
+    }
+    return removed;
+  }
+
   /// 将 key 挂到对应资源前缀的索引集合下
   void _addToPrefixIndex(String key) {
     final prefix = _extractPrefix(key);

@@ -34,7 +34,7 @@ class _InAppPurchasePageState extends ConsumerState<InAppPurchasePage> {
               // 功能清单：单包里两版的功能都在，取两版清单的并集
               _buildSection("核心特色", [
                 "深色 / 浅色 / 白色 / 壁纸多外观，切换带羽化过渡",
-                "全局可更换壁纸：渐变/纯色/相册/网络，模糊/蒙层/自动切换",
+                "壁纸背景：渐变 / 纯色 / 相册 / 网络图片",
                 "液态玻璃导航栏 + 胶囊 Tab",
                 "多账号同时登录，数据按账号隔离",
                 "仪表盘对齐 Web 端（趋势 / Top5 / 运行态）",
@@ -60,9 +60,9 @@ class _InAppPurchasePageState extends ConsumerState<InAppPurchasePage> {
               ], isAdvance: true),
               const SizedBox(height: 15),
               _buildSection("性能与兼容", [
-                "Flutter 3.50.3 + Impeller",
+                "高性能渲染，滑动流畅跟手",
                 "小白条 / 状态栏沉浸适配（兼容澎湃 OS）",
-                "长列表懒加载，超长脚本流畅",
+                "长列表与大脚本加载优化",
                 "后台暂停轮询，省电省流量",
               ], isAdvance: false),
               const SizedBox(height: 30),

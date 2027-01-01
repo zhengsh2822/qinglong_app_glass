@@ -700,7 +700,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  /// 历史账号卡片：壁纸模式毛玻璃 GlassListItemCard（模糊由 SP spCardBlurSigma 调节），
+  /// 历史账号卡片：壁纸模式 GlassListItemCard（毛玻璃/纯色由卡片样式开关控制），
   /// 其它外观高光内发光设计
   Widget _buildHistoryAccountCard(UserInfoBean bean) {
     // 旧深色值（modeDark）的外观下编辑图标用另一组颜色，所以这里还要看一次

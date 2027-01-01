@@ -2,9 +2,9 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/ql_app_bar.dart';
-import 'package:qinglong_app/base/services/wallpaper_service.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/ui/card_glass_mode.dart';
 import 'package:qinglong_app/base/ui/color_picker_sheet.dart';
 import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
@@ -12,10 +12,7 @@ import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import '../../base/sp_const.dart';
 import '../../utils/sp_utils.dart';
 
-/// 模糊参数调节页
-///
-/// 背景模糊：控制路由级 WallpaperBackground 的模糊 sigma（纯文字页面生效）
-/// 卡片模糊：控制 GlassCard / GlassListItemCard 的模糊 sigma
+/// 卡片样式设置页：液态玻璃卡 / 纯色卡两种方案。
 class BlurSettingsPage extends ConsumerStatefulWidget {
   const BlurSettingsPage({super.key});
 
@@ -24,8 +21,7 @@ class BlurSettingsPage extends ConsumerStatefulWidget {
 }
 
 class _BlurSettingsPageState extends ConsumerState<BlurSettingsPage> {
-  double _bgBlurSigma = 6.0;
-  double _cardBlurSigma = 4.0;
+  bool _cardGlassEnabled = true;
   double _cardSolidOpacity = 0.45;
   int _cardSolidColor = -1; // -1 = 随主题自动（浅色白 / 深色黑）
 
@@ -35,40 +31,31 @@ class _BlurSettingsPageState extends ConsumerState<BlurSettingsPage> {
   @override
   void initState() {
     super.initState();
-    _bgBlurSigma = SpUtil.getDouble(spBgBlurSigma, defValue: 6.0);
-    _cardBlurSigma = SpUtil.getDouble(spCardBlurSigma, defValue: 4.0);
-    _cardSolidOpacity =
-        SpUtil.getDouble(spCardSolidOpacity, defValue: 0.45);
+    _cardGlassEnabled = SpUtil.getBool(spCardGlassEnabled, defValue: true);
+    _cardSolidOpacity = SpUtil.getDouble(spCardSolidOpacity, defValue: 0.45);
     _cardSolidColor = SpUtil.getInt(spCardSolidColor, defValue: -1);
   }
 
-  void _saveBgBlur(double value) {
-    _bgBlurSigma = value;
-    SpUtil.putDouble(spBgBlurSigma, value);
-    // 触发 WallpaperBackground rebuild，让它重新读取 SP 中的背景模糊值
-    WallpaperService.instance.refresh();
-    setState(() {});
-  }
-
-  void _saveCardBlur(double value) {
-    _cardBlurSigma = value;
-    SpUtil.putDouble(spCardBlurSigma, value);
-    // 通知主题重建，让 GlassCard 重新读取 SP
+  Future<void> _saveCardGlassEnabled(bool value) async {
+    await setCardGlassEnabled(ref, value);
+    if (!mounted) return;
+    setState(() => _cardGlassEnabled = value);
+    // 通知主题重建，让读 SP 的非响应式组件（如搜索框纯色/毛玻璃分支）同步刷新
     ref.read(themeProvider).refresh();
-    setState(() {});
   }
 
   void _saveCardSolidOpacity(double value) {
     _cardSolidOpacity = value;
     SpUtil.putDouble(spCardSolidOpacity, value);
-    // 通知主题重建，让 OptimizedFrostedGlass 重新读取 SP
+    // 通知主题重建，让卡片纯色底色重新读取不透明度
     ref.read(themeProvider).refresh();
     setState(() {});
   }
 
   // 当前生效的纯色底色（自定义颜色或随主题自动白/黑）
   Color get _currentSolidColor {
-    final isDark = ref.read(themeProvider).themeMode == modeDark ||
+    final isDark =
+        ref.read(themeProvider).themeMode == modeDark ||
         ref.read(themeProvider).usesCyberPalette;
     return _cardSolidColor >= 0
         ? Color(_cardSolidColor)
@@ -97,8 +84,7 @@ class _BlurSettingsPageState extends ConsumerState<BlurSettingsPage> {
         return ColorPickerSheet(
           initialColor: _currentSolidColor,
           title: "纯色颜色",
-          subtitle:
-              "卡片模糊关闭时的底色。不同壁纸可自定义颜色适配（也可以搭配不透明度滑块调节）",
+          subtitle: "纯色卡背景颜色，默认跟随主题黑白",
           onConfirm: _saveCardSolidColor,
           onReset: _resetCardSolidColor,
         );
@@ -107,8 +93,7 @@ class _BlurSettingsPageState extends ConsumerState<BlurSettingsPage> {
   }
 
   void _reset() {
-    _saveBgBlur(6.0);
-    _saveCardBlur(4.0);
+    _saveCardGlassEnabled(true);
     _saveCardSolidOpacity(0.45);
     _resetCardSolidColor();
   }
@@ -116,10 +101,14 @@ class _BlurSettingsPageState extends ConsumerState<BlurSettingsPage> {
   @override
   Widget build(BuildContext context) {
     _globalFw = FontWeight(ref.watch(textWeightProvider));
+    final Color accent = ref.watch(themeProvider).primaryColor;
+    final Color titleColor = ref.watch(themeProvider).themeColor.titleColor();
+    final Color descColor = ref.watch(themeProvider).themeColor.descColor();
+
     return Scaffold(
       appBar: QlAppBar(
         canBack: true,
-        title: "模糊调节",
+        title: "卡片样式",
         actions: [
           GestureDetector(
             onTap: _reset,
@@ -129,10 +118,7 @@ class _BlurSettingsPageState extends ConsumerState<BlurSettingsPage> {
               child: Center(
                 child: Text(
                   "恢复默认",
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: ref.watch(themeProvider).primaryColor,
-                  ),
+                  style: TextStyle(fontSize: 14, color: accent),
                 ),
               ),
             ),
@@ -144,68 +130,7 @@ class _BlurSettingsPageState extends ConsumerState<BlurSettingsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 背景模糊调节卡片
-            GlassCard(
-              padding: const EdgeInsets.all(15),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        CupertinoIcons.circle_filled,
-                        size: 16,
-                        color: ref.watch(themeProvider).primaryColor,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        "背景模糊",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: _globalFw,
-                          color: ref.watch(themeProvider).themeColor.titleColor(),
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: ref.watch(themeProvider).primaryColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _bgBlurSigma.toStringAsFixed(1),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: _globalFw,
-                            color: ref.watch(themeProvider).primaryColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    "控制纯文字页面的背景模糊度（0 = 不模糊，值越大越模糊）",
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: ref.watch(themeProvider).themeColor.descColor(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Slider(
-                    value: _bgBlurSigma,
-                    min: 0,
-                    max: 30,
-                    divisions: 60,
-                    activeColor: ref.watch(themeProvider).primaryColor,
-                    onChanged: _saveBgBlur,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 15),
-            // 卡片模糊调节卡片
+            // 卡片样式开关（毛玻璃卡 prism / 纯色卡）
             GlassCard(
               padding: const EdgeInsets.all(15),
               child: Column(
@@ -216,30 +141,34 @@ class _BlurSettingsPageState extends ConsumerState<BlurSettingsPage> {
                       Icon(
                         CupertinoIcons.square_stack_3d_up,
                         size: 16,
-                        color: ref.watch(themeProvider).primaryColor,
+                        color: accent,
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        "卡片模糊",
+                        "卡片样式",
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: _globalFw,
-                          color: ref.watch(themeProvider).themeColor.titleColor(),
+                          color: titleColor,
                         ),
                       ),
                       const Spacer(),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        key: const ValueKey('card_style_badge'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
-                          color: ref.watch(themeProvider).primaryColor.withValues(alpha: 0.15),
+                          color: accent.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          _cardBlurSigma.toStringAsFixed(1),
+                          _cardGlassEnabled ? '液态玻璃卡' : '纯色卡',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: _globalFw,
-                            color: ref.watch(themeProvider).primaryColor,
+                            color: accent,
                           ),
                         ),
                       ),
@@ -247,171 +176,168 @@ class _BlurSettingsPageState extends ConsumerState<BlurSettingsPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    "控制所有卡片的毛玻璃模糊度（值越大越模糊，影响滚动性能）",
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: ref.watch(themeProvider).themeColor.descColor(),
-                    ),
+                    "液态玻璃卡清透有折光质感，纯色卡为简洁纯色背景",
+                    style: TextStyle(fontSize: 12, color: descColor),
                   ),
-                  const SizedBox(height: 12),
-                  Slider(
-                    value: _cardBlurSigma,
-                    min: 0,
-                    max: 30,
-                    divisions: 60,
-                    activeColor: ref.watch(themeProvider).primaryColor,
-                    onChanged: _saveCardBlur,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 15),
-            // 卡片纯色调节卡片（卡片模糊=0 时生效）
-            GlassCard(
-              padding: const EdgeInsets.all(15),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                  const SizedBox(height: 10),
                   Row(
                     children: [
-                      Icon(
-                        CupertinoIcons.square_fill,
-                        size: 16,
-                        color: ref.watch(themeProvider).primaryColor,
-                      ),
-                      const SizedBox(width: 8),
                       Text(
-                        "卡片纯色",
+                        "液态玻璃卡",
+                        key: const ValueKey('card_glass_switch_label'),
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 15,
                           fontWeight: _globalFw,
-                          color: ref.watch(themeProvider).themeColor.titleColor(),
+                          color: titleColor,
                         ),
                       ),
                       const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: ref.watch(themeProvider).primaryColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          "${(_cardSolidOpacity * 100).round()}%",
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: _globalFw,
-                            color: ref.watch(themeProvider).primaryColor,
-                          ),
-                        ),
+                      Switch(
+                        key: const ValueKey('card_glass_switch'),
+                        value: _cardGlassEnabled,
+                        activeThumbColor: accent,
+                        onChanged: _saveCardGlassEnabled,
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    "关闭卡片模糊（设为 0）时生效：卡片改用纯色背景替代毛玻璃，"
-                    "无模糊=零 GPU 离屏开销、滚动更流畅，且内容更清晰可读",
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: ref.watch(themeProvider).themeColor.descColor(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Slider(
-                    value: _cardSolidOpacity,
-                    min: 0,
-                    max: 1,
-                    divisions: 20,
-                    activeColor: ref.watch(themeProvider).primaryColor,
-                    onChanged: _saveCardSolidOpacity,
-                  ),
-                  const SizedBox(height: 6),
-                  // 纯色颜色选择：适配不同壁纸
-                  GestureDetector(
-                    onTap: _showColorPicker,
-                    behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: ShapeDecoration(
-                        color: Colors.white.withValues(alpha: 0.04),
-                        shape: appCornerBorder(radius: 12),
-                      ),
-                      child: Row(
-                        children: [
-                          const SizedBox(width: 12),
-                          // 当前底色色块预览
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: _currentSolidColor,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: ref
-                                    .watch(themeProvider)
-                                    .themeColor
-                                    .descColor()
-                                    .withValues(alpha: 0.2),
-                                width: 1,
-                              ),
-                            ),
-                            child: Icon(
-                              _cardSolidColor >= 0
-                                  ? CupertinoIcons.check_mark_circled_solid
-                                  : Icons.auto_awesome,
-                              size: 18,
-                              color: _currentSolidColor.computeLuminance() > 0.5
-                                  ? Colors.black54
-                                  : Colors.white70,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "纯色颜色",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: _globalFw,
-                                    color: ref
-                                        .watch(themeProvider)
-                                        .themeColor
-                                        .titleColor(),
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  _cardSolidColor >= 0
-                                      ? "#${(_cardSolidColor & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}"
-                                      : "自动（随主题白/黑）",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: ref
-                                        .watch(themeProvider)
-                                        .themeColor
-                                        .descColor(),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Icon(
-                            CupertinoIcons.chevron_right,
-                            size: 16,
-                            color: ref
-                                .watch(themeProvider)
-                                .themeColor
-                                .descColor(),
-                          ),
-                          const SizedBox(width: 12),
-                        ],
-                      ),
-                    ),
                   ),
                 ],
               ),
             ),
+            // 卡片纯色调节卡片：仅在纯色卡模式下显示
+            if (!_cardGlassEnabled) ...[
+              const SizedBox(height: 15),
+              GlassCard(
+                padding: const EdgeInsets.all(15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          CupertinoIcons.square_fill,
+                          size: 16,
+                          color: accent,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          "卡片纯色",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: _globalFw,
+                            color: titleColor,
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            "${(_cardSolidOpacity * 100).round()}%",
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: _globalFw,
+                              color: accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      "调节纯色卡背景的不透明度",
+                      style: TextStyle(fontSize: 12, color: descColor),
+                    ),
+                    const SizedBox(height: 12),
+                    Slider(
+                      value: _cardSolidOpacity,
+                      min: 0,
+                      max: 1,
+                      divisions: 20,
+                      activeColor: accent,
+                      onChanged: _saveCardSolidOpacity,
+                    ),
+                    const SizedBox(height: 6),
+                    // 纯色颜色选择：适配不同壁纸
+                    GestureDetector(
+                      onTap: _showColorPicker,
+                      behavior: HitTestBehavior.opaque,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: ShapeDecoration(
+                          color: Colors.white.withValues(alpha: 0.04),
+                          shape: appCornerBorder(radius: 12),
+                        ),
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 12),
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: _currentSolidColor,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: descColor.withValues(alpha: 0.2),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Icon(
+                                _cardSolidColor >= 0
+                                    ? CupertinoIcons.check_mark_circled_solid
+                                    : Icons.auto_awesome,
+                                size: 18,
+                                color:
+                                    _currentSolidColor.computeLuminance() > 0.5
+                                    ? Colors.black54
+                                    : Colors.white70,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "纯色颜色",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: _globalFw,
+                                      color: titleColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _cardSolidColor >= 0
+                                        ? "#${(_cardSolidColor & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}"
+                                        : "自动（随主题白/黑）",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: descColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              CupertinoIcons.chevron_right,
+                              size: 16,
+                              color: descColor,
+                            ),
+                            const SizedBox(width: 12),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),

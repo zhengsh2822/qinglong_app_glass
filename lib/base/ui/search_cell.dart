@@ -1,4 +1,4 @@
-import 'dart:ui' show ImageFilter;
+import 'package:qinglong_app/base/ui/card_glass_mode.dart';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +7,7 @@ import 'package:qinglong_app/base/appearance.dart';
 
 import '../sp_const.dart';
 import '../theme.dart';
-import 'optimized_frosted_glass.dart';
+import 'prism_liquid_card.dart';
 import '../../utils/sp_utils.dart';
 
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
@@ -17,9 +17,9 @@ import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 /// 胶囊内容（图标在左 + 文字左对齐 + hint"搜索" + 清除按钮）各外观一致，
 /// 外壳按 [wallpaperMode] 分流：
 ///
-/// 壁纸模式（壁纸版写法）：
-///  - 高 44，ClipRRect + BackdropFilter 渐变毛玻璃，模糊度读 spCardBlurSigma（默认 8）
-///  - 卡片纯色模式：模糊关闭时搜索框退化为纯色，无 BackdropFilter
+/// 壁纸模式（按卡片样式开关联动）：
+///  - 毛玻璃卡：使用与卡片同款的 `PrismLiquidCardShell`（prism 卡片玻璃，无 BackdropFilter 与描边）
+///  - 纯色卡：退化为原纯色胶囊背景与描边，无玻璃采样
 ///
 /// 其它外观（对齐 demos/search_bar_demo 的设计）：
 ///  - 单层胶囊（不再"框中框"），高 38
@@ -113,72 +113,51 @@ class _SearchCellState extends ConsumerState<SearchCell> {
       ],
     );
 
-    // ===== 壁纸模式：渐变毛玻璃，卡片纯色模式时退化为纯色（壁纸版写法） =====
+    // ===== 壁纸模式：毛玻璃卡样式用 prism 卡片壳（与卡片同款参数）；纯色卡样式走原纯色搜索框 =====
     if (wallpaperMode) {
-      final effectiveSigma = SpUtil.getDouble(spCardBlurSigma, defValue: 8);
-      // 卡片纯色模式：模糊关闭时搜索框退化为纯色，无 BackdropFilter
-      final bool solidMode = isCardSolidMode();
+      final bool cardGlass = ref.watch(cardGlassEnabledProvider);
       final bool isDark = theme.themeMode == modeDark || isCyber;
-      // 纯色模式背景：固定 100% 不透明（不跟随卡片不透明度调节），
-      // 颜色仍可自定义（spCardSolidColor，-1 时浅色白/深色黑随壁纸深浅）
+      if (cardGlass) {
+        // 搜索框换 prism 卡片：沿用 24 圆角胶囊、高 44、左右内边距 12，内部图标/输入框/清除按钮完全不动
+        return SizedBox(
+          height: 44,
+          child: PrismLiquidCardShell(
+            borderRadius: BorderRadius.circular(24),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Center(child: content()),
+            ),
+          ),
+        );
+      }
+
+      // 纯色卡样式：保留原纯色背景与描边逻辑
       final Color solidBgColor = (() {
         final custom = SpUtil.getInt(spCardSolidColor, defValue: -1);
         return custom >= 0
             ? Color(custom)
             : (isDark ? Colors.black : Colors.white);
       })();
-      final Color bgColor = ref.watch(themeProvider).themeColor.searchCellBg();
-      final Color bgEndColor = ref.watch(themeProvider).themeColor.cardBg();
       final Color borderColor = ref
           .watch(themeProvider)
           .themeColor
           .glowBorder();
 
-      final Widget box = Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: solidMode ? solidBgColor : null,
-          gradient: solidMode
-              ? null
-              : LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    bgColor.withValues(
-                      alpha: ref
-                          .watch(themeProvider)
-                          .themeColor
-                          .searchCellBgAlpha(),
-                    ),
-                    bgEndColor.withValues(
-                      alpha: ref
-                          .watch(themeProvider)
-                          .themeColor
-                          .searchCellBgAlpha(),
-                    ),
-                  ],
-                ),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: borderColor,
-            width: ref.watch(themeProvider).themeColor.searchCellBorderWidth(),
-          ),
-        ),
-        child: content(),
-      );
-
       return ClipRRect(
         borderRadius: BorderRadius.circular(24),
-        child: solidMode
-            ? box
-            : BackdropFilter(
-                filter: ImageFilter.blur(
-                  sigmaX: effectiveSigma,
-                  sigmaY: effectiveSigma,
-                ),
-                child: box,
-              ),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: solidBgColor,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: borderColor,
+              width: ref.watch(themeProvider).themeColor.searchCellBorderWidth(),
+            ),
+          ),
+          child: content(),
+        ),
       );
     }
 

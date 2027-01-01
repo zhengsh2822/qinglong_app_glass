@@ -8,19 +8,19 @@ import 'package:qinglong_app/base/ql_app_bar.dart';
 import 'package:qinglong_app/base/routes.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/app_colors.dart';
-import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/card_transition_source.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/empty_widget.dart';
 import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
+import 'package:qinglong_app/base/ui/card_glass_mode.dart';
+import 'package:qinglong_app/base/ui/prism_liquid_card.dart';
 import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/module/config/add_config_page.dart';
 import 'package:qinglong_app/module/config/config_actions.dart';
 import 'package:qinglong_app/module/config/config_bean.dart';
 import 'package:qinglong_app/module/config/config_detail_page.dart';
-import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:qinglong_app/utils/utils.dart';
 
 import 'config_viewmodel.dart';
@@ -321,34 +321,43 @@ class ConfigCell extends ConsumerWidget {
                   // 详情页里删除成功会 pop(true)：回到列表时同步刷新
                   if (value == true) onDeleted?.call();
                 },
-                child: OptimizedFrostedGlass(
-                  sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
-                  // 与 GlassCard/GlassListItemCard 一致：全透明仅模糊，
-                  // 不叠加默认 15% 白膜
-                  tintColor: Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppleColors.radiusCard),
-                  child: Container(
-                    decoration: ShapeDecoration(
-                      color: Colors.transparent,
-                      // 单层描边：统一明显青色描边（cardStroke），
-                      // 形状走连续曲率，与毛玻璃裁剪轮廓完全重合
-                      shape: appCornerBorder(
+                child: ref.watch(cardGlassEnabledProvider)
+                    // 壁纸毛玻璃卡：prism 清透棱镜外壳（无青色描边），内部 Material/内容与转场源不动
+                    ? PrismLiquidCardShell(
                         radius: AppleColors.radiusCard,
-                        side: BorderSide(
-                          color: CyberColors.cardStroke,
-                          width: 1,
+                        child: Material(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(
+                            AppleColors.radiusCard,
+                          ),
+                          child: configContent,
+                        ),
+                      )
+                    // 纯色卡保留原纯色与描边样式
+                    : OptimizedFrostedGlass(
+                        sigma: 0, // 纯色卡固定走 cardSolidColor
+                        tintColor: Colors.transparent,
+                        borderRadius: BorderRadius.circular(AppleColors.radiusCard),
+                        child: Container(
+                          decoration: ShapeDecoration(
+                            color: Colors.transparent,
+                            shape: appCornerBorder(
+                              radius: AppleColors.radiusCard,
+                              side: BorderSide(
+                                color: CyberColors.cardStroke,
+                                width: 1,
+                              ),
+                            ),
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(
+                              AppleColors.radiusCard,
+                            ),
+                            child: configContent,
+                          ),
                         ),
                       ),
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(
-                        AppleColors.radiusCard,
-                      ),
-                      child: configContent,
-                    ),
-                  ),
-                ),
               ),
             )
           else

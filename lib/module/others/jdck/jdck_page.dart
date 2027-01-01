@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui';
 
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +9,6 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
-import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/app_corner.dart';
 import 'package:qinglong_app/base/ui/blur_effect.dart';
@@ -21,9 +19,9 @@ import 'package:qinglong_app/base/ui/keyboard_inset.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/base/ui/g2_text_field.dart';
 import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
+import 'package:qinglong_app/base/ui/card_glass_mode.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/utils.dart';
-import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -1673,7 +1671,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
             // 其它外观 ClipPath + 受「毛玻璃效果」开关控制的卡片
             child: wallpaperMode
                 ? OptimizedFrostedGlass(
-                    sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+                    sigma: kFixedGlassBlurSigma,
                     borderRadius: BorderRadius.circular(
                       ref.watch(themeProvider).themeColor.jdckCardRadius(),
                     ),
@@ -1785,10 +1783,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
       return card;
     }
 
-    return BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-      child: card,
-    );
+    return card;
   }
 
   /// 青龙登录状态指示条
@@ -1885,7 +1880,7 @@ class _JdckPageState extends ConsumerState<JdckPage> {
                 // 结构分支：壁纸模式外面包一层毛玻璃容器；其它外观不包
                 child: wallpaperMode
                     ? OptimizedFrostedGlass(
-                        sigma: SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+                        sigma: kFixedGlassBlurSigma,
                         borderRadius: BorderRadius.circular(
                           AppleColors.radiusSmall,
                         ),

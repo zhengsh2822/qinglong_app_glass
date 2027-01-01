@@ -8,26 +8,14 @@ import 'package:material_ui/material_ui.dart';
 // 双击/快速连点会叠出多张版本提示卡片。且 `showGeneralDialog` 的 Future 在 pop 瞬间即完成，
 // 不等 400ms 退场动画结束，只在 await Future 后释放锁会在退场期留下重叠窗口。
 
-/// 冷启动主动提醒（autoRemind=true）是否应弹窗的原有规则（纯函数，与原内联逻辑等价）：
-/// - `autoRemind == false`（手动刷新）：调用方已判定有新版本，恒返回 true（每次手动刷新有新包都提醒）；
-/// - `autoRemind == true`：序号路径 `remindNo >= githubNo` 或时间路径 `remindAt >= latestEpoch` 视为已提醒过，返回 false；
-///   否则返回 true（由调用方写入新的提醒时间/序号 SP，本函数不写 SP）。
+/// 冷启动主动提醒的「未提醒过」判定（仅在已确定 `autoRemind == true` 且命中新版时调用）：
+/// 按远端正式 tag 去重，`lastRemindedTag == remoteTag` 视为已提醒过返回 false，
+/// 否则返回 true（由调用方写入 tag SP，本函数不写 SP）。手动刷新不走此函数。
 bool shouldAutoRemindForVersion({
-  required bool autoRemind,
-  required bool newByNo,
-  required bool newByTime,
-  required int githubNo,
-  required int remindNo,
-  required int latestEpoch,
-  required int remindAt,
-}) {
-  if (!autoRemind) return true;
-  if ((newByNo && remindNo >= githubNo) ||
-      (newByTime && remindAt >= latestEpoch)) {
-    return false;
-  }
-  return true;
-}
+  required String remoteTag,
+  required String lastRemindedTag,
+}) =>
+    remoteTag.isNotEmpty && remoteTag != lastRemindedTag;
 
 /// 版本更新提示弹窗守卫（进程级单例，通过 [navigatorObserver] 注册到根 MaterialApp）。
 ///
@@ -117,10 +105,6 @@ class VersionPromptGuard {
       route.animation?.removeStatusListener(listener);
     }
   }
-
-  void _handleRemove(Route<dynamic> route) {
-    _removeTracked(route);
-  }
 }
 
 class _VersionPromptNavigatorObserver extends NavigatorObserver {
@@ -136,12 +120,12 @@ class _VersionPromptNavigatorObserver extends NavigatorObserver {
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
     // removeRoute 等无退场动画的直接移除路径走 didRemove
-    _guard._handleRemove(route);
+    _guard._removeTracked(route);
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    if (oldRoute != null) _guard._handleRemove(oldRoute);
+    if (oldRoute != null) _guard._removeTracked(oldRoute);
     if (newRoute != null) _guard._handlePush(newRoute);
   }
 }

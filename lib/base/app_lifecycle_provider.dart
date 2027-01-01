@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' as widgets;
 import 'package:qinglong_app/base/http/http_cache.dart';
 
 /// 应用前后台生命周期状态
@@ -11,6 +12,14 @@ enum AppLifecycleState {
   foreground,
   /// 应用在后台
   background,
+}
+
+/// 同步判断当前是否可执行前台周期任务：同时校验引擎生命周期与进程级前后台状态。
+bool isAppForegroundNow() {
+  final ws = widgets.WidgetsBinding.instance.lifecycleState;
+  final engineForeground =
+      ws == null || ws == widgets.AppLifecycleState.resumed;
+  return engineForeground && AppLifecycleProvider.instance.isForeground;
 }
 
 /// 金标联盟公平运行内存机制：内存事件类型
@@ -50,13 +59,23 @@ class AppLifecycleProvider {
   StreamController<AppLifecycleState>? _controller;
   StreamController<MemoryEvent>? _memoryController;
   StreamSubscription? _platformSub;
-  AppLifecycleState _currentState = AppLifecycleState.foreground;
+  AppLifecycleState _currentState =
+      widgets.WidgetsBinding.instance.lifecycleState ==
+              widgets.AppLifecycleState.paused
+          ? AppLifecycleState.background
+          : AppLifecycleState.foreground;
 
-  /// 当前应用前后台状态
-  AppLifecycleState get currentState => _currentState;
+  /// 当前应用前后台状态（读取前确保已订阅事件流）
+  AppLifecycleState get currentState {
+    _ensureInitialized();
+    return _currentState;
+  }
 
-  /// 应用是否在前台
-  bool get isForeground => _currentState == AppLifecycleState.foreground;
+  /// 应用是否在前台（读取前确保已订阅事件流）
+  bool get isForeground {
+    _ensureInitialized();
+    return _currentState == AppLifecycleState.foreground;
+  }
 
   /// 应用前后台状态变化流
   ///
@@ -98,14 +117,20 @@ class AppLifecycleProvider {
                 _currentState = AppLifecycleState.background;
                 _controller!.add(_currentState);
                 break;
+              case 'memory_pressure_light':
+                // TRIM_MEMORY_RUNNING_LOW：轻度压力，只收缩未在屏 LRU，不清可见图片与全部 HTTP 缓存
+                _handleMemoryEvent(MemoryEvent.pressure, aggressive: false);
+                break;
               case 'memory_pressure':
-                _handleMemoryEvent(MemoryEvent.pressure);
+                // TRIM_MEMORY_COMPLETE：极度紧张，彻底清理
+                _handleMemoryEvent(MemoryEvent.pressure, aggressive: true);
                 break;
               case 'memory_trim':
-                _handleMemoryEvent(MemoryEvent.trim);
+                // itgsa TRIM 内存预警：做温和收缩，避免误伤壁纸与业务缓存
+                _handleMemoryEvent(MemoryEvent.trim, aggressive: false);
                 break;
               case 'memory_kill':
-                _handleMemoryEvent(MemoryEvent.kill);
+                _handleMemoryEvent(MemoryEvent.kill, aggressive: true);
                 break;
             }
           }
@@ -117,36 +142,59 @@ class AppLifecycleProvider {
     }
   }
 
-  /// 处理内存事件：执行默认清理 + 推送给订阅者
-  void _handleMemoryEvent(MemoryEvent event) {
-    // 1. 默认清理：清空图片缓存和 HTTP 缓存
-    _performDefaultCleanup(event);
-    // 2. 推送给订阅者，让业务方额外响应
+  /// 处理内存事件：执行分级默认清理 + 推送给订阅者
+  void _handleMemoryEvent(MemoryEvent event, {required bool aggressive}) {
+    _performDefaultCleanup(event, aggressive: aggressive);
     _memoryController?.add(event);
   }
 
-  /// 默认内存清理：根据事件类型释放对应资源
-  ///
-  /// - pressure/trim：清空图片缓存 + HTTP 缓存（可快速恢复，降低内存占用）
-  /// - kill：清空所有缓存 + 立即释放图片缓存（应用即将被杀，尽力释放）
-  void _performDefaultCleanup(MemoryEvent event) {
+  /// 默认内存分级清理（纯逻辑见 [cleanMemoryForLevel]，抽出便于单元测试直接验证）。
+  void _performDefaultCleanup(MemoryEvent event, {required bool aggressive}) {
     try {
-      // 清空 Flutter 图片缓存（ImageCache 内部持有已解码图片，占用大量内存）
-      PaintingBinding.instance.imageCache.clear();
-      // 清空 HTTP 响应缓存（每个账号一份，全部清空）
-      HttpCache.clearAll();
-      switch (event) {
-        case MemoryEvent.kill:
-          // 应用查杀：强制立即释放图片缓存（evict 已解码的图片）
-          PaintingBinding.instance.imageCache.clearLiveImages();
-          break;
-        case MemoryEvent.pressure:
-        case MemoryEvent.trim:
-          // 内存压力/预警：清空缓存即可，无需额外操作
-          break;
-      }
+      cleanMemoryForLevel(
+        aggressive: aggressive,
+        clearLiveImagesOnKill: event == MemoryEvent.kill,
+        onClearImages: () => PaintingBinding.instance.imageCache.clear(),
+        onClearLiveImages: () =>
+            PaintingBinding.instance.imageCache.clearLiveImages(),
+        onShrinkImageCache: () {
+          final cache = PaintingBinding.instance.imageCache;
+          final int originalBytes = cache.maximumSizeBytes;
+          if (originalBytes > 1024) {
+            // 临时减半上限触发未引用 LRU 条目立即淘汰（保留可见图片），随后恢复原上限
+            cache.maximumSizeBytes = originalBytes ~/ 2;
+            cache.maximumSizeBytes = originalBytes;
+          }
+        },
+      );
     } catch (_) {
       // 清理过程中任何异常都忽略，避免影响订阅者
+    }
+  }
+
+  /// 分级内存清理纯逻辑（供单元测试注入计数回调直接断言）：
+  /// - 轻度/预警（[aggressive] = false）：收缩未在屏图片 LRU + 按保留上限裁剪 HTTP 缓存（保留热数据与实例）；
+  /// - 重度（pressure COMPLETE）：清空图片缓存与全部 HTTP 缓存；
+  /// - KILL（[clearLiveImagesOnKill] = true）：额外清理 live 图片引用。
+  static void cleanMemoryForLevel({
+    required bool aggressive,
+    bool clearLiveImagesOnKill = false,
+    required void Function() onClearImages,
+    required void Function() onClearLiveImages,
+    required void Function() onShrinkImageCache,
+    void Function(int keepEntriesPerAccount)? onPruneHttp,
+  }) {
+    if (aggressive) {
+      onClearImages();
+      HttpCache.clearAll();
+      if (clearLiveImagesOnKill) onClearLiveImages();
+    } else {
+      onShrinkImageCache();
+      if (onPruneHttp != null) {
+        onPruneHttp(100);
+      } else {
+        HttpCache.pruneForMemoryPressure(keepEntriesPerAccount: 100);
+      }
     }
   }
 

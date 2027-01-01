@@ -727,7 +727,9 @@ abstract final class AppTokens {
     light: (c) => const Color(0xFFB0B0B8),
     white: (c) => const Color(0xFFB0B0B8),
     cyber: (c) => CyberColors.idleGray,
-    wallpaper: (c) => const Color(0xFF57575D),
+    // 壁纸模式用浅中性纯灰（驱动左侧状态竖条 + 待机胶囊文字/描边/底色）：
+    // 在透亮壁纸上也能像深色模式一样看清浅灰文字与胶囊，不再暗灰融进壁纸。
+    wallpaper: (c) => const Color(0xFFCCCCCC),
   );
 
   // ---------- 字号 ----------
@@ -1023,12 +1025,12 @@ abstract final class AppTokens {
     wallpaper: (c) => 0,
   );
 
-  /// 卡片展开转场里源卡片的模糊值：壁纸模式跟随卡片模糊设置，其它外观 0
+  /// 卡片展开转场里源卡片的模糊值：壁纸模式固定 4（不随已移除的模糊滑块），其它外观 0
   static final AppToken<double> sourceCardBlurSigma = AppToken(
     light: (c) => 0,
     white: (c) => 0,
     cyber: (c) => 0,
-    wallpaper: (c) => SpUtil.getDouble(spCardBlurSigma, defValue: 4),
+    wallpaper: (c) => 4.0,
   );
 
   /// 页面底色：壁纸模式透明透出壁纸，其它外观跟主题（浅色 / 白色用主题默认）

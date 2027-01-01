@@ -24,22 +24,16 @@ bool matchesNormalizedQuery(String? target, String normalizedQuery) {
   return lower.replaceAll(_searchWhitespaceRegex, '').contains(normalizedQuery);
 }
 
-/// 用**已规范化**的关键词匹配任一字段（name / value / command 等字段间为 OR 关系）。
-bool matchesAnyNormalizedField(
-  Iterable<String?> fields,
-  String normalizedQuery,
-) {
-  if (normalizedQuery.isEmpty) return true;
-  for (final String? field in fields) {
-    if (matchesNormalizedQuery(field, normalizedQuery)) return true;
-  }
-  return false;
-}
-
 /// 原始关键词直接匹配单个字段（内部先 [normalizeSearchQuery]）。
 bool matchesSearchText(String? target, String rawQuery) =>
     matchesNormalizedQuery(target, normalizeSearchQuery(rawQuery));
 
-/// 原始关键词直接匹配任一字段（内部先 [normalizeSearchQuery]）。
-bool matchesAnySearchField(Iterable<String?> fields, String rawQuery) =>
-    matchesAnyNormalizedField(fields, normalizeSearchQuery(rawQuery));
+/// 原始关键词直接匹配任一字段（内部先 [normalizeSearchQuery]，多字段为 OR 关系）。
+bool matchesAnySearchField(Iterable<String?> fields, String rawQuery) {
+  final String normalized = normalizeSearchQuery(rawQuery);
+  if (normalized.isEmpty) return true;
+  for (final String? field in fields) {
+    if (matchesNormalizedQuery(field, normalized)) return true;
+  }
+  return false;
+}

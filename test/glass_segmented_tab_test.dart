@@ -38,7 +38,9 @@ Future<void> checkAlignment(
   String label,
 ) async {
   const tabs = ['全部', '运行中', '未使用', '已禁用'];
-  const double tabWidth = 92.0; // integer cell 宽（368 / 4）
+  // LayoutBuilder 外宽 368 减去大胶囊左右边框 2px 后内宽 366，滑块与文字统一按 366/4=91.5 分格
+  //（旧值 92 是含边框外宽，正是滑块与文字格子不同宽的历史偏差来源）
+  const double tabWidth = 91.5;
   // 逐格动画到对应索引，校验滑块相对首格做等距移动（捕捉历史"逐索引累计偏右"）
   double? base;
   for (int i = 0; i < tabs.length; i++) {
@@ -48,14 +50,18 @@ Future<void> checkAlignment(
         .getRect(find.byKey(const ValueKey('glass_tab_thumb')))
         .center
         .dx;
-    base ??= thumbCx; // 首格实际中心作为基准，吸收全局常量偏移（如边框 inset 1px）
+    base ??= thumbCx; // 首格实际中心作为基准
     final double expectCx = base + i * tabWidth;
     final double delta = thumbCx - expectCx;
     // ignore: avoid_print
     print('$label Tab[$i] thumbCx=${thumbCx.toStringAsFixed(2)} '
         'expectCx=${expectCx.toStringAsFixed(2)}');
     expect(delta.abs(), lessThan(0.5),
-        reason: '$label Tab $i 滑块发生累计偏移（非等间距 92px），偏差 $delta');
+        reason: '$label Tab $i 滑块发生累计偏移（非等间距 91.5px），偏差 $delta');
+    // 同时校验滑块中心与对应文字排版盒中心重合（不再只测滑块自身等间距）
+    final double textCx = tester.getRect(find.text(tabs[i])).center.dx;
+    expect((thumbCx - textCx).abs(), lessThan(0.5),
+        reason: '$label Tab $i 滑块中心应与文案中心重合');
   }
 }
 

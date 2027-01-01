@@ -23,14 +23,15 @@ import 'package:qinglong_app/base/ui/settings_widgets.dart';
 import 'package:qinglong_app/module/home/system_bean.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
+import 'package:qinglong_app/utils/version_compare.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../main.dart';
 
 import 'package:qinglong_app/base/ui/app_card.dart';
 
-/// 【版本专属】发布仓库按外观取（见 edition.dart）：关于页的「下载地址」和应用内更新检测
-/// （GitHub Releases latest）都从这一个出口取。
+/// 发布仓库统一固定为 [kReleaseRepo]（见 edition.dart），不再按外观分流：
+/// 关于页「下载地址」、分享链接和应用内更新检测（GitHub Releases latest）共用同一仓库。
 
 class AboutPage extends ConsumerStatefulWidget {
   const AboutPage({super.key});
@@ -253,8 +254,8 @@ class _AboutPageState extends ConsumerState<AboutPage>
                     "· 脚本历史版本、多定时规则\n"
                     "· 日志增强 + 统一选择菜单\n"
                     "· 本地 / WebDAV / iCloud 备份\n"
-                    "· 沉浸式适配 + 金标联盟机制\n"
-                    "· Flutter 3.50.3 升级\n",
+                    "· 状态栏与手势条沉浸适配\n"
+                    "· 省电与流畅度优化\n",
                     style: TextStyle(
                       // 壁纸模式用自定义主字色，其它外观用主题标题色
                       color: ref
@@ -290,8 +291,8 @@ class _AboutPageState extends ConsumerState<AboutPage>
                             try {
                               await launchUrl(
                                 Uri.tryParse(
-                                  // 【版本专属】仓库地址按外观取（见 edition.dart）
-                                  "https://github.com/$releaseRepo/releases",
+                                  // 统一正式仓库，与当前外观无关
+                                  "https://github.com/$kReleaseRepo/releases",
                                 )!,
                               );
                             } catch (e) {
@@ -489,10 +490,13 @@ class _AboutPageState extends ConsumerState<AboutPage>
   }
 
   void getInfo() async {
-    String version = "3.0.0";
-    versionCode = "300";
-    desc = version;
-    setState(() {});
+    // 由 build_apk.ps1 统一注入真实 versionName / versionCode，不再手改硬编码字符串
+    desc = const String.fromEnvironment('APP_VERSION_NAME', defaultValue: '3.0.0');
+    versionCode = const String.fromEnvironment(
+      'APP_VERSION_CODE',
+      defaultValue: '300',
+    );
+    if (mounted) setState(() {});
   }
 
   @override
@@ -545,38 +549,24 @@ class _AboutPageState extends ConsumerState<AboutPage>
     });
   }
 
-  /// 获取新版安装包信息：GitHub Releases latest 与本地已装安装包对比。
-  /// 构建版本号固定不变（3.0.0+300），仅靠序号/时间判断是否有新安装包；
-  /// 用户主动点击"版本"行时检测；[autoRemind] 为 true 时供 app 启动主动提醒。
+  /// 获取新版安装包信息：查询统一仓库 GitHub `releases/latest`（天然排除 draft / prerelease），
+  /// 只比较正式 SemVer `versionName`（从 tag 解析），与 versionCode、文件名 `_N`、上传时间彻底解耦。
   ///
-  /// 判定规则（序号优先，时间兜底）：
-  /// 1. 序号可比（GitHub 附件名与本地 LOCAL_BUILD_NO 均带序号）：GitHub 序号必须
-  ///    严格大于本地构建序号才算新版；相等即同一包（解决"先构建安装、
-  ///    后上传 GitHub"场景的误报，也保证"装上最新包后不再提示"）
-  /// 2. 序号不可比（任一方无序号）：退回附件上传时间对比，需晚于本地构建时间
-  ///    LOCAL_BUILD_TIME。
+  /// 判定矩阵（见《发布与版本管理规范》3.2）：
+  /// - 远端 > 本地：有新正式版，弹更新对话框，直达 APK `browser_download_url`（兜底 tag 发布页）
+  /// - 远端 == 本地：本地开发迭代不算线上新版，手动检查 toast 带本地构建号
+  /// - 远端 < 本地：本地领先线上正式版，手动检查 toast 说明
   ///
-  /// 新版判定只与"本地当前安装包"（构建注入序号/时间）比较，不再使用
-  /// "点击过获取"作为已确认基准，因此点"获取安装包"跳转 GitHub 不会
-  /// 被当成已是最新；只要本地还没装上 GitHub 的新包，刷新就始终能提醒。
-  ///
-  /// [autoRemind] = true（冷启动主动提醒）：
-  /// - 命中新版本且该版本未提醒过（[spGithubLastRemindTime]/[spGithubLastRemindNo]）
-  ///   才弹窗；弹窗后记录"已提醒"，同一版本不再重复打扰
-  /// - "已是最新"/网络异常时静默，不 toast
+  /// [autoRemind] = true（冷启动主动提醒）：命中新正式版且该 tag 未提醒过
+  /// （[spGithubLastRemindTag]）才弹窗，先写入已提醒 tag 防并发重弹；异常/无更新时静默。
   static Future<void> checkGithubUpdate(
     BuildContext context, {
     bool autoRemind = false,
   }) async {
-    // 进程级唯一版本提示守卫：检测中、弹窗显示中或退场关闭中都忽略重复触发（连多余请求也不发）；
-    // 完全关闭后释放锁，手动刷新仍按原规则每次提醒，autoRemind 的已提醒 SP 规则不变。
+    // 进程级唯一版本提示守卫：检测中、弹窗显示中或退场关闭中都忽略重复触发（连多余请求也不发）
     await VersionPromptGuard.instance.runExclusive(() async {
-      // 【版本专属】仓库地址按外观取（见 edition.dart）
-      final String releaseUrl =
-          'https://github.com/$releaseRepo/releases/latest';
-      // iOS 跳过安装包版本检测：云构建 IPA 未注入 LOCAL_BUILD_NO/LOCAL_BUILD_TIME，
-      // 本地无比对基准会恒判有新版；且 IPA 靠手动下载安装，App 内无法得知已装包序号。
-      // 冷启动静默跳过；关于页手动刷新改为直接打开 GitHub release 页由用户自行查看。
+      final String releaseUrl = 'https://github.com/$kReleaseRepo/releases/latest';
+      // iOS 跳过安装包版本检测：IPA 靠手动下载安装；手动点击直接打开统一仓库 Release 页。
       if (Platform.isIOS) {
         if (!autoRemind) {
           try {
@@ -588,11 +578,10 @@ class _AboutPageState extends ConsumerState<AboutPage>
         return;
       }
       try {
-        // GitHub API 走系统代理（Clash 等"系统代理"模式）：
-        // Dart HttpClient 默认不读系统 HTTP 代理，直连在代理开启时反而失败
+        // GitHub API 走系统代理（Clash 等“系统代理”模式）
         final Dio dio = await SystemProxy.createDio();
         final resp = await dio.get(
-          'https://api.github.com/repos/$releaseRepo/releases/latest',
+          'https://api.github.com/repos/$kReleaseRepo/releases/latest',
           options: Options(
             headers: {
               'Accept': 'application/vnd.github+json',
@@ -604,136 +593,112 @@ class _AboutPageState extends ConsumerState<AboutPage>
         );
         if (!context.mounted) return;
         if (resp.statusCode != 200 || resp.data is! Map) {
-          // 主动提醒模式下静默（不 toast），避免每次启动打扰
           if (!autoRemind) "获取更新信息失败".toast();
           return;
         }
-        final data = resp.data as Map;
-        // 版本号固定不变，只能靠时间判断；
-        // 上传新安装包时常替换同一 release 的附件（asset），release 的 published_at 不会更新，
-        // 因此必须取 APK 附件的最新上传时间（updated_at）作为版本时间，否则永远检测不到新包。
-        // 只认 .apk 附件：iOS 云构建 IPA 与 APK 同挂一个 release 且上传更晚，
-        // 不过滤会选中 IPA（解析不出序号、时间必晚于本地构建）导致恒判有新版。
-        DateTime? publishedAt;
-        String? assetName;
-        final assets = data['assets'];
-        if (assets is List) {
-          for (final a in assets) {
-            if (a is Map) {
-              final name = a['name']?.toString() ?? '';
-              if (!name.toLowerCase().endsWith('.apk')) continue;
-              final t = DateTime.tryParse(a['updated_at']?.toString() ?? '');
-              if (t != null &&
-                  (publishedAt == null || t.isAfter(publishedAt))) {
-                publishedAt = t;
-                assetName = name;
-              }
-            }
-          }
-        }
-        publishedAt ??= DateTime.tryParse(
-          data['published_at']?.toString() ?? '',
+        final Map<dynamic, dynamic> data = resp.data as Map<dynamic, dynamic>;
+        final String tagName = data['tag_name']?.toString().trim() ?? '';
+        final String localVer = const String.fromEnvironment(
+          'APP_VERSION_NAME',
+          defaultValue: '3.0.0',
         );
-        if (publishedAt == null) {
-          // 主动提醒模式下静默（不 toast），避免每次启动打扰
+        final String localCode = const String.fromEnvironment(
+          'APP_VERSION_CODE',
+          defaultValue: '300',
+        );
+        final ReleaseUpdateStatus status = evaluateReleaseUpdate(
+          remoteTag: tagName,
+          localVersionName: localVer,
+        );
+
+        switch (status) {
+          case ReleaseUpdateStatus.invalid:
+            if (!autoRemind) "获取更新信息失败".toast();
+            return;
+          case ReleaseUpdateStatus.upToDate:
+            if (!autoRemind) {
+              buildUpToDateMessage(
+                localBuildCode: localCode,
+                isFormalRelease: const bool.fromEnvironment(
+                  'IS_FORMAL_RELEASE',
+                  defaultValue: false,
+                ),
+              ).toast();
+            }
+            return;
+          case ReleaseUpdateStatus.aheadOfRemote:
+            if (!autoRemind) "当前版本高于线上正式版".toast();
+            return;
+          case ReleaseUpdateStatus.newerRemote:
+            break;
+        }
+        final String? remoteVer = parseReleaseTag(tagName);
+        if (remoteVer == null) {
           if (!autoRemind) "获取更新信息失败".toast();
-          return;
-        }
-        // 闭包内引用需要 final 局部变量（可空类型无法在闭包中窄化）
-        final DateTime releaseTime = publishedAt;
-        final int latestEpoch = releaseTime.millisecondsSinceEpoch;
-        // 从附件文件名解析安装包序号（qinglong_app_glass_v3.0.0_release_N.apk → N；壁纸包的文件名带 _Wallpaper 后缀），
-        // 无序号（旧命名）记为 0，交由时间戳判断兜底
-        int githubNo = 0;
-        if (assetName != null) {
-          final m = RegExp(r'_(\d+)\.apk$').firstMatch(assetName);
-          if (m != null) {
-            githubNo = int.tryParse(m.group(1) ?? '') ?? 0;
-          }
-        }
-        // 新版判定只与"本地当前安装包"（构建注入序号/时间）比较，不再使用
-        // "点击过获取"作为已确认基准：点跳转 GitHub 不会当成已是最新，
-        // 只要本地还没装上 GitHub 的新包，手动刷新就始终能提醒
-        // 构建时注入的本地构建时间戳 LOCAL_BUILD_TIME（epoch，0 表示未注入不参与比较）
-        // 兼容秒/毫秒两种单位：毫秒时间戳为 13 位（≥1e11），秒为 10 位（<1e11），
-        // 若传入的是秒则自动放大 1000 倍，避免与 GitHub updated_at 毫秒对比失效
-        final localBuildRaw =
-            int.tryParse(const String.fromEnvironment('LOCAL_BUILD_TIME')) ?? 0;
-        final int localBuildAt =
-            localBuildRaw > 0 && localBuildRaw < 100000000000
-            ? localBuildRaw * 1000
-            : localBuildRaw;
-        // 构建时注入的本地安装包序号 LOCAL_BUILD_NO（0 表示未注入不参与比较）
-        final int localBuildNo =
-            int.tryParse(const String.fromEnvironment('LOCAL_BUILD_NO')) ?? 0;
-        // 序号可比（GitHub 与本地均带序号）时以序号为准：
-        // GitHub 序号必须严格大于本地构建序号才算新版，等于即本地已装上该包
-        //（解决"先本地构建安装、后上传 GitHub"场景的误报，也保证装上新包后不再提示）
-        final bool canCompareNo = githubNo > 0 && localBuildNo > 0;
-        final bool newByNo = canCompareNo && githubNo > localBuildNo;
-        // 时间基准：仅在序号无法比较（GitHub 或本地无序号）时兜底
-        final bool newByTime =
-            !canCompareNo && (localBuildAt == 0 || latestEpoch > localBuildAt);
-        if (!newByTime && !newByNo) {
-          // 主动提醒模式下静默（不 toast），避免每次启动打扰
-          if (!autoRemind) "已是最新安装包".toast();
           return;
         }
 
-        // 冷启动主动提醒：同一版本只提醒一次——命中新版本即记录"已提醒"，
-        // 下次启动不再重复提醒该版本（用户选"稍后"或"获取安装包"都一样）
+        // 冷启动主动提醒：同一正式 tag 只提醒一次，先写 SP 再弹窗
         if (autoRemind) {
-          final remindAt = SpUtil.getInt(spGithubLastRemindTime, defValue: 0);
-          final remindNo = SpUtil.getInt(spGithubLastRemindNo, defValue: 0);
-          // 序号路径：GitHub 序号 <= 已提醒序号，说明该版本已提醒过
-          // 时间路径：附件时间 <= 已提醒时间，说明该版本已提醒过
+          final String lastTag = SpUtil.getString(
+            spGithubLastRemindTag,
+            defValue: '',
+          );
           if (!shouldAutoRemindForVersion(
-            autoRemind: autoRemind,
-            newByNo: newByNo,
-            newByTime: newByTime,
-            githubNo: githubNo,
-            remindNo: remindNo,
-            latestEpoch: latestEpoch,
-            remindAt: remindAt,
+            remoteTag: tagName,
+            lastRemindedTag: lastTag,
           )) {
             return;
           }
-          SpUtil.putInt(spGithubLastRemindTime, latestEpoch);
-          if (githubNo > 0) {
-            SpUtil.putInt(spGithubLastRemindNo, githubNo);
-          }
+          SpUtil.putString(spGithubLastRemindTag, tagName);
         }
-        final name = (data['name']?.toString().isNotEmpty ?? false)
-            ? data['name'].toString()
-            : (data['tag_name']?.toString() ?? '新版本');
+
+        // 制品选择：精确匹配 qinglong_app_glass_v<X.Y.Z>.apk → 唯一非 demo APK → tag 发布页兜底
+        final String tagReleaseUrl =
+            'https://github.com/$kReleaseRepo/releases/tag/$tagName';
+        final String downloadUrl = pickReleaseApkUrl(
+          releaseJson: data,
+          remoteVer: remoteVer,
+          tagReleaseUrl: tagReleaseUrl,
+        );
+
         final body = (data['body']?.toString() ?? '').trim();
-        final local = releaseTime.toLocal();
-        final timeStr =
-            '${local.year}-${local.month.toString().padLeft(2, '0')}-'
-            '${local.day.toString().padLeft(2, '0')} '
-            '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
-        final content =
-            '名称：$name\n发布时间：$timeStr${body.isEmpty ? '' : '\n$body'}';
-
-        // 点击"获取安装包"跳转 GitHub 下载；不写任何"已确认"状态，
-        // 只要本地没装上新包，之后手动刷新/冷启动仍能继续提醒
-        void openGithub() {
-          launchUrl(Uri.parse(releaseUrl));
+        final summary = body.length > 1500
+            ? '${body.substring(0, 1500)}\n……\n完整更新说明见发布页'
+            : body;
+        final published = DateTime.tryParse(
+          data['published_at']?.toString() ?? '',
+        );
+        String timeStr = '';
+        if (published != null) {
+          final local = published.toLocal();
+          timeStr =
+              '${local.year}-${local.month.toString().padLeft(2, '0')}-'
+              '${local.day.toString().padLeft(2, '0')} '
+              '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
         }
 
-        // 三模式通用 frosted glass 弹窗（赛博/毛玻璃/默认统一走新 UI）
+        final String content =
+            '当前版本：$localVer（构建 $localCode）\n'
+            '${timeStr.isEmpty ? '' : '发布时间：$timeStr\n'}'
+            '$summary';
+
+        // 点击「获取安装包」直达 APK browser_download_url 或 tag 发布页，用浏览器下载后系统安装
         if (!context.mounted) return;
-        // await 弹窗结果以纳入守卫会话；守卫还会继续等路由退场移除（didRemove）后才释放锁，
-        // 保证退场动画期间也不会叠出第二张「发现新版安装包」卡片
         final bool? confirmed = await showConfirmDialog(
           context,
-          title: "发现新版安装包",
-          content: content,
+          title: "发现新版本 $tagName",
+          content: content.trimRight(),
           cancelLabel: "稍后",
           confirmLabel: "获取安装包",
           routeTag: VersionPromptGuard.githubDialogRouteName,
         );
-        if (confirmed == true) openGithub();
+        if (confirmed == true) {
+          await launchUrl(
+            Uri.parse(downloadUrl),
+            mode: LaunchMode.externalApplication,
+          );
+        }
       } catch (e) {
         // 主动提醒模式下网络异常静默，不 toast
         if (!autoRemind) "网络异常，无法获取更新信息".toast();

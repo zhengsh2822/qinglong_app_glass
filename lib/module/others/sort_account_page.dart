@@ -56,11 +56,30 @@ class _ChangeAccountPageState extends ConsumerState<SortAccountPage> {
           CommitButton(
             title: "保存",
             onTap: () {
-              getIt<MultiAccountUserInfoViewModel>().resetTokenBeans(list);
+              final multi = getIt<MultiAccountUserInfoViewModel>();
+              final navState =
+                  context.findAncestorStateOfType<MultiAccountPageState>() ??
+                  MultiAccountPageState.activeInstance;
+              // 记住保存前正在看的账号（token+host），重排后跟随它到新槽位号，避免用户正在看的账号莫名跳走
+              String? curToken;
+              String? curHost;
+              if (navState != null) {
+                final int curIdx = navState.index as int;
+                if (curIdx >= 0 && curIdx < multi.tokenBeans.length) {
+                  curToken = multi.tokenBeans[curIdx].token;
+                  curHost = multi.tokenBeans[curIdx].host;
+                }
+              }
+              multi.resetTokenBeans(list);
+              // 免重启立即生效：同步刷新各槽位会话与已挂载首页（未挂载槽位仍保持惰性）
+              navState?.reloadSlotsAfterReorder(
+                currentToken: curToken,
+                currentHost: curHost,
+              );
               showConfirmDialog(
                 context,
                 title: '保存成功',
-                content: '重启APP后,新的顺序开始生效',
+                content: '账号顺序已立即生效，无需重启 App。',
                 cancelLabel: null,
                 confirmLabel: '知道了',
               );

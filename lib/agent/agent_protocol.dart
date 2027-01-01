@@ -181,6 +181,17 @@ abstract class AgentBackend {
   void dispose();
 }
 
+/// 可选能力接口：支持由客户端显式传入当前可见对话历史的后端。
+/// 不改变 [AgentBackend.send] 抽象签名，内置档等其他实现继续走 `send(text)`。
+abstract class ContextAwareAgentBackend implements AgentBackend {
+  /// [history] 为 null 时省略该字段（走服务端会话记忆）；传空列表 `[]` 表示全新/已清空会话。
+  Stream<AgentEvent> sendWithHistory(
+    String text, {
+    String? sessionId,
+    List<Map<String, String>>? history,
+  });
+}
+
 // ==================== 共享错误格式化（可复用组件）====================
 //
 // 内置档、远程档、工具执行都会遇到 DioException，统一在这里转成可行动的

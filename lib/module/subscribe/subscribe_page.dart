@@ -148,8 +148,8 @@ class _SubscribePageState extends ConsumerState<SubscribePage> {
       body: BaseStateWidget<SubscribeViewModel>(
         builder: (ref, model, child) {
           // LOADING→CONTENT 切换时内容柔和进场（首次挂载播放一次）。
-          // 壁纸模式纯淡入：列表为毛玻璃卡片，整体位移会迫使 BackdropFilter 逐帧
-          // 重采样模糊（进场掉帧、观感生硬），位置保持不动只做透明度过渡。
+          // 壁纸模式进场优化已停用：ContentEntrance 内部在壁纸模式直接透传 child（防 Opacity saveLayer 闪烁）；
+          // 旧 BackdropFilter 淡入防卡顿逻辑不再作用于 prism 卡片。
           // 其它外观保持主题版的淡入 + 轻微上移归位（offsetY 14）。
           // 位移按外观取令牌 contentEntranceOffsetY。
           return ContentEntrance(

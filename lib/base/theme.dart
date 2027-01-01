@@ -285,9 +285,20 @@ class ThemeViewModel extends ChangeNotifier {
     return custom >= 0 ? Color(custom) : null;
   }
 
-  /// 外部改了 SP 之后让全局主题重建（壁纸模式的模糊调节页在改完模糊值后调用）。
+  /// 外部改了 SP 之后让全局主题重建（样式设置页改完参数后调用）。
   /// notifyListeners 是 protected，只能在类内调用。
   void refresh() {
+    notifyListeners();
+  }
+
+  /// 配置导入后免重启热刷新主题：从 SP 重读跟随系统/外观模式与自定义字色并立即生效。
+  void reloadFromStorage() {
+    if (SpUtil.getBool(spThemeFollowSystem, defValue: false)) {
+      _themeMode = systemThemeMode;
+    } else {
+      _themeMode = SpUtil.getInt(spThemeStyle, defValue: modeCyber);
+    }
+    changeThemeReal(_themeMode, false);
     notifyListeners();
   }
 

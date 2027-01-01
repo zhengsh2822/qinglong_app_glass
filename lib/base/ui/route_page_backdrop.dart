@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:qinglong_app/base/ui/card_glass_mode.dart';
 import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/appearance.dart';
-import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/ui/container_reveal.dart';
+import 'package:qinglong_app/base/ui/prism_blur_backdrop.dart';
 import 'package:qinglong_app/base/ui/wallpaper_background.dart';
-import 'package:qinglong_app/utils/sp_utils.dart';
 
 /// 二级页垫在页面下面的整页背景，按**当前外观**取，不按推入时的外观。
 ///
@@ -30,6 +30,14 @@ class RoutePageBackdrop extends StatelessWidget {
       valueListenable: appearanceMode,
       builder: (BuildContext context, int mode, Widget? _) {
         if (mode == modeWallpaper) {
+          // `blurSigma > 0` 的纯文案/二级页（`appPageRoute(blurred: true)`）使用 prism 自身的
+          // 模糊能力单独做背景磨砂，不再只是清晰壁纸+纯色压暗，也不使用旧高斯模糊 API。
+          if (blurSigma != null && blurSigma! > 0) {
+            return PrismBlurBackdrop(
+              blurSigma: blurSigma!,
+              tintColor: blurTint,
+            );
+          }
           return WallpaperBackground(
             overrideBlurSigma: blurSigma,
             overrideBlurTint: blurTint,
@@ -46,6 +54,12 @@ class RoutePageBackdrop extends StatelessWidget {
 /// 其它外观返回 null（主题版的容器只有 pageBackground 底色，保持原样）。
 Widget? routeContainerBackground({double? blurSigma, Color? blurTint}) {
   if (!wallpaperMode) return null;
+  if (blurSigma != null && blurSigma > 0) {
+    return PrismBlurBackdrop(
+      blurSigma: blurSigma,
+      tintColor: blurTint,
+    );
+  }
   return WallpaperBackground(
     overrideBlurSigma: blurSigma,
     overrideBlurTint: blurTint,
@@ -84,7 +98,7 @@ Widget? routeContainerBackground({double? blurSigma, Color? blurTint}) {
       stroke: sourceBorderColor ?? Colors.transparent,
       frostSigma: sourceBlurSigma > 0.01
           ? sourceBlurSigma
-          : SpUtil.getDouble(spCardBlurSigma, defValue: 10),
+          : kFixedGlassBlurSigma,
     );
   }
   final Color pageBackground = Theme.of(context).scaffoldBackgroundColor;

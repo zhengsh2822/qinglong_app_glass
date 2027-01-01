@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter, Offset;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
@@ -9,13 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/blur_effect.dart' show blurEffectProvider;
-import 'package:qinglong_app/base/ui/optimized_frosted_glass.dart';
 import 'package:qinglong_app/base/ui/spring_sheet.dart';
 import 'package:qinglong_app/base/theme_scope.dart';
-
-/// 顶部 Tab 大胶囊的毛玻璃模糊强度（仅非壁纸外观；独立于共享 kDefaultBlurSigma，本次由
-/// 20 → 10，与底部导航 shader 的 2 区分，视觉更柔和但不糊成一团）。
-const double _kTopTabBlurSigma = 10.0;
 
 /// 顶部 Tab —— 液态玻璃风格（v5：手势状态机移植自 top_tab_demo v6，对外 API 不变）
 ///
@@ -38,10 +32,30 @@ const double _kTopTabBlurSigma = 10.0;
 ///   手势进行中（phase != idle）由手势全权接管，避免双向打架。
 /// 视觉按外观分流（对外 API 四种外观一致；外观只在组件内部判断，见 [wallpaperMode]）：
 /// - 壁纸模式：透明毛玻璃（OptimizedFrostedGlass 大胶囊 100% 不透明纯色 + 渐变滑块 +
-///   滑块投影），滑块上下留白 3.5，大胶囊无投影
+///   滑块实色高对比无边框），滑块上下留白 3.5，大胶囊无投影
 /// - 其它外观（浅色 / 白色 / 赛博）：读「毛玻璃开关」blurEffectProvider —— 开启时大胶囊
 ///   BackdropFilter 模糊（_kTopTabBlurSigma）+ 半透明底色，关闭时纯色；非赛博配色并给大胶囊
 ///   加投影；滑块纯色无边无光，上下留白 2
+
+/// WCAG 相对亮度对比度比值（≥1），用于滑块与轨道/文字对比度校验与配色。
+double segmentColorContrastRatio(Color a, Color b) {
+  final double l1 = a.computeLuminance();
+  final double l2 = b.computeLuminance();
+  final double hi = l1 > l2 ? l1 : l2;
+  final double lo = l1 > l2 ? l2 : l1;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// 给定滑块底色，返回对比度更高的深色/浅色文字色（无描边时靠滑块与文字自身对比保证可读）。
+Color segmentThumbContrastText(Color thumbColor) {
+  final double cDark = segmentColorContrastRatio(
+    thumbColor,
+    const Color(0xFF101418),
+  );
+  final double cLight = segmentColorContrastRatio(thumbColor, Colors.white);
+  return cDark >= cLight ? const Color(0xFF101418) : Colors.white;
+}
+
 class GlassSegmentedTab extends ConsumerStatefulWidget {
   final List<String> tabs;
   final TabController tabController;
@@ -100,20 +114,15 @@ class _GlassSegmentedTabState extends ConsumerState<GlassSegmentedTab> {
           .watch(themeProvider)
           .themeColor
           .glowBorderOrNone();
-      // 滑块底色：cyber 全透明 + 底部内发光；其他主题 #E5E5E5 渐变底
-      thumbColor = ref.watch(themeProvider).themeColor.segmentThumbColor();
-      // 小胶囊边框：柔和色 + 细边框（0.5）
-      thumbBorder = Border.all(color: borderColor, width: 0.5);
-      thumbTopGlow = ref.watch(themeProvider).themeColor.segmentThumbTopGlow();
-      thumbBottomGlow = ref
-          .watch(themeProvider)
-          .themeColor
-          .segmentThumbBottomGlow();
-      // 文字色：选中文案主题主色；未选中读自定义次字体色
+      // 滑块与深色模式一致的纯色滑块（浅灰微光纯色 + 选中主题青文字，无描边无投影）
+      thumbColor = const Color(0x2EAEAEB2);
+      thumbBorder = null;
+      thumbTopGlow = null;
+      thumbBottomGlow = null;
       activeColor = theme.primaryColor;
-      inactiveColor = theme.themeColor.title2Color();
-      // 大胶囊背景默认透明（由 OptimizedFrostedGlass 提供毛玻璃）
-      bgColor = Colors.transparent;
+      inactiveColor = theme.themeColor.faintLabelText();
+      // 轨道底色：底部选中液态透镜胶囊同款的深青黑色 #0C1917（用户配图指定色）
+      bgColor = const Color(0xFF0C1917);
       bgBorder = Border.all(color: borderColor, width: 0.5);
     } else {
       // ===== 液态玻璃视觉参数（与 demo 顶部 tab 一致） =====
@@ -745,7 +754,13 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
     return LayoutBuilder(
       builder: (context, constraints) {
         final double totalWidth = constraints.maxWidth;
-        final double tabWidth = totalWidth / count;
+        // 文字 Row 排在去掉 Container 边框后的内宽里，滑块也必须按同一内宽分格，
+        // 否则滑块按外宽算 tabWidth 会比文字中心多偏出约 0.75*border*index（实测偏 1.5px）。
+        final double borderW = widget.bgBorder == null
+            ? 0.0
+            : (widget.bgBorder!.left.width + widget.bgBorder!.right.width);
+        final double innerWidth = (totalWidth - borderW).clamp(0.0, totalWidth);
+        final double tabWidth = innerWidth / count;
         final double thumbWidth = tabWidth - _pad * 2;
         _lastTotalW = totalWidth;
 
@@ -756,37 +771,16 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
         final double sx = (1 + dew).clamp(0.7, 1.3) * pressScale;
         final double sy = (1 - dew).clamp(0.7, 1.3) * pressScale;
 
-        // 大胶囊：毛玻璃开启时半透明底色 + BackdropFilter 模糊；关闭时纯色
-        // （非壁纸外观读 blurEnabled；壁纸模式 blurEnabled 恒 false，等于原底色）
-        final Color capsuleColor = widget.blurEnabled
-            ? widget.bgColor.withValues(alpha: 0.45)
-            : widget.bgColor;
+        // 轨道底色直接使用 bgColor：
+        // - 非壁纸外观：bgColor 恒为不透明实色（修复删了 BackdropFilter 后仍用 alpha 0.45 导致轨道半透明透字）；
+        // - 壁纸模式：bgColor 为用户指定的深青黑液态透镜色（0xFF0C1917）。
+        final Color capsuleColor = widget.bgColor;
 
-        // 外观相关的取值只在这个 build 里读一次、判断一次（基础组件内部的一处分支，ADR-0009）。
-        // 这里定滑块上下留白和底色（渐变 / 纯色）；下面的固定投影、大胶囊外壳、投影层
-        // 用的是同一个 wallpaper
+        // 滑块全模式统一对齐深色模式纯色滑块：上下留白 2、纯色无渐变、无投影、无描边
         final bool wallpaper = wallpaperMode;
-        final double thumbInset;
-        final Color? thumbFillColor;
-        final LinearGradient? thumbGradient;
-        if (wallpaper) {
-          // 壁纸模式：上下留白 3.5，滑块自上而下渐变底（壁纸版写法）
-          thumbInset = 3.5;
-          thumbFillColor = null;
-          thumbGradient = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              widget.thumbColor,
-              widget.thumbColor.withValues(alpha: 0.35),
-            ],
-          );
-        } else {
-          // 其它外观：上下留白 2，滑块纯色（主题版写法）
-          thumbInset = 2;
-          thumbFillColor = widget.thumbColor;
-          thumbGradient = null;
-        }
+        const double thumbInset = 2;
+        final Color thumbFillColor = widget.thumbColor;
+        const LinearGradient? thumbGradient = null;
 
         final Widget capsuleBody = Container(
           height: 43,
@@ -822,13 +816,7 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
                           borderRadius: BorderRadius.circular(17.5),
                           border: widget.thumbBorder,
                           boxShadow: [
-                            // 固定投影：仅壁纸模式（壁纸版写法）
-                            if (wallpaper)
-                              const BoxShadow(
-                                color: Color(0x2E000000),
-                                blurRadius: 5,
-                                offset: Offset(0, 3),
-                              ),
+                            // 纯色滑块不加固定投影（与深色模式纯色滑块一致）
                             if (widget.thumbTopGlow != null)
                               BoxShadow(
                                 color: widget.thumbTopGlow!,
@@ -857,11 +845,24 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
                       distance,
                     )!;
                     return Expanded(
-                      child: Center(
-                        child: Text(
-                          widget.tabs[i],
-                          maxLines: 1,
-                          style: TextStyle(fontSize: 14, color: textColor),
+                      child: Padding(
+                        // 文字最大宽度比滑块再窄 12（左右各留 ≥6px 内边距），
+                        // 超宽时由内部 FittedBox 等比缩小到该宽度内。
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: _pad + 6,
+                        ),
+                        child: Center(
+                          // 超宽（长标签/大字体缩放）时等比缩小字号而不是撑出滑块；
+                          // 正常宽度下 scale=1，外观与居中位置不变。
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              widget.tabs[i],
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(fontSize: 14, color: textColor),
+                            ),
+                          ),
                         ),
                       ),
                     );
@@ -880,32 +881,20 @@ class _LiquidTabBarSliderState extends State<_LiquidTabBarSlider>
         //   外面再包一层 43 高的投影容器（非赛博配色才有投影，主题版写法）
         final Widget body;
         if (wallpaper) {
-          body = OptimizedFrostedGlass(
-            sigma: 0,
+          // 壁纸轨道使用指定液态透镜底色（capsuleBody 自带圆角底色），不再垫纯黑 ColoredBox
+          body = ClipRRect(
             borderRadius: BorderRadius.circular(22),
-            forceOpaqueSolid: true,
             child: capsuleBody,
           );
         } else {
-          final Widget capsule = widget.blurEnabled
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(22),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(
-                      sigmaX: _kTopTabBlurSigma,
-                      sigmaY: _kTopTabBlurSigma,
-                    ),
-                    child: capsuleBody,
-                  ),
-                )
-              : capsuleBody;
+          // 非壁纸轨道同样不再使用 BackdropFilter 毛玻璃
           body = Container(
             height: 43,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
               boxShadow: context.themeColors.segmentThumbShadow(),
             ),
-            child: capsule,
+            child: capsuleBody,
           );
         }
 

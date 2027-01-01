@@ -1437,36 +1437,7 @@ class GetBytesResult {
   );
 }
 
-class DeserializeAction<T> {
-  final dynamic json;
-
-  DeserializeAction(this.json);
-
-  T invoke() {
-    return json as T;
-  }
-
-  static dynamic invokeJson(DeserializeAction a) => a.invoke();
-}
-
-mixin BaseBean<T> {
-  T fromJson(Map<String, dynamic> json);
-}
-
-class CronBean with BaseBean<CronBean> {
-  @override
-  CronBean fromJson(Map<String, dynamic> json) {
-    return CronBean();
-  }
-}
-
-void decode<T>() async {
-  foundation.compute(DeserializeAction.invokeJson, DeserializeAction<T>({}));
-}
-
 class NullResponse {}
-
-class NotLoginException implements Exception {}
 
 /// 大响应 Isolate 解码阈值:256KB
 /// 超过此长度的响应字符串会在 Isolate 中预先 jsonDecode

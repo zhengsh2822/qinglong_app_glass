@@ -21,7 +21,6 @@ import 'package:qinglong_app/base/ui/cyber/cyber_background.dart';
 import 'package:qinglong_app/utils/search_text.dart';
 import 'package:qinglong_app/base/ui/cyber/cyber_slide_action.dart';
 import 'package:qinglong_app/base/ui/add_select_all_button.dart';
-import 'package:qinglong_app/base/ui/content_entrance.dart';
 import 'package:qinglong_app/base/ui/pauseable_timer_mixin.dart';
 import 'package:qinglong_app/base/ui/slidable_close_notifier.dart';
 import 'package:qinglong_app/base/ui/spring_depth_page_track.dart';
@@ -449,9 +448,6 @@ class DependcyPageState extends ConsumerState<DependencyPage>
             getProviderName(context),
           ),
           builder: (context1, model, child) {
-            // 壁纸模式独有：LOADING→CONTENT 切换时内容柔和进场（首次挂载播放一次）。
-            // 纯淡入：同订阅管理，毛玻璃列表整体位移会导致 BackdropFilter
-            // 逐帧重采样（生硬掉帧），位置不动只做透明度过渡。
             final Widget listContent = NotificationListener<ScrollNotification>(
               onNotification: (detail) {
                 if (detail is ScrollUpdateNotification && detail.depth == 2) {
@@ -553,10 +549,7 @@ class DependcyPageState extends ConsumerState<DependencyPage>
               ),
             );
 
-            // 其它外观（主题版写法）：没有这层进场
-            if (wallpaperMode) {
-              return ContentEntrance(offsetY: 0, child: listContent);
-            }
+            // 壁纸模式已停用进场淡入优化：直接从第一帧实时渲染 prism 卡片，杜绝玻璃捕获闪烁
             return listContent;
           },
         ),

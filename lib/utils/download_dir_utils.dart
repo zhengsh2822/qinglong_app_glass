@@ -10,9 +10,6 @@ import 'dart:io';
 /// 脚本/配置「下载」子目录名
 const String scriptDownloadFolderName = 'qinglong';
 
-/// 备份导出/扫描子目录名
-const String backupFolderName = 'qinglong_backup';
-
 /// 解析 Android 公共下载目录下的指定子目录。
 ///
 /// 目录不存在会自动创建，并用探针文件实测可写（mkdir 成功但写入被拒的场景也能兜住）。
@@ -42,9 +39,4 @@ Future<Directory?> resolveAndroidPublicDownloadSubDirectory(
 /// Android 脚本/配置下载目录：Download/qinglong
 Future<Directory?> resolveAndroidScriptDownloadDirectory() {
   return resolveAndroidPublicDownloadSubDirectory(scriptDownloadFolderName);
-}
-
-/// Android 备份导出/扫描目录：Download/qinglong_backup
-Future<Directory?> resolveAndroidBackupDirectory() {
-  return resolveAndroidPublicDownloadSubDirectory(backupFolderName);
 }

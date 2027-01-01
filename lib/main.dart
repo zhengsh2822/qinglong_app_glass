@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
@@ -13,12 +12,15 @@ import 'package:local_auth/local_auth.dart';
 import 'package:logger/logger.dart';
 import 'package:qinglong_app/base/ui/keyboard_dismiss_observer.dart';
 import 'package:qinglong_app/base/multi_account_userinfo_viewmodel.dart';
+import 'package:qinglong_app/base/userinfo_viewmodel.dart';
 import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/http/http.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/theme_scope.dart';
 import 'package:qinglong_app/base/ui/loading_widget.dart';
+import 'package:qinglong_app/base/ui/lazy_indexed_stack.dart';
+import 'package:qinglong_app/base/ui/prism_liquid_dock.dart';
 import 'package:qinglong_app/base/ui/container_page_route.dart';
 import 'package:qinglong_app/base/ui/version_prompt_guard.dart';
 import 'package:qinglong_app/base/ui/page_tap_origin.dart';
@@ -30,7 +32,6 @@ import 'package:qinglong_app/base/services/wallpaper_service.dart';
 import 'package:qinglong_app/base/ui/confirm_dialog.dart';
 import 'package:qinglong_app/base/ui/wallpaper_background.dart';
 import 'package:local_auth_android/local_auth_android.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
 final getIt = GetIt.instance;
 var navigatorState = GlobalKey<NavigatorState>();
@@ -48,14 +49,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // 调试日志（debug 构建）：错误钩子 + 文件通道（设备 logcat 被 MIUI 禁用）
   QlDebugLog.init();
-  // 预编译液态玻璃 shader：首页底部导航 / 顶部 tab 的 LiquidGlassLens 首次
-  // 渲染即走完整 shader 路径，避免首帧走 frosted fallback（无折射、无外圈
-  // 高光 —— "顶部 tab 外圈高光丢失"的根源之一）。
-  try {
-    await LiquidGlassShaders.ensureLoaded();
-  } catch (e) {
-    // shader 不可用（异常构建/测试环境）：LiquidGlassLens 自动降级 fallback
-  }
+  // 底部导航与卡片均已使用 prism_ui 液态玻璃，旧 liquid_glass_easy shader 预加载已移除。
   await SpUtil.getInstance();
   // 首次启动的外观迁移（ADR-0004 / 0007）：从壁纸版升上来且外观值还是旧值时，
   // 改写成壁纸模式并写回；其余情况不动
@@ -161,16 +155,12 @@ class QlAppState extends ConsumerState<QlApp> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> fetchAll() async {
-    if (Platform.isAndroid) {
-      try {
-        await FlutterDisplayMode.setHighRefreshRate();
-      } catch (e) {
-        // ignore
-      }
-    }
+  void fetchAll() {
+    // 不再强制 FlutterDisplayMode.setHighRefreshRate() 锁死 120Hz：
+    // 交由 HyperOS / 系统刷新率策略按内容自动调度 60/120Hz（滑动/触控提频、静止回落），
+    // 配合去除窗口 preferredDisplayModeId 强制覆盖，降低非 LTPO 面板与渲染管线的固定高刷功耗。
     _preheatFonts();
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   /// 预热字体字形缓存，避免滑动时首次遇到新字符导致微卡
@@ -234,6 +224,14 @@ class QlAppState extends ConsumerState<QlApp> with WidgetsBindingObserver {
     SpUtil.putInt(spTextFontWeight, textFontWeight.value);
     ref.read(textWeightProvider.notifier).state = weight;
     setState(() {});
+  }
+
+  /// 配置导入后免重启热更新字号缩放与全局字重（不写回 SP，直接读已恢复的 SP 值）
+  void reloadTypographyFromSp() {
+    textScaleFactor = SpUtil.getDouble(spTextScaleFactor, defValue: 1.0);
+    textFontWeight = _readFontWeight();
+    ref.read(textWeightProvider.notifier).state = textFontWeight.value;
+    if (mounted) setState(() {});
   }
 
   /// 把全局字重应用到 textTheme / AppBar 标题 / TabBar 标签（全局单一基准，四档全跟随）
@@ -350,21 +348,25 @@ class QlAppState extends ConsumerState<QlApp> with WidgetsBindingObserver {
                         colors: themeColors,
                         child: RepaintBoundary(
                           key: rootThemeCaptureKey,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              if (isWallpaper)
-                                const Positioned.fill(
-                                  child: WallpaperBackground(),
-                                ),
-                              if (child != null)
-                                KeyedSubtree(
-                                  key: _rootNavigatorKey,
-                                  child: child,
-                                )
-                              else
-                                const SizedBox.shrink(),
-                            ],
+                          // 方案 A prism 底栏背景捕获宿主：同时包住壁纸层与根导航器（含底栏），
+                          // 不挂 Theme/IconTheme/DefaultTextStyle，对全树样式零污染。
+                          child: PrismLiquidBackdropHost(
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (isWallpaper)
+                                  const Positioned.fill(
+                                    child: WallpaperBackground(),
+                                  ),
+                                if (child != null)
+                                  KeyedSubtree(
+                                    key: _rootNavigatorKey,
+                                    child: child,
+                                  )
+                                else
+                                  const SizedBox.shrink(),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -415,15 +417,26 @@ class MultiAccountPage extends ConsumerStatefulWidget {
 
 class MultiAccountPageState extends ConsumerState<MultiAccountPage>
     with WidgetsBindingObserver {
+  /// 当前存活的多账号总控实例（供跨 Navigator 推入的切换账号页在祖先查找失败时兜底切换槽位）
+  static MultiAccountPageState? _activeInstance;
+  static MultiAccountPageState? get activeInstance => _activeInstance;
+
   int _index = 0;
 
   /// 当前激活的账号 index（静态，供 Http.exitLogin 判断是否在后台）
-  /// IndexedStack 会同时构建所有账号页面，非激活账号的网络失败弹窗需延迟到切换时
+  /// 非激活账号页面按需惰性挂载并关闭 TickerMode，网络失败弹窗延迟到切换时
   static int currentAccountIndex = 0;
 
   List<Widget> list = [];
 
+  /// 槽位组件代数：仅在做账号排序（重排槽位绑定）时自增，通过 ValueKey 让已挂载槽位重建为新账号页面；
+  /// 平时切 tab/切账号不变，已挂载槽位照常保活。
+  int _slotGeneration = 0;
+
   get index => _index;
+
+  /// 当前内存中运行的是否为单实例槽位结构（供配置导入免重启时判断单实例开关是否被改）
+  bool get isSingleInstanceMode => list.length == 1;
 
   bool authenticated = false;
 
@@ -448,8 +461,57 @@ class MultiAccountPageState extends ConsumerState<MultiAccountPage>
     });
   }
 
+  /// 排序保存后免重启立即生效：按新的 `tokenBeans` 顺序重建槽位会话与已挂载槽位页面绑定。
+  ///
+  /// 只重建「已经挂载过」的槽位组件（ValueKey 变化触发 `SingleAccountPage` 全新 `initState`、
+  /// 重新注册新账号的 Provider 与内层 Navigator），未挂载过的槽位继续保持 `LazyIndexedStack` 惰性。
+  void reloadSlotsAfterReorder({String? currentToken, String? currentHost}) {
+    final int nextActive = applyReorderedSlotBindings(
+      currentToken: currentToken,
+      currentHost: currentHost,
+    );
+    _index = nextActive;
+    currentAccountIndex = nextActive;
+    setState(() => _slotGeneration++);
+  }
+
+  /// 纯逻辑：清理旧 `Http` 连接池、按新 `tokenBeans` 顺序重刷轻量会话元数据，并计算当前应停驻的槽位号。
+  static int applyReorderedSlotBindings({
+    String? currentToken,
+    String? currentHost,
+  }) {
+    for (int i = 0; i < MultiAccountUserInfoViewModel.maxAccount; i++) {
+      final String name = i.toString();
+      if (getIt.isRegistered<Http>(instanceName: name)) {
+        getIt<Http>(instanceName: name).clear();
+        getIt.unregister<Http>(instanceName: name);
+      }
+      if (getIt.isRegistered<UserInfoViewModel>(instanceName: name)) {
+        getIt.unregister<UserInfoViewModel>(instanceName: name);
+      }
+    }
+    SingleAccountPageState.ensureLightweightSlotsRegistered();
+
+    final multi = getIt<MultiAccountUserInfoViewModel>();
+    int nextActive = currentAccountIndex;
+    if (currentToken != null && currentToken.isNotEmpty) {
+      for (int i = 0; i < multi.tokenBeans.length; i++) {
+        if (multi.tokenBeans[i].token == currentToken &&
+            multi.tokenBeans[i].host == currentHost) {
+          nextActive = i;
+          break;
+        }
+      }
+    }
+    return nextActive.clamp(
+      0,
+      multi.tokenBeans.isEmpty ? 0 : multi.tokenBeans.length - 1,
+    );
+  }
+
   @override
   void dispose() {
+    if (identical(_activeInstance, this)) _activeInstance = null;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -468,7 +530,12 @@ class MultiAccountPageState extends ConsumerState<MultiAccountPage>
 
   @override
   void initState() {
+    super.initState();
+    _activeInstance = this;
     currentAccountIndex = 0;
+    // 轻量预注册所有已配置账号槽位的会话元数据（不挂载页面、不建 Http、不联网），
+    // 保留 LazyIndexedStack 页面惰性挂载优化，避免未访问槽位在切换页/AI 工具里被误判不存在。
+    SingleAccountPageState.ensureLightweightSlotsRegistered();
     if (SpUtil.getBool(spSingleInstance, defValue: false)) {
       list = [const RepaintBoundary(child: SingleAccountPage(index: 0))];
     } else {
@@ -481,7 +548,6 @@ class MultiAccountPageState extends ConsumerState<MultiAccountPage>
     if (!openAuth) {
       authenticated = true;
     }
-    super.initState();
     WidgetsBinding.instance.addObserver(this);
 
     var platformDispatcher = WidgetsBinding.instance.platformDispatcher;
@@ -537,7 +603,16 @@ class MultiAccountPageState extends ConsumerState<MultiAccountPage>
           ? authWidget()
           : (list.length == 1
                 ? list.first
-                : IndexedStack(index: _index, children: list)),
+                : LazyIndexedStack(
+                    index: _index,
+                    itemCount: list.length,
+                    itemBuilder: (context, i) => RepaintBoundary(
+                      key: ValueKey<String>(
+                        'account_slot_${i}_$_slotGeneration',
+                      ),
+                      child: SingleAccountPage(index: i),
+                    ),
+                  )),
     );
   }
 

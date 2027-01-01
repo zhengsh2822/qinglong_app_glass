@@ -8,6 +8,7 @@ import 'package:qinglong_app/base/single_account_page.dart';
 import 'package:qinglong_app/base/theme.dart';
 import 'package:qinglong_app/base/ui/button.dart';
 import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+import 'package:qinglong_app/base/ui/pauseable_timer_mixin.dart';
 import 'package:qinglong_app/module/others/update/upgrade_status_bean.dart';
 import 'package:qinglong_app/utils/extension.dart';
 
@@ -29,7 +30,8 @@ class PanelUpgradePage extends ConsumerStatefulWidget {
   ConsumerState<PanelUpgradePage> createState() => _PanelUpgradePageState();
 }
 
-class _PanelUpgradePageState extends ConsumerState<PanelUpgradePage> {
+class _PanelUpgradePageState extends ConsumerState<PanelUpgradePage>
+    with PauseableTimerMixin<PanelUpgradePage> {
   static const Duration _pollInterval = Duration(seconds: 2);
 
   /// 重启窗口期最大容忍时长：apply 后面板 HTTP 会下线，超时仍未恢复判失败
@@ -45,7 +47,6 @@ class _PanelUpgradePageState extends ConsumerState<PanelUpgradePage> {
   bool _applyRequested = false;
 
   bool _busy = false;
-  Timer? _timer;
   DateTime? _firstErrorAt;
 
   @override
@@ -58,7 +59,7 @@ class _PanelUpgradePageState extends ConsumerState<PanelUpgradePage> {
 
   @override
   void dispose() {
-    _timer?.cancel();
+    cancelPauseableTimer();
     super.dispose();
   }
 
@@ -95,8 +96,13 @@ class _PanelUpgradePageState extends ConsumerState<PanelUpgradePage> {
   }
 
   void _startPolling() {
-    _timer?.cancel();
-    _timer = Timer.periodic(_pollInterval, (_) => _pollOnce());
+    // 收口到 PauseableTimerMixin：前后台/可见性自动暂停、内置 in-flight 防重叠；
+    // 保持原首次按周期触发（不立即连发）的节奏。
+    startPauseableTimer(
+      _pollInterval,
+      _pollOnce,
+      fireImmediately: false,
+    );
   }
 
   Future<void> _pollOnce() async {
@@ -111,10 +117,10 @@ class _PanelUpgradePageState extends ConsumerState<PanelUpgradePage> {
       setState(() {
         _status = response.bean;
         if (response.bean!.isCompleted) {
-          _timer?.cancel();
+          stopPauseableTimer();
         }
         if (response.bean!.isFailed) {
-          _timer?.cancel();
+          stopPauseableTimer();
           _errorMessage = response.bean!.error;
         }
       });
@@ -125,7 +131,7 @@ class _PanelUpgradePageState extends ConsumerState<PanelUpgradePage> {
     if (_applyRequested) {
       final DateTime first = _firstErrorAt ??= DateTime.now();
       if (DateTime.now().difference(first) > _restartTolerance) {
-        _timer?.cancel();
+        stopPauseableTimer();
         setState(() {
           _errorMessage = "面板重启后长时间无法连接，请上机检查面板状态";
         });
@@ -136,7 +142,7 @@ class _PanelUpgradePageState extends ConsumerState<PanelUpgradePage> {
     // 下载阶段连续失败：提示并保留重试入口
     final DateTime first = _firstErrorAt ??= DateTime.now();
     if (DateTime.now().difference(first) > const Duration(seconds: 30)) {
-      _timer?.cancel();
+      stopPauseableTimer();
       setState(() {
         _errorMessage = "连接面板失败，请检查网络后面重试";
       });

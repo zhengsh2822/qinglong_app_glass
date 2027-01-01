@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:qinglong_app/base/app_lifecycle_provider.dart';
 
 /// 壁纸背景类型。
 enum WallpaperType {
@@ -156,9 +158,22 @@ class WallpaperConfig {
 /// - 单例 + ChangeNotifier，避免 Widget tree 传递
 /// - 配置变更只通知监听者 rebuild，不主动重建图片缓存
 /// - 本地图片复制到 app docs dir 持久化，避免源文件被删除
+/// 自动换壁纸是否应建立周期 Timer 的纯判定（前后台 + 开关 + 壁纸池三条件）。
+bool shouldRunWallpaperAutoSwitch({
+  required bool enabled,
+  required bool poolNotEmpty,
+  required bool appForeground,
+}) => enabled && poolNotEmpty && appForeground;
+
 class WallpaperService extends ChangeNotifier {
-  WallpaperService._();
+  WallpaperService._() {
+    // 监听 App 前后台：进后台立即取消自动换壁纸周期表，回前台恢复排期
+    _autoSwitchLifecycleSub = AppLifecycleProvider.instance.stream.listen((_) {
+      _applyAutoSwitch();
+    });
+  }
   static final WallpaperService instance = WallpaperService._();
+  StreamSubscription? _autoSwitchLifecycleSub;
 
   /// 外部修改 SP 后触发壁纸监听者重建（notifyListeners 为 protected，只能在本类内调用）
   void refresh() {
@@ -213,6 +228,34 @@ class WallpaperService extends ChangeNotifier {
       _networkCachedPath = _findCachedNetworkFile(_config.networkUrl!);
     }
     _applyAutoSwitch();
+  }
+
+  /// 外部配置导入后从本地存储重新加载壁纸配置并立即通知监听者（免重启生效）。
+  Future<void> reloadFromStorage() async {
+    if (_prefs == null || _docsDirPath == null) {
+      await init();
+      notifyListeners();
+      return;
+    }
+    final raw = _prefs?.getString(_kPrefKey);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          _config = WallpaperConfig.fromJson(decoded);
+        }
+      } catch (e) {
+        debugPrint('重载壁纸配置失败: $e');
+      }
+    } else {
+      _config = const WallpaperConfig();
+    }
+    _networkCachedPath =
+        (_config.type == WallpaperType.network && _config.networkUrl != null)
+        ? _findCachedNetworkFile(_config.networkUrl!)
+        : null;
+    _applyAutoSwitch();
+    notifyListeners();
   }
 
   Future<void>? _initFuture;
@@ -472,13 +515,26 @@ class WallpaperService extends ChangeNotifier {
     _autoSwitchTimer?.cancel();
     _autoSwitchTimer = null;
     if (!_config.autoSwitchEnabled || _config.autoSwitchPool.isEmpty) return;
+    // App 在后台/息屏时暂停自动换壁纸 Timer，避免锁屏后仍后台切图解码；回前台自动重新排期
+    final bool canRun = shouldRunWallpaperAutoSwitch(
+      enabled: _config.autoSwitchEnabled,
+      poolNotEmpty: _config.autoSwitchPool.isNotEmpty,
+      appForeground: isAppForegroundNow(),
+    );
+    if (!canRun) {
+      debugPrint('[wallpaper] autoSwitch paused (app in background)');
+      return;
+    }
     final duration = Duration(minutes: _config.autoSwitchMinutes);
-    _autoSwitchTimer = Timer.periodic(duration, (_) => rotateAutoSwitch());
+    _autoSwitchTimer = Timer.periodic(duration, (_) {
+      if (isAppForegroundNow()) rotateAutoSwitch();
+    });
   }
 
   @override
   void dispose() {
     _autoSwitchTimer?.cancel();
+    _autoSwitchLifecycleSub?.cancel();
     super.dispose();
   }
 }

@@ -43,35 +43,38 @@ class _WallpaperSettingPageState extends ConsumerState<WallpaperSettingPage> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: const QlAppBar(title: '壁纸设置'),
-      body: KeyboardAvoidingView(child: AnimatedBuilder(
-        animation: WallpaperService.instance,
-        builder: (context, _) {
-          final cfg = WallpaperService.instance.config;
-          // 同步 URL 输入框（仅在未编辑时回填当前网络 URL）
-          if (_urlController.text.isEmpty &&
-              cfg.type == WallpaperType.network &&
-              cfg.networkUrl != null) {
-            _urlController.text = cfg.networkUrl!;
-          }
-          return ListView(
-            padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 10,
-              bottom: MediaQuery.of(context).padding.bottom + 50,
-            ),
-            children: [
-              _buildTypeSection(cfg),
-              if (cfg.type == WallpaperType.gradient)
-                _buildGradientSection(cfg),
-              if (cfg.type == WallpaperType.solid) _buildSolidColorSection(cfg),
-              if (cfg.type == WallpaperType.local) _buildLocalSection(cfg),
-              if (cfg.type == WallpaperType.network) _buildNetworkSection(cfg),
-              _buildBlurSection(cfg),
-              _buildDimSection(cfg),
-              _buildResetButton(),
-            ],
-          );
-        },
-      )),
+      body: KeyboardAvoidingView(
+        child: AnimatedBuilder(
+          animation: WallpaperService.instance,
+          builder: (context, _) {
+            final cfg = WallpaperService.instance.config;
+            // 同步 URL 输入框（仅在未编辑时回填当前网络 URL）
+            if (_urlController.text.isEmpty &&
+                cfg.type == WallpaperType.network &&
+                cfg.networkUrl != null) {
+              _urlController.text = cfg.networkUrl!;
+            }
+            return ListView(
+              padding: EdgeInsets.only(
+                top: MediaQuery.of(context).padding.top + 10,
+                bottom: MediaQuery.of(context).padding.bottom + 50,
+              ),
+              children: [
+                _buildTypeSection(cfg),
+                if (cfg.type == WallpaperType.gradient)
+                  _buildGradientSection(cfg),
+                if (cfg.type == WallpaperType.solid)
+                  _buildSolidColorSection(cfg),
+                if (cfg.type == WallpaperType.local) _buildLocalSection(cfg),
+                if (cfg.type == WallpaperType.network)
+                  _buildNetworkSection(cfg),
+                _buildDimSection(cfg),
+                _buildResetButton(),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 
@@ -103,14 +106,13 @@ class _WallpaperSettingPageState extends ConsumerState<WallpaperSettingPage> {
               icon: icon,
               title: label,
               showChevron: false,
-              trailing:
-                  cfg.type == type
-                      ? Icon(
-                        CupertinoIcons.check_mark,
-                        size: 18,
-                        color: ref.watch(themeProvider).primaryColor,
-                      )
-                      : null,
+              trailing: cfg.type == type
+                  ? Icon(
+                      CupertinoIcons.check_mark,
+                      size: 18,
+                      color: ref.watch(themeProvider).primaryColor,
+                    )
+                  : null,
               onTap: () => WallpaperService.instance.setType(type),
             ),
         ],
@@ -162,23 +164,21 @@ class _WallpaperSettingPageState extends ConsumerState<WallpaperSettingPage> {
           shape: appCornerBorder(
             radius: 14,
             side: BorderSide(
-              color:
-                  selected
-                      ? ref.watch(themeProvider).primaryColor
-                      : Colors.transparent,
+              color: selected
+                  ? ref.watch(themeProvider).primaryColor
+                  : Colors.transparent,
               width: 2.5,
             ),
           ),
         ),
         alignment: Alignment.center,
-        child:
-            selected
-                ? const Icon(
-                  CupertinoIcons.check_mark,
-                  color: Colors.white,
-                  size: 20,
-                )
-                : null,
+        child: selected
+            ? const Icon(
+                CupertinoIcons.check_mark,
+                color: Colors.white,
+                size: 20,
+              )
+            : null,
       ),
     );
   }
@@ -229,23 +229,21 @@ class _WallpaperSettingPageState extends ConsumerState<WallpaperSettingPage> {
           shape: appCornerBorder(
             radius: 14,
             side: BorderSide(
-              color:
-                  selected
-                      ? ref.watch(themeProvider).primaryColor
-                      : AppleColors.cardBorder,
+              color: selected
+                  ? ref.watch(themeProvider).primaryColor
+                  : AppleColors.cardBorder,
               width: 2.5,
             ),
           ),
         ),
         alignment: Alignment.center,
-        child:
-            selected
-                ? const Icon(
-                  CupertinoIcons.check_mark,
-                  color: Colors.white,
-                  size: 20,
-                )
-                : null,
+        child: selected
+            ? const Icon(
+                CupertinoIcons.check_mark,
+                color: Colors.white,
+                size: 20,
+              )
+            : null,
       ),
     );
   }
@@ -332,8 +330,10 @@ class _WallpaperSettingPageState extends ConsumerState<WallpaperSettingPage> {
                       fontSize: 14,
                     ),
                     decoration: BoxDecoration(
-                      color:
-                          ref.watch(themeProvider).themeColor.settingBgColor(),
+                      color: ref
+                          .watch(themeProvider)
+                          .themeColor
+                          .settingBgColor(),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -341,24 +341,20 @@ class _WallpaperSettingPageState extends ConsumerState<WallpaperSettingPage> {
                 const SizedBox(width: 10),
                 CupertinoButton.filled(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  onPressed:
-                      svc.isDownloading
-                          ? null
-                          : () {
-                            final url = _urlController.text.trim();
-                            if (!isHttpUrl(url)) {
-                              '请输入合法的图片 URL'.toast();
-                              return;
-                            }
-                            WallpaperService.instance.setNetworkUrl(url);
-                            '已设置网络壁纸'.toast();
-                          },
-                  child:
-                      svc.isDownloading
-                          ? const CupertinoActivityIndicator(
-                            color: Colors.white,
-                          )
-                          : const Text('确认'),
+                  onPressed: svc.isDownloading
+                      ? null
+                      : () {
+                          final url = _urlController.text.trim();
+                          if (!isHttpUrl(url)) {
+                            '请输入合法的图片 URL'.toast();
+                            return;
+                          }
+                          WallpaperService.instance.setNetworkUrl(url);
+                          '已设置网络壁纸'.toast();
+                        },
+                  child: svc.isDownloading
+                      ? const CupertinoActivityIndicator(color: Colors.white)
+                      : const Text('确认'),
                 ),
               ],
             ),
@@ -420,20 +416,18 @@ class _WallpaperSettingPageState extends ConsumerState<WallpaperSettingPage> {
                   width: double.infinity,
                   height: 160,
                   fit: BoxFit.cover,
-                  errorBuilder:
-                      (_, __, ___) => Container(
-                        height: 160,
-                        color: AppleColors.bgTertiary,
-                        alignment: Alignment.center,
-                        child: Text(
-                          '图片加载失败',
-                          style: TextStyle(
-                            color:
-                                ref.watch(themeProvider).themeColor.descColor(),
-                            fontSize: 13,
-                          ),
-                        ),
+                  errorBuilder: (_, __, ___) => Container(
+                    height: 160,
+                    color: AppleColors.bgTertiary,
+                    alignment: Alignment.center,
+                    child: Text(
+                      '图片加载失败',
+                      style: TextStyle(
+                        color: ref.watch(themeProvider).themeColor.descColor(),
+                        fontSize: 13,
                       ),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -467,54 +461,6 @@ class _WallpaperSettingPageState extends ConsumerState<WallpaperSettingPage> {
             fontSize: 13,
             color: ref.watch(themeProvider).primaryColor,
           ),
-        ),
-      ),
-    );
-  }
-
-  // —— 模糊度 ——
-  Widget _buildBlurSection(WallpaperConfig cfg) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: SettingsCard(
-        padding: const EdgeInsets.fromLTRB(15, 12, 15, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  CupertinoIcons.drop,
-                  size: 20,
-                  color: ref.watch(themeProvider).primaryColor,
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  '背景模糊',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: ref.watch(themeProvider).themeColor.titleColor(),
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  cfg.blurSigma.toStringAsFixed(0),
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: ref.watch(themeProvider).themeColor.descColor(),
-                  ),
-                ),
-              ],
-            ),
-            Slider(
-              min: 0,
-              max: 50,
-              divisions: 50,
-              value: cfg.blurSigma.clamp(0.0, 50.0),
-              activeColor: ref.watch(themeProvider).primaryColor,
-              onChanged: (v) => WallpaperService.instance.setBlurSigma(v),
-            ),
-          ],
         ),
       ),
     );

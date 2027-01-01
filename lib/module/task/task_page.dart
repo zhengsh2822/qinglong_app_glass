@@ -85,10 +85,24 @@ class TaskPageState extends ConsumerState<TaskPage>
   /// Slidable 关闭信号值（用于生成 Key 重置卡片状态）
   int _slidableResetKey = 0;
 
+  /// 当前任务页是否对用户真实可见（当前账号槽位 + TickerMode 开启 + 路由在栈顶）。
+  /// 多账号 IndexedStack/LazyIndexedStack 中隐藏账号的 WidgetsBindingObserver 仍会收到 resumed，
+  /// 加上守卫可避免切后台再回来时一次性对多个后台账号并发全量 loadData。
+  bool _isVisibleTaskSlot() {
+    if (!mounted) return false;
+    final int slot = SingleAccountPageState.of(context)?.index ?? 0;
+    if (slot != MultiAccountPageState.currentAccountIndex) return false;
+    if (!TickerMode.valuesOf(context).enabled) return false;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return false;
+    return true;
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
+      if (!_isVisibleTaskSlot()) return;
       ref
           .read(
             SingleAccountPageState.ofTaskProvider(context)(
@@ -121,6 +135,11 @@ class TaskPageState extends ConsumerState<TaskPage>
   /// 否则停止。数据更新走 viewModel.pollRunning（运行中集合无变化则零刷新）。
   void _pollRunning() {
     if (!mounted) return;
+    // 可见性兜底（后台账号槽位 TickerMode 关闭或路由被压栈时静默跳过，不触发业务停止）
+    if (!TickerMode.valuesOf(context).enabled ||
+        (ModalRoute.of(context)?.isCurrent ?? true) == false) {
+      return;
+    }
     // 不在任务页（底部 tab 切走）→ 停止轮询
     final int homeIdx = ref.read<int>(
       SingleAccountPageState.ofHomeIndexProvider(context)(
@@ -934,6 +953,7 @@ class _ListBodyState extends ConsumerState<ListBodyWidget>
         return TaskItemCell(
           item,
           ref,
+          key: ValueKey(item.sId ?? index),
           editMode: widget.editMode,
           checkedCallback: (id) {
             widget.changed(id);
@@ -956,36 +976,39 @@ class _ListBodyState extends ConsumerState<ListBodyWidget>
 /// 定时任务卡片禁用态的字色（页面私有令牌，ADR-0009）：主题版浅色 / 赛博、壁纸版各是一套灰，
 /// 写成令牌后卡片内容里不再按外观分支。
 ///
+/// 深色（cyber）与壁纸（wallpaper）按用户要求提亮：禁用卡片仍需看清名称、规则与命令以便启用；
+/// 浅色 / 白色（light / white）保持原色不变。
+///
 /// 任务名
 final AppToken<Color> _disabledNameColor = AppToken(
   light: (c) => const Color(0xFFB0B0B8),
   white: (c) => const Color(0xFFB0B0B8),
-  cyber: (c) => const Color(0xFF5A5A5A),
-  wallpaper: (c) => const Color(0xFF6E6E74),
+  cyber: (c) => const Color(0xFFB4B4BC),
+  wallpaper: (c) => const Color(0xFFD6D6DA),
 );
 
 /// 定时规则时间
 final AppToken<Color> _disabledTimeColor = AppToken(
   light: (c) => const Color(0xFF9A9AA0),
   white: (c) => const Color(0xFF9A9AA0),
-  cyber: (c) => CyberColors.idleGray,
-  wallpaper: (c) => const Color(0xFF55555B),
+  cyber: (c) => const Color(0xFFA0A0A8),
+  wallpaper: (c) => const Color(0xFFC2C2C8),
 );
 
 /// 定时规则文字、不可点时的运行按钮
 final AppToken<Color> _disabledIdleColor = AppToken(
   light: (c) => const Color(0xFFB0B0B8),
   white: (c) => const Color(0xFFB0B0B8),
-  cyber: (c) => CyberColors.idleGray,
-  wallpaper: (c) => const Color(0xFF55555B),
+  cyber: (c) => const Color(0xFFA0A0A8),
+  wallpaper: (c) => const Color(0xFFC2C2C8),
 );
 
 /// 命令
 final AppToken<Color> _disabledCommandColor = AppToken(
   light: (c) => const Color(0xFFC4C4CC),
   white: (c) => const Color(0xFFC4C4CC),
-  cyber: (c) => CyberColors.idleGray,
-  wallpaper: (c) => const Color(0xFF55555C),
+  cyber: (c) => const Color(0xFFA0A0A8),
+  wallpaper: (c) => const Color(0xFFC2C2C8),
 );
 
 class TaskItemCell extends StatelessWidget {
@@ -1406,7 +1429,7 @@ class TaskItemCell extends StatelessWidget {
     if (isDisabled) {
       return ref.watch(themeProvider).themeColor.destructiveColor();
     }
-    // 待机灰：壁纸模式用壁纸版的无紫调纯灰；其它外观沿用主题版的 idleGray
+    // 待机灰：壁纸模式用浅中性纯灰（在壁纸卡片上清晰可见）；其它外观沿用主题版的 idleGray
     return ref.watch(themeProvider).themeColor.idleStateColor();
   }
 

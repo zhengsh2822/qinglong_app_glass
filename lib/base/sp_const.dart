@@ -45,7 +45,8 @@ const String spSecondaryTextColor = "spSecondaryTextColor"; // 壁纸版的次�
 
 // 模糊参数调节：背景模糊和卡片模糊单独调节
 const String spBgBlurSigma = "spBgBlurSigma"; // 背景模糊值（路由级壁纸背景），默认 6
-const String spCardBlurSigma = "spCardBlurSigma"; // 卡片模糊值（毛玻璃卡片等），默认 4
+const String spCardBlurSigma = "spCardBlurSigma"; // 旧卡片模糊值键（仅保留兼容旧配置备份，不再驱动卡片）
+const String spCardGlassEnabled = "spCardGlassEnabled"; // 卡片样式开关：true=液态玻璃卡，false=纯色卡，默认 true
 const String spCardSolidOpacity =
     "spCardSolidOpacity"; // 卡片纯色不透明度（卡片模糊 = 0 时生效），默认 0.45
 const String spCardSolidColor = "spCardSolidColor"; // 卡片纯色自定义颜色（-1 = 随主题自动）
@@ -60,6 +61,8 @@ const String spSingleInstance = "spSingleInstance";
 const String spGithubLastRemindTime = "spGithubLastRemindTime";
 // 冷启动主动提醒时"已提醒过"的 GitHub 安装包文件名序号（release_N）
 const String spGithubLastRemindNo = "spGithubLastRemindNo";
+// 冷启动主动提醒时"已提醒过"的 GitHub 正式版 tag（如 v3.1.0），同一正式版只自动提醒一次
+const String spGithubLastRemindTag = "spGithubLastRemindTag";
 
 /// 毛玻璃效果开关（bool，默认 true=开启）
 ///

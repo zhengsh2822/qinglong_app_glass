@@ -35,84 +35,25 @@ void main() {
     appearanceMode.value = modeCyber;
   });
 
-  group('shouldAutoRemindForVersion 原提醒规则保持不变', () {
-    test('手动刷新（autoRemind=false）有新版本时恒提示，不受已提醒记录影响', () {
+  group('shouldAutoRemindForVersion 按正式 tag 去重规则', () {
+    test('冷启动自动提醒：未提醒过的新 tag 才提示，空远端 tag 不提示', () {
       expect(
-        shouldAutoRemindForVersion(
-          autoRemind: false,
-          newByNo: true,
-          newByTime: false,
-          githubNo: 25,
-          remindNo: 99,
-          latestEpoch: 1000,
-          remindAt: 999999,
-        ),
-        isTrue,
-      );
-    });
-
-    test('冷启动自动提醒：未提醒过的序号/时间版本才提示', () {
-      expect(
-        shouldAutoRemindForVersion(
-          autoRemind: true,
-          newByNo: true,
-          newByTime: false,
-          githubNo: 26,
-          remindNo: 25,
-          latestEpoch: 2000,
-          remindAt: 1000,
-        ),
+        shouldAutoRemindForVersion(remoteTag: 'v3.1.0', lastRemindedTag: 'v3.0.0'),
         isTrue,
       );
       expect(
-        shouldAutoRemindForVersion(
-          autoRemind: true,
-          newByNo: false,
-          newByTime: true,
-          githubNo: 0,
-          remindNo: 0,
-          latestEpoch: 2000,
-          remindAt: 1000,
-        ),
+        shouldAutoRemindForVersion(remoteTag: 'v3.1.0', lastRemindedTag: ''),
         isTrue,
       );
-    });
-
-    test('冷启动自动提醒：同一版本已提醒过则不再打扰（序号与时间两条路径）', () {
       expect(
-        shouldAutoRemindForVersion(
-          autoRemind: true,
-          newByNo: true,
-          newByTime: false,
-          githubNo: 25,
-          remindNo: 25,
-          latestEpoch: 2000,
-          remindAt: 0,
-        ),
+        shouldAutoRemindForVersion(remoteTag: '', lastRemindedTag: 'v3.0.0'),
         isFalse,
       );
+    });
+
+    test('冷启动自动提醒：同一正式 tag 已提醒过则不再打扰', () {
       expect(
-        shouldAutoRemindForVersion(
-          autoRemind: false,
-          newByNo: false,
-          newByTime: true,
-          githubNo: 0,
-          remindNo: 0,
-          latestEpoch: 2000,
-          remindAt: 2000,
-        ),
-        isTrue,
-      );
-      expect(
-        shouldAutoRemindForVersion(
-          autoRemind: true,
-          newByNo: false,
-          newByTime: true,
-          githubNo: 0,
-          remindNo: 0,
-          latestEpoch: 2000,
-          remindAt: 2000,
-        ),
+        shouldAutoRemindForVersion(remoteTag: 'v3.1.0', lastRemindedTag: 'v3.1.0'),
         isFalse,
       );
     });

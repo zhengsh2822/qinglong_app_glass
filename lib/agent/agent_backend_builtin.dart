@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:qinglong_app/agent/agent_config.dart';
+import 'package:qinglong_app/agent/agent_context.dart';
 import 'package:qinglong_app/agent/agent_protocol.dart';
 import 'package:qinglong_app/agent/agent_route_index.dart';
 import 'package:qinglong_app/agent/agent_tools.dart';
@@ -20,6 +21,7 @@ class BuiltinAgentBackend implements AgentBackend {
 
   late final Dio _dio;
   final Map<String, AgentPendingAction> _pending = <String, AgentPendingAction>{};
+  final Map<String, String> _pendingCallIds = <String, String>{};
   final List<Map<String, dynamic>> _history = <Map<String, dynamic>>[];
   /// list_tasks 结果缓存（id -> 任务名），确认卡片名称的兜底来源。
   final Map<String, String> _taskNames = <String, String>{};
@@ -75,6 +77,11 @@ class BuiltinAgentBackend implements AgentBackend {
       return;
     }
 
+    // 用户绕过确认卡直接发新消息：把上一轮未闭环的 tool_calls 标记为未执行，
+    // 避免悬空 tool_calls 触发模型 400，也避免模型误以为旧操作已执行。
+    _closeUnansweredToolCalls('用户未确认该写操作，直接发送了新消息。');
+    _pending.clear();
+    _pendingCallIds.clear();
     _history.add(<String, dynamic>{'role': 'user', 'content': text});
     _trimHistory();
     // Skill 路由手册：内置档同样生效（默认开）。
@@ -137,6 +144,8 @@ class BuiltinAgentBackend implements AgentBackend {
               summary: _summary(name, args),
             );
             _pending[action.id] = action;
+            final callId = call['id']?.toString() ?? '';
+            if (callId.isNotEmpty) _pendingCallIds[action.id] = callId;
             yield AgentEvent.needConfirmation(
               action,
               text: '需要你确认后才能执行：${action.summary}',
@@ -145,10 +154,20 @@ class BuiltinAgentBackend implements AgentBackend {
           }
 
           final signature = '$name:${jsonEncode(args)}';
+          final callId = call['id']?.toString() ?? '';
           if (seen.contains(signature)) {
-            // 重复调用：不再请求青龙，直接用已有结果收尾。
-            yield AgentEvent.message(
-                await _summarize(text, lastResult, lastTool));
+            // 重复调用：不再请求青龙，直接用已有结果收尾；同时补齐本次 tool 与
+            // assistant 结果到 _history，保持工具协议闭环。
+            final summary = await _summarize(text, lastResult, lastTool);
+            if (callId.isNotEmpty) {
+              _history.add(<String, dynamic>{
+                'role': 'tool',
+                'tool_call_id': callId,
+                'content': lastResult,
+              });
+            }
+            _appendAssistantText(summary);
+            yield AgentEvent.message(summary);
             return;
           }
           seen.add(signature);
@@ -170,10 +189,19 @@ class BuiltinAgentBackend implements AgentBackend {
               }
             }
           }
+          final clippedToolResult = result.length > 2000
+              ? '${result.substring(0, 2000)}…'
+              : result;
           messages.add(<String, dynamic>{
             'role': 'tool',
-            'tool_call_id': call['id']?.toString() ?? '',
+            'tool_call_id': callId,
             'content': result,
+          });
+          // 同步写入持久化 _history，避免只留下无配对的 assistant.tool_calls。
+          _history.add(<String, dynamic>{
+            'role': 'tool',
+            'tool_call_id': callId,
+            'content': clippedToolResult,
           });
         }
         continue;
@@ -187,30 +215,62 @@ class BuiltinAgentBackend implements AgentBackend {
     }
 
     // 轮次用尽：不丢结果，用最后一次工具数据做一次无工具的总结调用。
-    yield AgentEvent.message(await _summarize(text, lastResult, lastTool));
+    final fallbackSummary = await _summarize(text, lastResult, lastTool);
+    _appendAssistantText(fallbackSummary);
+    yield AgentEvent.message(fallbackSummary);
   }
 
   @override
   Future<AgentEvent> confirm(
       AgentPendingAction action, bool approved) async {
     final stored = _pending.remove(action.id);
+    final callId = _pendingCallIds.remove(action.id);
     if (stored == null) {
       return AgentEvent.error('该确认已过期，请重新发起操作。');
     }
+    final String summaryText;
+    final String toolContent;
     if (!approved) {
-      return AgentEvent.message('已取消：${stored.summary}');
+      summaryText = '已取消：${stored.summary}';
+      toolContent = summaryText;
+    } else {
+      final result = await executor.execute(stored.toolName, stored.arguments);
+      if (_disposed) return AgentEvent.message(result);
+      summaryText = await _summarize(
+        '用户确认执行 ${stored.summary}',
+        result,
+        stored.toolName,
+      );
+      final clippedResult = result.length > 1500
+          ? '${result.substring(0, 1500)}…'
+          : result;
+      toolContent = '操作：${stored.summary}\n执行结果：$summaryText\n原始返回：$clippedResult';
     }
 
-    final result = await executor.execute(stored.toolName, stored.arguments);
-    if (_disposed) return AgentEvent.message(result);
-    return AgentEvent.message(await _summarize(
-        '用户确认执行 ${stored.summary}', result, stored.toolName));
+    // 把确认结果闭环写回 _history：先补对应 tool 结果，再由 sanitizer 补齐同批未确认
+    // 的其他 tool_call，最后追加助手总结文本。这样下次 send 与重进恢复都能直接看到
+    // 「已执行/已取消」的事实，不会误报「尚未执行」，也不会破坏 tool_calls 配对。
+    if (callId != null && callId.isNotEmpty) {
+      _history.add(<String, dynamic>{
+        'role': 'tool',
+        'tool_call_id': callId,
+        'content': toolContent,
+      });
+    }
+    final closed = sanitizeAgentToolHistory(_history);
+    closed.add(<String, dynamic>{'role': 'assistant', 'content': summaryText});
+    _history
+      ..clear()
+      ..addAll(closed);
+    _trimHistory();
+    return AgentEvent.message(summaryText);
   }
 
   @override
   void dispose() {
     _disposed = true;
     _pending.clear();
+    _pendingCallIds.clear();
     _dio.close(force: true);
   }
 
@@ -221,17 +281,45 @@ class BuiltinAgentBackend implements AgentBackend {
 
   /// 会话持久化：恢复/导出完整对话历史（含 reasoning_content 与 tool_calls）。
   void restoreHistory(List<Map<String, dynamic>> history) {
+    _pending.clear();
+    _pendingCallIds.clear();
+    final restored = sanitizeAgentToolHistory(history);
     _history
       ..clear()
-      ..addAll(history);
+      ..addAll(restored);
+    _trimHistory();
   }
 
   List<Map<String, dynamic>> historySnapshot() =>
       List<Map<String, dynamic>>.from(_history);
 
+  void _closeUnansweredToolCalls(String reason) {
+    final closed = sanitizeAgentToolHistory(
+      _history,
+      missingToolResult: reason,
+    );
+    _history
+      ..clear()
+      ..addAll(closed);
+  }
+
+  void _appendAssistantText(String text) {
+    final value = text.trim();
+    if (value.isEmpty) return;
+    _history.add(<String, dynamic>{'role': 'assistant', 'content': value});
+    _trimHistory();
+  }
+
   void _trimHistory() {
-    if (_history.length <= 20) return;
-    _history.removeRange(0, _history.length - 16);
+    // 与远程 30 条上下文窗口对齐（工具链一条用户消息会占多条消息，保留 24 条兜底），
+    // 截断后统一修复 tool/tool_calls 配对，绝不留下孤立 tool 消息。
+    if (_history.length > 30) {
+      _history.removeRange(0, _history.length - 24);
+    }
+    final sanitized = sanitizeAgentToolHistory(_history);
+    _history
+      ..clear()
+      ..addAll(sanitized);
   }
 
   /// 用最后一次工具结果做一次「不带 tools」的总结，避免模型继续循环。

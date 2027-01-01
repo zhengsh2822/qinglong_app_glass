@@ -429,18 +429,16 @@ class ScanPageState extends ConsumerState<ScanPage> {
                 ),
               ),
               const SizedBox(height: 20),
-              // 开关行「只扫描定时任务的脚本」（两个包统一用主题版算法，都有这个开关）
+              // 开关行「只扫描定时任务的脚本」：纵向布局保持原样，仅文案与开关横向紧凑相邻（不用 Spacer 撑开）
               ...[
-                SizedBox(
-                  width: MediaQuery.of(context).size.width * 0.8,
-                  child: SettingsSwitchRow(
-                    title: "只扫描定时任务的脚本",
-                    value: _onlyTaskScripts,
-                    onChanged: (v) {
-                      if (scaning) return;
-                      setState(() => _onlyTaskScripts = v);
-                    },
-                  ),
+                SettingsSwitchRow(
+                  title: "只扫描定时任务的脚本",
+                  value: _onlyTaskScripts,
+                  compact: true,
+                  onChanged: (v) {
+                    if (scaning) return;
+                    setState(() => _onlyTaskScripts = v);
+                  },
                 ),
                 const SizedBox(height: 20),
               ],

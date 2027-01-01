@@ -66,11 +66,7 @@ class SectionHeader extends ConsumerWidget {
   final String title;
   final EdgeInsetsGeometry? padding;
 
-  const SectionHeader({
-    super.key,
-    required this.title,
-    this.padding,
-  });
+  const SectionHeader({super.key, required this.title, this.padding});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -108,6 +104,10 @@ class SettingsSwitchRow extends ConsumerWidget {
   /// 标题右侧的自定义 widget（如帮助按钮）
   final Widget? trailing;
 
+  /// 紧凑模式：用于非卡片内的独立居中开关行（如扫描依赖页）。
+  /// 默认 false 保持卡片内「左文案 + Spacer 撑开 + 右开关」；true 时文字与开关固定 12dp 间距、不拉伸。
+  final bool compact;
+
   const SettingsSwitchRow({
     super.key,
     this.icon,
@@ -115,22 +115,22 @@ class SettingsSwitchRow extends ConsumerWidget {
     required this.value,
     required this.onChanged,
     this.trailing,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 15),
+      padding: compact
+          ? const EdgeInsets.symmetric(vertical: 3)
+          : const EdgeInsets.symmetric(vertical: 3, horizontal: 15),
       child: Row(
+        mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (icon != null) ...[
-            Icon(
-              icon,
-              color: ref.watch(themeProvider).primaryColor,
-              size: 20,
-            ),
+            Icon(icon, color: ref.watch(themeProvider).primaryColor, size: 20),
             const SizedBox(width: 15),
           ],
           Text(
@@ -140,11 +140,8 @@ class SettingsSwitchRow extends ConsumerWidget {
               fontSize: 16,
             ),
           ),
-          if (trailing != null) ...[
-            const SizedBox(width: 5),
-            trailing!,
-          ],
-          const Spacer(),
+          if (trailing != null) ...[const SizedBox(width: 5), trailing!],
+          if (compact) const SizedBox(width: 12) else const Spacer(),
           // 开关样式与 AI 助手设置页（SwitchListTile）一致
           Switch(value: value, onChanged: onChanged),
         ],

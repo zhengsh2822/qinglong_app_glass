@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qinglong_app/base/ui/app_text_field.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/commit_button.dart';
@@ -11,14 +12,11 @@ import 'package:qinglong_app/module/subscribe/subscribe_detail_page.dart';
 import 'package:qinglong_app/utils/address_text.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
 import 'package:qinglong_app/base/ui/app_card.dart';
 
 class AddSubscribePage extends ConsumerStatefulWidget {
   final Map<String, dynamic> taskBean;
-
   const AddSubscribePage({super.key, required this.taskBean});
-
   @override
   ConsumerState<AddSubscribePage> createState() => _AddSubscribePageState();
 }
@@ -49,7 +47,6 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
   static const cBefore = "sub_before";
   static const cAfter = "sub_after";
   static const cAlias = "alias";
-
   final TextEditingController _nameController = TextEditingController();
   Type type = Type.public;
   final TextEditingController _linkController = TextEditingController();
@@ -68,7 +65,6 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
   final TextEditingController _suffixController = TextEditingController();
   final TextEditingController _taskBeforeController = TextEditingController();
   final TextEditingController _taskAfterController = TextEditingController();
-
   @override
   void initState() {
     loadData();
@@ -109,12 +105,7 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
             const SizedBox(height: 15),
             const TitleWidget("名称"),
             const SizedBox(height: 10),
-            TextField(
-              contextMenuBuilder: copyableEditableTextMenu,
-              controller: _nameController,
-              decoration: const InputDecoration(hintText: "请输入订阅名"),
-              autofocus: false,
-            ),
+            AppTextField(controller: _nameController, hintText: "请输入订阅名"),
             const SizedBox(height: 15),
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -159,12 +150,7 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
             const SizedBox(height: 15),
             const TitleWidget("链接", required: true),
             const SizedBox(height: 10),
-            TextField(
-              contextMenuBuilder: copyableEditableTextMenu,
-              controller: _linkController,
-              decoration: const InputDecoration(hintText: "请输入订阅链接"),
-              autofocus: false,
-            ),
+            AppTextField(controller: _linkController, hintText: "请输入订阅链接"),
             Visibility(visible: type == Type.public, child: _buildOpenPub()),
             Visibility(visible: type == Type.single, child: _buildSingle()),
             Visibility(
@@ -219,11 +205,9 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
             ),
             Visibility(
               visible: cronType == CronType.cron,
-              child: TextField(
-                contextMenuBuilder: copyableEditableTextMenu,
+              child: AppTextField(
                 controller: _cronController,
-                decoration: const InputDecoration(hintText: "秒可选 分时日月周"),
-                autofocus: false,
+                hintText: "秒可选 分时日月周",
               ),
             ),
             Visibility(
@@ -269,11 +253,9 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
                       const TitleWidget("值"),
                       const SizedBox(width: 15),
                       Expanded(
-                        child: TextField(
-                          contextMenuBuilder: copyableEditableTextMenu,
+                        child: AppTextField(
                           controller: _intervalController,
-                          decoration: const InputDecoration(hintText: ""),
-                          autofocus: false,
+                          hintText: "",
                         ),
                       ),
                       const SizedBox(width: 15),
@@ -333,13 +315,9 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
             ),
             Visibility(
               visible: type != Type.single,
-              child: TextField(
-                contextMenuBuilder: copyableEditableTextMenu,
+              child: AppTextField(
                 controller: _whiteListController,
-                decoration: const InputDecoration(
-                  hintText: "请输入脚本筛选白名单关键词,多个关键词竖线分隔",
-                ),
-                autofocus: false,
+                hintText: "请输入脚本筛选白名单关键词,多个关键词竖线分隔",
               ),
             ),
             Visibility(
@@ -356,13 +334,9 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
             ),
             Visibility(
               visible: type != Type.single,
-              child: TextField(
-                contextMenuBuilder: copyableEditableTextMenu,
+              child: AppTextField(
                 controller: _blackListController,
-                decoration: const InputDecoration(
-                  hintText: "请输入脚本筛选黑名单关键词,多个关键词竖线分隔",
-                ),
-                autofocus: false,
+                hintText: "请输入脚本筛选黑名单关键词,多个关键词竖线分隔",
               ),
             ),
             Visibility(
@@ -379,13 +353,9 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
             ),
             Visibility(
               visible: type != Type.single,
-              child: TextField(
-                contextMenuBuilder: copyableEditableTextMenu,
+              child: AppTextField(
                 controller: _depController,
-                decoration: const InputDecoration(
-                  hintText: "请输入依赖文件关键词,多个关键词竖线分隔",
-                ),
-                autofocus: false,
+                hintText: "请输入依赖文件关键词,多个关键词竖线分隔",
               ),
             ),
             Visibility(
@@ -402,11 +372,9 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
             ),
             Visibility(
               visible: type != Type.single,
-              child: TextField(
-                contextMenuBuilder: copyableEditableTextMenu,
+              child: AppTextField(
                 controller: _suffixController,
-                decoration: const InputDecoration(hintText: "请输入文件后缀"),
-                autofocus: false,
+                hintText: "请输入文件后缀",
               ),
             ),
             Visibility(
@@ -423,11 +391,9 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
             ),
             Visibility(
               visible: type != Type.single,
-              child: TextField(
-                contextMenuBuilder: copyableEditableTextMenu,
+              child: AppTextField(
                 controller: _taskBeforeController,
-                decoration: const InputDecoration(hintText: "请输入运行订阅前要执行的命令"),
-                autofocus: false,
+                hintText: "请输入运行订阅前要执行的命令",
               ),
             ),
             Visibility(
@@ -444,11 +410,9 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
             ),
             Visibility(
               visible: type != Type.single,
-              child: TextField(
-                contextMenuBuilder: copyableEditableTextMenu,
+              child: AppTextField(
                 controller: _taskAfterController,
-                decoration: const InputDecoration(hintText: "请输入运行订阅后要执行的命令"),
-                autofocus: false,
+                hintText: "请输入运行订阅后要执行的命令",
               ),
             ),
             const SizedBox(height: 50),
@@ -456,7 +420,6 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
         ),
       ),
     );
-
     return Scaffold(
       resizeToAvoidBottomInset: false,
       appBar: QlAppBar(
@@ -506,7 +469,6 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
       "请输入订阅链接".toast();
       return;
     }
-
     if (type == Type.private) {
       if (pullType == PullType.privateKey) {
         if (_privateKeyController.text.isEmpty) {
@@ -525,7 +487,6 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
         }
       }
     }
-
     if (cronType == CronType.cron) {
       if (_cronController.text.isEmpty) {
         "请输入定时规则".toast();
@@ -538,7 +499,6 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
         return;
       }
     }
-
     commitReal();
   }
 
@@ -552,11 +512,9 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
         cCronType: cronType.name,
         cLink: link,
       };
-
       if (widget.taskBean.containsKey("id")) {
         params["id"] = widget.taskBean["id"];
       }
-
       if (cronType == CronType.cron) {
         params[cCron] = _cronController.getTextOrDefault();
       } else {
@@ -565,7 +523,6 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
           "value": int.tryParse(_intervalController.text),
         };
       }
-
       if (type == Type.private) {
         params[cPullType] = pullType.name;
         if (pullType == PullType.userName) {
@@ -579,7 +536,6 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
           };
         }
       }
-
       if (type != Type.single) {
         params[cBranch] = _branchController.getTextOrDefault();
         params[cWhite] = _whiteListController.getTextOrDefault();
@@ -589,7 +545,6 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
         params[cBefore] = _taskBeforeController.getTextOrDefault();
         params[cAfter] = _taskAfterController.getTextOrDefault();
       }
-
       params[cAlias] = getAlias(
         link,
         _branchController.getTextOrDefault(),
@@ -635,12 +590,7 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
           const SizedBox(height: 15),
           const TitleWidget("分支"),
           const SizedBox(height: 10),
-          TextField(
-            contextMenuBuilder: copyableEditableTextMenu,
-            controller: _branchController,
-            decoration: const InputDecoration(hintText: "请输入分支"),
-            autofocus: false,
-          ),
+          AppTextField(controller: _branchController, hintText: "请输入分支"),
         ],
       ),
     );
@@ -655,12 +605,7 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
           const SizedBox(height: 15),
           const TitleWidget("分支"),
           const SizedBox(height: 10),
-          TextField(
-            contextMenuBuilder: copyableEditableTextMenu,
-            controller: _branchController,
-            decoration: const InputDecoration(hintText: "请输入分支"),
-            autofocus: false,
-          ),
+          AppTextField(controller: _branchController, hintText: "请输入分支"),
           const SizedBox(height: 15),
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -707,11 +652,9 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
           ),
           Visibility(
             visible: pullType == PullType.privateKey,
-            child: TextField(
-              contextMenuBuilder: copyableEditableTextMenu,
+            child: AppTextField(
               controller: _privateKeyController,
-              decoration: const InputDecoration(hintText: "请输入私钥"),
-              autofocus: false,
+              hintText: "请输入私钥",
             ),
           ),
           Visibility(
@@ -724,11 +667,9 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
           ),
           Visibility(
             visible: pullType == PullType.userName,
-            child: TextField(
-              contextMenuBuilder: copyableEditableTextMenu,
+            child: AppTextField(
               controller: _userNameController,
-              decoration: const InputDecoration(hintText: "请输入用户名"),
-              autofocus: false,
+              hintText: "请输入用户名",
             ),
           ),
           Visibility(
@@ -745,11 +686,9 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
           ),
           Visibility(
             visible: pullType == PullType.userName,
-            child: TextField(
-              contextMenuBuilder: copyableEditableTextMenu,
+            child: AppTextField(
               controller: _userPasswordController,
-              decoration: const InputDecoration(hintText: "请输入密码或者Token"),
-              autofocus: false,
+              hintText: "请输入密码或者Token",
             ),
           ),
         ],
@@ -759,7 +698,6 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
 
   void loadData() {
     if (widget.taskBean.isEmpty) return;
-
     _nameController.text = widget.taskBean >>> cName;
     _linkController.text = widget.taskBean >>> cLink;
     _branchController.text = widget.taskBean >>> cBranch;
@@ -774,17 +712,13 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
     _suffixController.text = widget.taskBean >>> cSuffix;
     _taskBeforeController.text = widget.taskBean >>> cBefore;
     _taskAfterController.text = widget.taskBean >>> cAfter;
-
     //解析几种type
-
     String tempType = widget.taskBean[cType] ?? Type.public.name;
     type = getTypeCodeByTypeName(tempType);
-
     if (type == Type.private) {
       String tempPullType =
           widget.taskBean[cPullType] ?? PullType.privateKey.name;
       pullType = getPullTypeCodeByPullTypeName(tempPullType);
-
       if (pullType == PullType.privateKey) {
         _privateKeyController.text =
             widget.taskBean[cPullOption][cPrivateKey] ?? "";
@@ -797,7 +731,6 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
     }
     String tempCronType = widget.taskBean[cCronType] ?? CronType.cron.name;
     cronType = getCronTypeCodeByPullTypeName(tempCronType);
-
     if (cronType == CronType.cron) {
       _cronController.text = widget.taskBean[cCron] ?? "";
     } else {
@@ -895,9 +828,7 @@ class _AddSubscribePageState extends ConsumerState<AddSubscribePage> {
 class TitleWidget extends ConsumerWidget {
   final String title;
   final bool required;
-
   const TitleWidget(this.title, {super.key, this.required = false});
-
   @override
   Widget build(BuildContext context, ref) {
     return RichText(

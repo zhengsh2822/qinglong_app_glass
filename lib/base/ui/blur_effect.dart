@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qinglong_app/base/sp_const.dart';
@@ -81,27 +79,24 @@ class GlassContainer extends ConsumerWidget {
       );
     }
 
-    // 开启：毛玻璃模式 + 圆角裁剪（连续曲率走 ShapeBorderClipper）
-    final Widget frosted = BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: maxBlurSigma, sigmaY: maxBlurSigma),
-      child: Container(
-        decoration: ShapeDecoration(
-          color: backgroundColor,
-          shape: shape,
-          shadows: boxShadow,
-        ),
-        child: child,
+    // 旧高斯模糊已全局移除：开启态改为半透明着色容器（不采样背景、不产生 BackdropFilter 离屏层）
+    final Widget tinted = Container(
+      decoration: ShapeDecoration(
+        color: backgroundColor,
+        shape: shape,
+        shadows: boxShadow,
       ),
+      child: child,
     );
     if (cornerStyle == AppCornerStyle.continuous) {
       return ClipPath(
         clipper: ShapeBorderClipper(
           shape: appCornerBorder(borderRadius: br),
         ),
-        child: frosted,
+        child: tinted,
       );
     }
-    return ClipRRect(borderRadius: br, child: frosted);
+    return ClipRRect(borderRadius: br, child: tinted);
   }
 
   /// 将半透明颜色转为不透明版本（alpha=1.0）
@@ -122,11 +117,7 @@ class OptionalBlur extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final enabled = ref.watch(blurEffectProvider);
-    if (!enabled) return child;
-    return BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-      child: child,
-    );
+    // 旧高斯模糊能力已全局移除：直接返回 child，不再包裹 BackdropFilter
+    return child;
   }
 }

@@ -7,6 +7,27 @@ import 'package:qinglong_app/base/ui/glass_card.dart';
 import 'package:qinglong_app/base/ui/glow_sheet.dart';
 import 'package:qinglong_app/base/ui/other_page_card.dart';
 import 'package:qinglong_app/base/theme_scope.dart';
+import 'package:qinglong_app/base/ui/app_corner.dart';
+import 'package:qinglong_app/base/ui/copyable_selectable_text.dart';
+import 'package:qinglong_app/base/ui/keyboard_inset.dart';
+import 'package:qinglong_app/utils/search_text.dart';
+
+/// 过滤选择器选项：同时匹配主标题（如模型 ID）与副标题（如归属方/说明），
+/// 复用全项目统一的 [normalizeSearchQuery]/[matchesNormalizedQuery] 规则
+/// （忽略大小写与多余空格/全角空格），空关键词返回完整列表。
+List<SelectorOption<T>> filterSelectorOptions<T>(
+  List<SelectorOption<T>> options,
+  String rawQuery,
+) {
+  final String q = normalizeSearchQuery(rawQuery);
+  if (q.isEmpty) return List<SelectorOption<T>>.of(options);
+  return <SelectorOption<T>>[
+    for (final SelectorOption<T> option in options)
+      if (matchesNormalizedQuery(option.label, q) ||
+          matchesNormalizedQuery(option.subtitle, q))
+        option,
+  ];
+}
 
 /// 通用底部弹窗选择器（可复用组件）
 ///
@@ -60,12 +81,17 @@ final AppToken<double> _listMaxHeightRatio = AppToken(
 ///
 /// 弹出后用户选择一个 [SelectorOption.value]，通过 [onSelected] 回调。
 /// 如果用户点击空白/关闭按钮，弹窗关闭但 [onSelected] 不会触发。
+///
+/// [enableSearch] 默认 false（短列表保持原外观）；模型列表等长列表传 true，
+/// 会在标题栏下显示搜索输入框、清除按钮、匹配计数与空结果提示，并自动避让键盘。
 Future<void> showSelectorSheet<T>({
   required BuildContext context,
   required String title,
   required List<SelectorOption<T>> options,
   required T? selectedValue,
   required ValueChanged<T> onSelected,
+  bool enableSearch = false,
+  String searchHint = '搜索',
 }) async {
   // 同步读取主题状态（在弹窗弹出前一次性读取，避免异步内 ref 失效）
   final container = ProviderScope.containerOf(context);
@@ -86,47 +112,148 @@ Future<void> showSelectorSheet<T>({
       // 外观只在这里判断一次：壁纸模式和其它外观的选项行结构不同（不是换个取值）。
       // 读打开弹窗时拿到的主题状态（和全局外观镜像同源）
       final bool wallpaper = themeModel.isWallpaper;
+      // 标题栏三件套与选项行构建在两个分支（搜索/非搜索）间复用，不各写一份行样式
+      final List<Widget> headerChildren = <Widget>[
+        const DragHandle(),
+        Padding(
+          padding: EdgeInsets.symmetric(
+            vertical: context.themeColors.resolve(_titlePadVertical),
+            horizontal: 16,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: fw,
+                    color: context.themeColors.selectedText(),
+                    fontFamily: context.themeColors.wallpaperFontFamily(),
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: () => Navigator.of(ctx).pop(),
+                child: Icon(
+                  CupertinoIcons.xmark_circle_fill,
+                  size: 22,
+                  color: context.themeColors.dimIcon(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Divider(height: 0.5, color: dividerColor),
+      ];
+
+      Widget buildItem(
+        BuildContext rowContext,
+        List<SelectorOption<T>> items,
+        int index,
+      ) {
+        final option = items[index];
+        final selected = option.value == selectedValue;
+        void choose() {
+          Navigator.of(ctx).pop();
+          onSelected(option.value);
+        }
+
+        // 选项行结构按外观分流：
+        // - 壁纸模式（壁纸版写法）：GestureDetector + 行背景微色，无圆点无分隔线
+        // - 其它外观（主题版写法）：_SelectorRow，行首圆点标记 + 行间分隔线
+        if (wallpaper) {
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: choose,
+            child: Container(
+              color: selected
+                  ? accent.withValues(alpha: 0.08)
+                  : Colors.transparent,
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          option.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: fw,
+                            color: selected ? accent : mainTextColor,
+                            fontFamily: 'MiSans',
+                          ),
+                        ),
+                        if (option.subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            option.subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: subTextColor,
+                              fontFamily: 'MiSans',
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (selected)
+                    Icon(CupertinoIcons.checkmark_alt, size: 18, color: accent),
+                ],
+              ),
+            ),
+          );
+        }
+        return _SelectorRow(
+          option: option,
+          selected: selected,
+          mainTextColor: mainTextColor,
+          subTextColor: subTextColor,
+          dividerColor: dividerColor,
+          accent: accent,
+          globalFw: fw,
+          showDivider: index != items.length - 1,
+          onTap: choose,
+        );
+      }
+
+      if (enableSearch) {
+        return KeyboardAvoidingView(
+          child: SpringSheetBody(
+            child: GlowSheetContainer(
+              child: _SearchableSelectorList<T>(
+                headerChildren: headerChildren,
+                options: options,
+                searchHint: searchHint,
+                fw: fw,
+                mainTextColor: mainTextColor,
+                subTextColor: subTextColor,
+                accent: accent,
+                dividerColor: dividerColor,
+                itemBuilder: buildItem,
+              ),
+            ),
+          ),
+        );
+      }
+
       return SpringSheetBody(
         child: GlowSheetContainer(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // 拖动条：壁纸模式写死赛博（壁纸版写法）；其它外观跟随当前外观
-              const DragHandle(),
-              Padding(
-                // 标题栏上下内边距：壁纸模式 12 / 其它外观 10
-                padding: EdgeInsets.symmetric(
-                  vertical: context.themeColors.resolve(_titlePadVertical),
-                  horizontal: 16,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: fw,
-                          color: context.themeColors.selectedText(),
-                          fontFamily: context.themeColors.wallpaperFontFamily(),
-                        ),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => Navigator.of(ctx).pop(),
-                      child: Icon(
-                        CupertinoIcons.xmark_circle_fill,
-                        size: 22,
-                        color: context.themeColors.dimIcon(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Divider(height: 0.5, color: dividerColor),
+              ...headerChildren,
               // 选项列表（最大高度：壁纸模式 55% / 其它外观 50% 屏幕高），超出可滚动
               ConstrainedBox(
                 constraints: BoxConstraints(
@@ -138,89 +265,7 @@ Future<void> showSelectorSheet<T>({
                   shrinkWrap: true,
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   itemCount: options.length,
-                  itemBuilder: (context, index) {
-                    final option = options[index];
-                    final selected = option.value == selectedValue;
-                    // 选项行结构按外观分流：
-                    // - 壁纸模式（壁纸版写法）：GestureDetector + 行背景微色，无圆点无分隔线
-                    // - 其它外观（主题版写法）：_SelectorRow，行首圆点标记 + 行间分隔线
-                    if (wallpaper) {
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          Navigator.of(ctx).pop();
-                          onSelected(option.value);
-                        },
-                        child: Container(
-                          color: selected
-                              ? accent.withValues(alpha: 0.08)
-                              : Colors.transparent,
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 14,
-                            horizontal: 16,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      option.label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: fw,
-                                        color: selected
-                                            ? accent
-                                            : mainTextColor,
-                                        fontFamily: 'MiSans',
-                                      ),
-                                    ),
-                                    if (option.subtitle != null) ...[
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        option.subtitle!,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: subTextColor,
-                                          fontFamily: 'MiSans',
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              if (selected)
-                                Icon(
-                                  CupertinoIcons.checkmark_alt,
-                                  size: 18,
-                                  color: accent,
-                                ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-                    return _SelectorRow(
-                      option: option,
-                      selected: selected,
-                      mainTextColor: mainTextColor,
-                      subTextColor: subTextColor,
-                      dividerColor: dividerColor,
-                      accent: accent,
-                      globalFw: fw,
-                      showDivider: index != options.length - 1,
-                      onTap: () {
-                        Navigator.of(ctx).pop();
-                        onSelected(option.value);
-                      },
-                    );
-                  },
+                  itemBuilder: (c, i) => buildItem(c, options, i),
                 ),
               ),
             ],
@@ -229,6 +274,197 @@ Future<void> showSelectorSheet<T>({
       );
     },
   );
+}
+
+/// 带搜索能力的模型/长列表选择内容（仅在 enableSearch=true 时挂载）。
+/// 监听键盘高度变化以动态收紧列表最大高度，与外层 KeyboardAvoidingView 配合：
+/// 外层把弹窗顶到键盘上方，内层保证「标题 + 搜索框 + 列表」总高度不超过剩余空间。
+class _SearchableSelectorList<T> extends StatefulWidget {
+  final List<Widget> headerChildren;
+  final List<SelectorOption<T>> options;
+  final String searchHint;
+  final FontWeight fw;
+  final Color mainTextColor;
+  final Color subTextColor;
+  final Color accent;
+  final Color dividerColor;
+  final Widget Function(
+    BuildContext context,
+    List<SelectorOption<T>> items,
+    int index,
+  ) itemBuilder;
+
+  const _SearchableSelectorList({
+    required this.headerChildren,
+    required this.options,
+    required this.searchHint,
+    required this.fw,
+    required this.mainTextColor,
+    required this.subTextColor,
+    required this.accent,
+    required this.dividerColor,
+    required this.itemBuilder,
+  });
+
+  @override
+  State<_SearchableSelectorList<T>> createState() =>
+      _SearchableSelectorListState<T>();
+}
+
+class _SearchableSelectorListState<T>
+    extends State<_SearchableSelectorList<T>>
+    with WidgetsBindingObserver {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    // 键盘高度经 View 原始 inset 变化，main.dart 已把 MediaQuery.viewInsets 归零，
+    // 这里只刷新本组件的列表高度上限；搜索 TextField 元素不销毁、不丢焦点。
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<SelectorOption<T>> filtered = filterSelectorOptions<T>(
+      widget.options,
+      _query,
+    );
+    final double screenH = MediaQuery.of(context).size.height;
+    final double ratioMax =
+        screenH * context.themeColors.resolve(_listMaxHeightRatio);
+    // 预留：标题栏(~50) + 搜索框与计数(~110) + 底部安全区与留白(~40) ≈ 200 逻辑像素
+    double listMaxH = screenH - keyboardInsetOf(context) - 200;
+    if (listMaxH > ratioMax) listMaxH = ratioMax;
+    if (listMaxH < 96) listMaxH = 96;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ...widget.headerChildren,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+            decoration: ShapeDecoration(
+              color: widget.mainTextColor.withValues(alpha: 0.05),
+              shape: appCornerBorder(
+                radius: 12,
+                side: BorderSide(color: widget.dividerColor),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(CupertinoIcons.search, size: 16, color: widget.subTextColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey<String>('selector-sheet-search'),
+                    contextMenuBuilder: copyableEditableTextMenu,
+                    controller: _searchController,
+                    maxLines: 1,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (String value) => setState(() => _query = value),
+                    onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: widget.mainTextColor,
+                      fontWeight: widget.fw,
+                    ),
+                    cursorColor: widget.accent,
+                    decoration: InputDecoration(
+                      hintText: widget.searchHint,
+                      hintStyle: TextStyle(
+                        fontSize: 14,
+                        color: widget.subTextColor,
+                      ),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      focusedErrorBorder: InputBorder.none,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        vertical: 10,
+                      ),
+                    ),
+                  ),
+                ),
+                if (_query.isNotEmpty)
+                  GestureDetector(
+                    key: const ValueKey<String>(
+                      'selector-sheet-search-clear',
+                    ),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      _searchController.clear();
+                      setState(() => _query = '');
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8, top: 6, bottom: 6),
+                      child: Icon(
+                        CupertinoIcons.clear_circled_solid,
+                        size: 16,
+                        color: widget.subTextColor,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (normalizeSearchQuery(_query).isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '共 ${widget.options.length} 项，匹配 ${filtered.length} 项',
+                style: TextStyle(fontSize: 11, color: widget.subTextColor),
+              ),
+            ),
+          ),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: listMaxH),
+          child: filtered.isEmpty
+              ? SizedBox(
+                  height: 104,
+                  child: Center(
+                    child: Text(
+                      '未找到匹配结果',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: widget.subTextColor,
+                        fontWeight: widget.fw,
+                      ),
+                    ),
+                  ),
+                )
+              : ListView.builder(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  itemCount: filtered.length,
+                  itemBuilder: (c, i) =>
+                      widget.itemBuilder(c, filtered, i),
+                ),
+        ),
+      ],
+    );
+  }
 }
 
 /// 选项行（其它外观，主题版写法）：行首单选圆点标记 + 文字高亮 + 右侧对勾 + 行背景微色，

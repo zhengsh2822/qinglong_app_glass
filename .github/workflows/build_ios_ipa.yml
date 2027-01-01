@@ -2,6 +2,17 @@ name: Build iOS IPA (unsigned)
 
 on:
   workflow_dispatch:
+    inputs:
+      build_number:
+        description: '可选：单调递增 versionCode（留空则取 pubspec 中的构建号）'
+        required: false
+        type: string
+        default: ''
+      runner_label:
+        description: '可选：macOS runner 标签（macos-15 容量排队时可传 macos-15-intel）'
+        required: false
+        type: string
+        default: 'macos-15'
   push:
     tags:
       - 'ios-v*'
@@ -12,7 +23,7 @@ jobs:
     # ubuntu 对照正常）。换 macos-15。
     # 2026-12-22 晚曾因 macos-15 (arm64) 容量不足临时改用 macos-15-intel 构建，
     # 现已改回 macos-15（arm64 执行更快；高峰排队被取消时再临时切 intel）。
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner_label || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -39,9 +50,19 @@ jobs:
           echo "display_name=青龙客户端" >> "$GITHUB_OUTPUT"
           # 注意：sed 反向引用是一个反斜杠加 1（仓库里原来这里被写成了坏字节 0x01，版本号取不出来）
           echo "version=$(sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)\+.*/\1/p' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+          PUB_CODE=$(sed -nE 's/^version:[[:space:]]*[0-9]+\.[0-9]+\.[0-9]+\+([0-9]+).*/\1/p' pubspec.yaml)
+          BC="${{ inputs.build_number }}"
+          if [ -z "$BC" ]; then BC="$PUB_CODE"; fi
+          echo "build_code=$BC" >> "$GITHUB_OUTPUT"
 
       - name: Build iOS (unsigned)
-        run: flutter build ios --release --no-codesign
+        run: |
+          flutter build ios --release --no-codesign \
+            --build-name="${{ steps.meta.outputs.version }}" \
+            --build-number="${{ steps.meta.outputs.build_code }}" \
+            --dart-define=APP_VERSION_NAME="${{ steps.meta.outputs.version }}" \
+            --dart-define=APP_VERSION_CODE="${{ steps.meta.outputs.build_code }}" \
+            --dart-define=IS_FORMAL_RELEASE=false
 
       - name: Package unsigned IPA
         id: pack
@@ -53,6 +74,9 @@ jobs:
           mkdir -p Payload
           cp -r build/ios/iphoneos/Runner.app Payload/
           NAME="qinglong_app_glass_v${{ steps.meta.outputs.version }}_ios_unsigned"
+          if [ -n "${{ inputs.build_number }}" ]; then
+            NAME="qinglong_app_glass_v${{ steps.meta.outputs.version }}_b${{ steps.meta.outputs.build_code }}_ios_unsigned"
+          fi
           zip -r "${NAME}.ipa" Payload
           echo "ipa_name=${NAME}" >> "$GITHUB_OUTPUT"
 
