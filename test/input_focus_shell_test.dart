@@ -5,9 +5,11 @@ import 'package:qinglong_app/base/app_colors.dart';
 import 'package:qinglong_app/base/appearance.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/theme.dart' show modeCyber;
+import 'package:qinglong_app/base/ui/card_glass_mode.dart';
 import 'package:qinglong_app/base/ui/focus_node_binding.dart';
 import 'package:qinglong_app/base/ui/glass_input_focus_shell.dart';
 import 'package:qinglong_app/base/ui/glass_text_field.dart';
+import 'package:qinglong_app/base/ui/prism_liquid_card.dart';
 import 'package:qinglong_app/base/ui/selection_follow_text_field.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -184,6 +186,103 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       extNode.dispose();
       ctrl.dispose();
+    });
+
+    testWidgets('纯色卡模式下卡内与页面直接输入框都切换为纯色样式（不渲染 prism 壳），切换开关实时生效', (
+      tester,
+    ) async {
+      await initSp(modeWallpaper);
+      await SpUtil.putBool(spCardGlassEnabled, true); // 初始液态玻璃卡
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final TextEditingController ctrl1 = TextEditingController();
+      final TextEditingController ctrl2 = TextEditingController();
+      addTearDown(() {
+        ctrl1.dispose();
+        ctrl2.dispose();
+      });
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: ThemeData.dark(),
+            home: Scaffold(
+              body: Column(
+                children: [
+                  // 直接放在页面背景上（不在 PrismSurfaceScope 内）
+                  GlassTextField(controller: ctrl1, hintText: '独立'),
+                  // 放在卡片内
+                  PrismLiquidCardShell(
+                    child: SelectionFollowTextField(
+                      controller: ctrl2,
+                      maxLines: 1,
+                      showDebugBadge: false,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 80));
+
+      // 液态玻璃卡 + 独立输入框：保留一层 prism；卡内：纯色
+      expect(
+        find.descendant(
+          of: find.byType(GlassTextField),
+          matching: find.byType(PrismLiquidCardShell),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(SelectionFollowTextField),
+          matching: find.byType(PrismLiquidCardShell),
+        ),
+        findsNothing,
+      );
+
+      // 开启「纯色卡」：卡内与独立输入框都应切为纯色样式
+      container.read(cardGlassEnabledProvider.notifier).state = false;
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(tester.takeException(), isNull);
+      expect(
+        find.descendant(
+          of: find.byType(GlassTextField),
+          matching: find.byType(PrismLiquidCardShell),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(SelectionFollowTextField),
+          matching: find.byType(PrismLiquidCardShell),
+        ),
+        findsNothing,
+      );
+
+      // 切回液态玻璃卡：独立恢复棱镜、卡内仍纯色
+      container.read(cardGlassEnabledProvider.notifier).state = true;
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(
+        find.descendant(
+          of: find.byType(GlassTextField),
+          matching: find.byType(PrismLiquidCardShell),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(SelectionFollowTextField),
+          matching: find.byType(PrismLiquidCardShell),
+        ),
+        findsNothing,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 50));
     });
   });
 }
