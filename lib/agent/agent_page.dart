@@ -25,6 +25,7 @@ import 'package:qinglong_app/main.dart';
 import 'package:qinglong_app/utils/extension.dart';
 import 'package:qinglong_app/utils/utils.dart';
 import 'package:qinglong_app/base/ui/app_card.dart';
+import 'package:qinglong_app/base/ui/prism_liquid_card.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 import 'package:prism_ui/color_scheme.dart' as prism_cs;
 import 'package:prism_ui/theme_data.dart' as prism_theme;
@@ -1158,34 +1159,9 @@ class _AgentPageState extends ConsumerState<AgentPage>
     );
   }
 
-  /// 壁纸模式悬浮输入框的 prism 磨砂棱镜样式（预览评估参数）：
-  /// - 边缘沿用用户在卡片上拍定的棱镜参数（rim/rimSaturation/rimAdded/rimWidth 等）；
-  /// - 因为消息列表会滑进输入框背后一小段（`listViewportBottom`），`blur` 提到 14 走 prism 宿主图集预模糊，
-  ///   让滑入背后的气泡变成柔和模糊色影而看不清字形，配合稍厚的 `tint` 0.76 保证输入文字清晰可读；
-  /// - 不使用旧 `BackdropFilter`，不画额外内层输入框边框（内层 `TextField` 恒为 `InputBorder.none`）。
-  static prism.LiquidGlassStyle composerGlassStyle(prism_cs.ColorScheme cs) {
-    final base = prism.LiquidGlassStyle.regular(cs);
-    return base.copyWith(
-      tint: base.tint.withValues(alpha: 0.76),
-      blur: 14.0,
-      haze: 0,
-      hazeBlur: 0,
-      saturation: 2.84,
-      rim: 0.40,
-      rimSaturation: 0.50,
-      rimAdded: 0.40,
-      rimWidth: 1.80,
-      rimFocus: 1.00,
-      rimTail: 0.17,
-      brightness: 1.00,
-      contrast: -0.40,
-      refraction: 60.0,
-      bevel: 20.0,
-      hairline: 0.00,
-      hairlineSide: 0.0,
-      dispersion: 0.00,
-    );
-  }
+  // 【已解除参数锁定】壁纸模式悬浮输入框不再维护独立 prism 参数，
+  // 直接复用全局卡片样式 `PrismLiquidCardShell.cardGlassStyle`（跟随总参数）。
+  // 样式与 `_buildComposer` 里 cs 的构造保持一致（壁纸模式恒为深色）。
 
   Widget _buildComposer(Color titleColor, Color descColor, Color accent) {
     // 单一层次：胶囊是唯一视觉层，TextField 自身不画边框/底色。
@@ -1265,8 +1241,9 @@ class _AgentPageState extends ConsumerState<AgentPage>
             child: ClipRRect(
               borderRadius: radius,
               child: prism.LiquidGlass(
-                style: composerGlassStyle(cs),
+                style: PrismLiquidCardShell.cardGlassStyle(cs, true),
                 borderRadius: radius,
+                steadyFrost: false,
                 child: innerRow,
               ),
             ),

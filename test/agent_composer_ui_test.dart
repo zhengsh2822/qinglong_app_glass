@@ -97,12 +97,14 @@ void main() {
       );
       expect(
         glass.style.blur,
-        greaterThan(5.0),
-        reason: '使用足够磨砂模糊避免背后气泡文字干扰输入',
+        2.50,
+        reason: '输入框已解除参数锁定，跟随全局卡片总参数（blur 2.50）',
       );
       expect(glass.style.haze, 0);
-      expect(glass.style.tint.a, closeTo(0.76, 0.02));
-      expect(glass.style.rimSaturation, 0.5);
+      expect(glass.style.tint.a, closeTo(0.50, 0.02));
+      expect(glass.style.saturation, 2.51);
+      expect(glass.style.rimSaturation, 0.50);
+      expect(glass.style.refraction, 50.25);
       expect(find.byType(BackdropFilter), findsNothing, reason: '不使用旧高斯模糊层');
 
       final Rect composerRect = tester.getRect(composerFinder());

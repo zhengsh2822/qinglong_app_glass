@@ -49,10 +49,13 @@ class PrismLiquidCardShell extends ConsumerWidget {
     this.width,
   });
 
-  /// 卡片液态玻璃棱镜样式：用户在调参 Demo 实机调定的最新参数（2027-01-01 拍板「tint 0.50 + 饱和 2.00」）。
+  /// 卡片液态玻璃棱镜样式：用户在调参 Demo 实机调定的最新参数
+  /// （2027-01-02 新调版：saturation 2.51 / rimAdded 0.40 / brightness 1.15 / refraction 50.25，
+  /// rimSaturation 0.50 与 tint alpha 0.50 不变——实测 rimSaturation 1.00 会让边缘高光 100% 取
+  /// 折射壁纸色，在 K80 至尊版（Mali-G925 + 蓝色壁纸）形成青蓝色亮边，改回 0.50 后已恢复正常）。
   ///
-  /// 基准 `regular`，本次为去脏把底色浓度 `tint alpha` 从 `0.62` 降到 `0.50`、饱和度 `saturation` 从 `2.84` 降到 `2.00`；
-  /// 其余按用户给出的完整参数列表原样写入（含 `blur: 2.50, haze: 0.00, hazeBlur: 0.00`，`steadyFrost: false` 在组件处显式指定）。
+  /// 基准 `regular`，按用户给出的完整参数列表原样写入（含 `blur: 2.50, haze: 0.00,
+  /// hazeBlur: 0.00`，`steadyFrost: false` 在组件处显式指定）。
   static prism.LiquidGlassStyle cardGlassStyle(
     prism_cs.ColorScheme cs,
     bool dark,
@@ -63,16 +66,16 @@ class PrismLiquidCardShell extends ConsumerWidget {
       blur: 2.50,
       haze: 0.00,
       hazeBlur: 0.00,
-      saturation: 2.00,
+      saturation: 2.51,
       rim: 0.60,
       rimSaturation: 0.50,
-      rimAdded: 0.00,
+      rimAdded: 0.40,
       rimWidth: 1.80,
       rimFocus: 1.00,
       rimTail: 0.17,
-      brightness: 1.10,
+      brightness: 1.15,
       contrast: -0.40,
-      refraction: 60.00,
+      refraction: 50.25,
       bevel: 20.00,
       hairline: 0.00,
       hairlineSide: 0.75,
