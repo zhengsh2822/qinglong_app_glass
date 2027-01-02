@@ -39,6 +39,7 @@ class ContainerReveal extends StatelessWidget {
     this.pageBackground = const Color(0xFF080808),
     this.pageFade,
     this.reverseFade = false,
+    this.interactiveBack = false,
   });
 
   final Animation<double> animation;
@@ -75,6 +76,11 @@ class ContainerReveal extends StatelessWidget {
   /// 展开方向不受影响（保持全不透明，保住卡片实时毛玻璃）。
   final bool reverseFade;
 
+  /// 左缘跟手侧滑会话（从手指拖动到松手后的回弹/pop 反向动画结束）：
+  /// 开启时窗口位置按 `t` 线性跟随（不用 easeInOutCubic），面板底色/背景保持实心，
+  /// 溶出区间与普通收回一致——保证 t=1（回弹完成）和 t=0（收回完成）切回普通分支零跳变。
+  final bool interactiveBack;
+
   @override
   Widget build(BuildContext context) {
     final Size screen = MediaQuery.sizeOf(context);
@@ -85,7 +91,9 @@ class ContainerReveal extends StatelessWidget {
       builder: (context, page) {
         final double t = animation.value;
 
-        final double expandT = Curves.easeInOutCubic.transform(t);
+        final double expandT = interactiveBack
+            ? t
+            : Curves.easeInOutCubic.transform(t);
         final Rect rect = Rect.lerp(originRect, Offset.zero & screen, expandT)!;
 
         final double radiusT = const Interval(
@@ -104,19 +112,21 @@ class ContainerReveal extends StatelessWidget {
         // 大部分变化压进最后几帧（观感=瞬间消失），务必用 linear。
         final bool reversing = animation.status == AnimationStatus.reverse;
         final bool dissolving = reverseFade && reversing;
-        final double containerT =
-            dissolving
-                ? const Interval(0.0, 0.50, curve: Curves.linear).transform(t)
-                : 1.0;
+        final double containerT = interactiveBack
+            ? const Interval(0.0, 0.50, curve: Curves.linear).transform(t)
+            : (dissolving
+                  ? const Interval(0.0, 0.50, curve: Curves.linear).transform(t)
+                  : 1.0);
 
-        final double fillT =
-            dissolving
-                ? 1.0
-                : const Interval(
-                  0.05,
-                  0.46,
-                  curve: Curves.easeOutCubic,
-                ).transform(t);
+        final double fillT = interactiveBack
+            ? 1.0
+            : (dissolving
+                  ? 1.0
+                  : const Interval(
+                      0.05,
+                      0.46,
+                      curve: Curves.easeOutCubic,
+                    ).transform(t));
         // 底色变为不透明前保留背景模糊，复刻玻璃卡片的材质。
         final bool withBlur = sourceBlurSigma > 0.01 && fillT < 0.97;
         // 底色渐入（2026-11-06 同步壁纸版配方）：模糊层在场时，前段透出的
@@ -132,14 +142,15 @@ class ContainerReveal extends StatelessWidget {
                 ? Color.lerp(Colors.transparent, pageBackground, fillT)!
                 : pageBackground;
 
-        final double backgroundT =
-            dissolving
-                ? 1.0
-                : const Interval(
-                  0.06,
-                  0.42,
-                  curve: Curves.easeOutCubic,
-                ).transform(t);
+        final double backgroundT = interactiveBack
+            ? 1.0
+            : (dissolving
+                  ? 1.0
+                  : const Interval(
+                      0.06,
+                      0.42,
+                      curve: Curves.easeOutCubic,
+                    ).transform(t));
 
         final double borderAlpha =
             0.5 *

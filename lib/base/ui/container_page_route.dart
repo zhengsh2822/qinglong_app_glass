@@ -3,6 +3,7 @@ import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/ui/classic_transition_shell.dart';
 import 'package:qinglong_app/base/ui/container_reveal.dart';
 import 'package:qinglong_app/base/ui/container_transform_route.dart';
+import 'package:qinglong_app/base/ui/edge_back_gesture.dart';
 import 'package:qinglong_app/base/ui/page_tap_origin.dart';
 import 'package:qinglong_app/base/ui/route_page_backdrop.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
@@ -39,7 +40,7 @@ import 'package:qinglong_app/utils/sp_utils.dart';
 ///   同来源时从旧收回进度无缝续播（见 [_collapsing]/[ContainerCollapseTracker]），
 ///   与展开中可打断返回（Flutter 原生 controller 反向）对称。
 class ContainerPageRoute<T> extends PageRoute<T>
-    with ClassicEdgeBackGestureMixin<T> {
+    with EdgeBackGestureMixin<T> {
   final WidgetBuilder builder;
 
   /// 显式指定的来源（CardTransitionSource 精确卡片矩形）。
@@ -206,14 +207,13 @@ class ContainerPageRoute<T> extends PageRoute<T>
     // 经典模式：右侧滑入/滑出（复刻 CupertinoPageRoute 节奏），返回时
     // 随动画反向自动滑回右侧，无需单独处理 pop
     if (_classic) {
-      // 经典模式与壁纸路由统一补左缘侧滑返回手势（共用带守卫的检测器）；
-      // 容器展开模式仍保持原样不挂手势。
-      return ClassicEdgeBackGestureDetector(
-        enabled: () => classicEdgeBackEnabled,
-        onStart: classicEdgeBackStart,
-        onUpdate: classicEdgeBackUpdate,
-        onEnd: classicEdgeBackEnd,
-        onCancel: classicEdgeBackCancel,
+      // 经典模式与壁纸路由统一补左缘侧滑返回手势（共用带守卫的检测器）。
+      return EdgeBackGestureDetector(
+        enabled: () => edgeBackEnabled,
+        onStart: edgeBackStart,
+        onUpdate: edgeBackUpdate,
+        onEnd: edgeBackEnd,
+        onCancel: edgeBackCancel,
         child: buildClassicUpperSlideTransition(
           animation: animation,
           child: child,
@@ -234,27 +234,39 @@ class ContainerPageRoute<T> extends PageRoute<T>
     // 收回阶段整页 IgnorePointer：正在溶解的面板不应再吃输入，否则收回
     // 期间点下层页面无响应（表现=收回不支持打断）。展开与静止阶段保持
     // 可交互（展开中可打断返回）。
-    return IgnorePointer(
-      ignoring: animation.status == AnimationStatus.reverse,
-      child: ContainerReveal(
-        animation: animation,
-        originRect: _resolveOrigin(screen),
-        sourceChild: sourceChild,
-        sourceRadius: sourceRadius,
-        // 材质复刻（同步壁纸版配方，2026-11-06）：窗口前段为实时毛玻璃，
-        // 采样旧页面（含卡片本体）→ 窗口首帧读作「糊化的卡片」=卡片直接
-        // 展开，而非不透明面板叠加展开。
-        sourceBlurSigma: frostSigma,
-        sourceHighlightOpacity: sourceHighlightOpacity,
-        sourceBorderColor: stroke,
-        pageBackground: pageBackground,
-        // 壁纸模式下容器里垫壁纸层（和 WallpaperPageRoute 同配方）：页面底色透明，
-        // 不垫的话在二级页上开启壁纸模式后下层页面会从容器里透出来
-        background: routeContainerBackground(),
-        // reverseFade：收回方向内容随窗口收缩逐渐溶解，避免路由移除瞬间
-        // 内容才消失产生闪烁（页面无自带入场动画，由容器代管收回淡出）。
-        reverseFade: true,
-        child: child,
+    // 容器展开模式支持左缘跟手侧滑返回（与壁纸路由共用 EdgeBackGestureMixin）。
+    return EdgeBackGestureDetector(
+      enabled: () => edgeBackEnabled,
+      onStart: edgeBackStart,
+      onUpdate: edgeBackUpdate,
+      onEnd: edgeBackEnd,
+      onCancel: edgeBackCancel,
+      child: IgnorePointer(
+        ignoring: animation.status == AnimationStatus.reverse,
+        child: ValueListenableBuilder<bool>(
+          valueListenable: edgeBackSession,
+          builder: (context, inSession, _) => ContainerReveal(
+            animation: animation,
+            originRect: _resolveOrigin(screen),
+            sourceChild: sourceChild,
+            sourceRadius: sourceRadius,
+            // 材质复刻（同步壁纸版配方，2026-11-06）：窗口前段为实时毛玻璃，
+            // 采样旧页面（含卡片本体）→ 窗口首帧读作「糊化的卡片」=卡片直接
+            // 展开，而非不透明面板叠加展开。
+            sourceBlurSigma: frostSigma,
+            sourceHighlightOpacity: sourceHighlightOpacity,
+            sourceBorderColor: stroke,
+            pageBackground: pageBackground,
+            // 壁纸模式下容器里垫壁纸层（和 WallpaperPageRoute 同配方）：页面底色透明，
+            // 不垫的话在二级页上开启壁纸模式后下层页面会从容器里透出来
+            background: routeContainerBackground(),
+            // reverseFade：收回方向内容随窗口收缩逐渐溶解，避免路由移除瞬间
+            // 内容才消失产生闪烁（页面无自带入场动画，由容器代管收回淡出）。
+            reverseFade: true,
+            interactiveBack: inSession,
+            child: child,
+          ),
+        ),
       ),
     );
   }

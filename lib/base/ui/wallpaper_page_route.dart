@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qinglong_app/base/sp_const.dart';
 import 'package:qinglong_app/base/ui/classic_transition_shell.dart';
 import 'package:qinglong_app/base/ui/container_reveal.dart';
+import 'package:qinglong_app/base/ui/edge_back_gesture.dart';
 import 'package:qinglong_app/base/ui/page_tap_origin.dart';
 import 'package:qinglong_app/base/ui/route_page_backdrop.dart';
 import 'package:qinglong_app/utils/sp_utils.dart';
@@ -23,7 +24,7 @@ import 'package:qinglong_app/utils/ql_debug_log.dart';
 /// `assert(opaque)`，而本路由 opaque=false（容器展开需要透出下层页面），
 /// debug 模式必崩；转场与右滑均已由 ContainerReveal 自定义，无 Cupertino 依赖。
 class WallpaperPageRoute<T> extends PageRoute<T>
-    with ClassicEdgeBackGestureMixin<T> {
+    with EdgeBackGestureMixin<T> {
   final double? blurSigma;
   final Color? blurTintColor;
 
@@ -162,14 +163,14 @@ class WallpaperPageRoute<T> extends PageRoute<T>
     // 经典模式：右侧滑入/滑出（复刻 CupertinoPageRoute 节奏），返回时
     // 随动画反向自动滑回右侧，无需单独处理 pop
     if (_classic) {
-      // 经典模式补左缘侧滑返回手势（共用 [ClassicEdgeBackGestureDetector]，
+      // 经典模式补左缘侧滑返回手势（共用 [EdgeBackGestureDetector]，
       // 带首路由/当前路由/动画中守卫）：首页（首路由）左缘右滑不再被拖出 pop 成纯壁纸。
-      return ClassicEdgeBackGestureDetector(
-        enabled: () => classicEdgeBackEnabled,
-        onStart: classicEdgeBackStart,
-        onUpdate: classicEdgeBackUpdate,
-        onEnd: classicEdgeBackEnd,
-        onCancel: classicEdgeBackCancel,
+      return EdgeBackGestureDetector(
+        enabled: () => edgeBackEnabled,
+        onStart: edgeBackStart,
+        onUpdate: edgeBackUpdate,
+        onEnd: edgeBackEnd,
+        onCancel: edgeBackCancel,
         child: buildClassicUpperSlideTransition(animation: animation, child: child),
       );
     }
@@ -189,28 +190,42 @@ class WallpaperPageRoute<T> extends PageRoute<T>
     // 收回阶段整页 IgnorePointer：正在溶解的面板不应再吃输入，否则收回
     // 期间点下层页面无响应（表现=收回不支持打断）。展开与静止阶段保持
     // 可交互（展开中可打断返回）。
-    return IgnorePointer(
-      ignoring: animation.status == AnimationStatus.reverse,
-      child: ContainerReveal(
-        animation: animation,
-        originRect: _resolveOrigin(screen),
-        // 容器里的壁纸层：壁纸模式才垫（按当前外观取）
-        background: routeContainerBackground(
-          blurSigma: blurSigma,
-          blurTint: blurTintColor,
+    // 容器展开模式同样支持左缘跟手侧滑返回（[EdgeBackGestureDetector] 同款守卫）：
+    // 拖动期间由 edgeBackSession 驱动 ContainerReveal 走线性跟手映射，松手继续
+    // 原收回溶解或回弹展开，会话结束再切回普通分支（首尾端点值一致零跳变）。
+    return EdgeBackGestureDetector(
+      enabled: () => edgeBackEnabled,
+      onStart: edgeBackStart,
+      onUpdate: edgeBackUpdate,
+      onEnd: edgeBackEnd,
+      onCancel: edgeBackCancel,
+      child: IgnorePointer(
+        ignoring: animation.status == AnimationStatus.reverse,
+        child: ValueListenableBuilder<bool>(
+          valueListenable: edgeBackSession,
+          builder: (context, inSession, _) => ContainerReveal(
+            animation: animation,
+            originRect: _resolveOrigin(screen),
+            // 容器里的壁纸层：壁纸模式才垫（按当前外观取）
+            background: routeContainerBackground(
+              blurSigma: blurSigma,
+              blurTint: blurTintColor,
+            ),
+            sourceChild: sourceChild,
+            sourceRadius: sourceRadius,
+            sourceBlurSigma: frostSigma,
+            sourceHighlightOpacity: sourceHighlightOpacity,
+            sourceBorderColor: stroke,
+            pageBackground: pageBackground,
+            // pageFade 保持 null：页面层透明度会破坏卡片实时模糊（见 buildPage 注释），
+            // 内容在展开窗口内以全透明度直接呈现。
+            // reverseFade：收回方向内容随窗口收缩逐渐淡出，避免路由移除瞬间
+            // 内容才消失产生闪烁（页面无自带入场动画，需容器代管收回淡出）。
+            reverseFade: true,
+            interactiveBack: inSession,
+            child: child,
+          ),
         ),
-        sourceChild: sourceChild,
-        sourceRadius: sourceRadius,
-        sourceBlurSigma: frostSigma,
-        sourceHighlightOpacity: sourceHighlightOpacity,
-        sourceBorderColor: stroke,
-        pageBackground: pageBackground,
-        // pageFade 保持 null：页面层透明度会破坏卡片实时模糊（见 buildPage 注释），
-        // 内容在展开窗口内以全透明度直接呈现。
-        // reverseFade：收回方向内容随窗口收缩逐渐淡出，避免路由移除瞬间
-        // 内容才消失产生闪烁（页面无自带入场动画，需容器代管收回淡出）。
-        reverseFade: true,
-        child: child,
       ),
     );
   }
